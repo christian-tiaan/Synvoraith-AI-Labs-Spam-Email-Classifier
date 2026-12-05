@@ -80,6 +80,29 @@ class VerificationActivityTests(unittest.TestCase):
         self.assertEqual(verification.get_activity("second@example.com"), [])
         self.assertEqual(len(verification.get_activity("first@example.com")), 1)
 
+    def test_one_time_code_cannot_be_reused(self):
+        captured = []
+        with patch.object(verification, "send_code", side_effect=lambda email, code: captured.append(code)):
+            verification.request_code("once@example.com")
+
+        code = captured[0]
+        self.assertTrue(verification.confirm_code("once@example.com", code))
+        self.assertFalse(verification.confirm_code("once@example.com", code))
+
+    def test_expired_code_is_rejected(self):
+        captured = []
+        with patch.object(verification, "send_code", side_effect=lambda email, code: captured.append(code)):
+            verification.request_code("expired@example.com")
+
+        db = verification.connect()
+        try:
+            verification.execute(db, "UPDATE codes SET expires=? WHERE email=?",
+                                 (int(verification.time.time()) - 1, "expired@example.com"))
+            db.commit()
+        finally:
+            db.close()
+        self.assertFalse(verification.confirm_code("expired@example.com", captured[0]))
+
 
 if __name__ == "__main__":
     unittest.main()
