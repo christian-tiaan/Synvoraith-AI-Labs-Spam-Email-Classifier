@@ -13,7 +13,7 @@ The app uses local SQLite when `DATABASE_URL` is not set. For hosted use, set `D
 For local development, leave `DATABASE_URL` unset to use `data/verification.sqlite3`. Test the configured database with `python -m scripts.check_database`; this checks connectivity without printing the connection string.
 
 ## Email sender configuration
-Configure these backend environment variables:
+For local Gmail SMTP development, configure these backend environment variables:
 - `SMTP_HOST=smtp.gmail.com`
 - `SMTP_PORT=587`
 - `SMTP_USERNAME=your-sender@gmail.com`
@@ -22,7 +22,7 @@ Configure these backend environment variables:
 - `VERIFICATION_SECRET` = random secret, at least 32 characters
 
 Generate a secret locally: `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
-For Gmail, use an App Password (not your regular account password). Gmail SMTP uses TLS and has sending limits. See [Google SMTP configuration](https://developers.google.com/workspace/gmail/imap/imap-smtp).
+For Gmail, use an App Password (not your regular account password). Gmail SMTP uses TLS and has sending limits. See [Google SMTP configuration](https://developers.google.com/workspace/gmail/imap/imap-smtp). For hosted Render Free deployment, use the Resend HTTPS API instead of SMTP: set `RESEND_API_KEY` and `RESEND_FROM`. Render Free blocks outbound SMTP ports 25, 465, and 587, while the Resend API uses HTTPS. The application prefers `RESEND_API_KEY` when it is present and falls back to SMTP for local development.
 
 Never commit SMTP credentials, database URLs, or secrets. Store them in Render Environment settings or untracked local environment variables.
 
@@ -32,7 +32,7 @@ The default Gmail SMTP setup records SMTP acceptance and OTP confirmation only. 
 Resend currently advertises a $0 Free plan with 3,000 transactional emails per month, a 100-email daily limit, up to 3 domains, 3 inboxes, 30-day event retention, and 1 webhook endpoint. Each received email counts toward the transactional email quota. Inbound receiving and sender-domain requirements must be checked in your account before relying on them. Do not enable paid overages or upgrade if maintaining a zero-cost setup. Check the provider's current [pricing](https://resend.com/pricing) and [inbound documentation](https://resend.com/features/inbound) before connecting an account.
 
 To enable provider events:
-1. Create a Resend account and verify a sender domain you control. For SMTP, use `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=587`, `SMTP_USERNAME=resend`, `SMTP_PASSWORD=your Resend API key`, and `SMTP_FROM` as an authorized sender address.
+1. Create a Resend account and verify a sender domain you control. For Render Free, configure `RESEND_API_KEY` with your private Resend API key and `RESEND_FROM` with an authorized sender address from that domain. The app sends through `https://api.resend.com/emails` over HTTPS; do not configure Resend SMTP on Render Free.
 2. In Resend, create a webhook pointing to `https://YOUR-RENDER-SERVICE.onrender.com/api/webhooks/resend`.
 3. Subscribe to `email.sent`, `email.delivered`, `email.delivery_delayed`, `email.bounced`, `email.complained`, `email.opened`, `email.clicked`, `email.failed`, `email.suppressed`, and `email.received` as available for your account.
 4. Copy the webhook signing secret into the Render environment variable `RESEND_WEBHOOK_SECRET`. Never put it in GitHub or browser code.
@@ -81,17 +81,14 @@ Before approving the first Blueprint sync:
 4. Wait for the build and deployment to finish. Check `/api/health`; it should return HTTP 200 only after the trained model is loaded and the configured database responds successfully.
 
 After the service is live, add these variables in the Render service Environment page:
-- `SMTP_HOST=smtp.resend.com`
-- `SMTP_PORT=587`
-- `SMTP_USERNAME=resend`
-- `SMTP_PASSWORD` = your Resend SMTP/API credential
-- `SMTP_FROM` = a sender address authorized by your verified Resend domain
+- `RESEND_API_KEY` = your private Resend API key
+- `RESEND_FROM` = a sender address authorized by your verified Resend domain
 - `ADMIN_PASSWORD` = a strong unique password of at least 16 characters
 - `RESEND_WEBHOOK_SECRET` = the signing secret from the Resend webhook you create after deployment
 
 Save the environment changes and let Render deploy the updated configuration. Configure the Resend webhook URL as `https://YOUR-SERVICE.onrender.com/api/webhooks/resend`, then subscribe to the supported email events. Configure inbound receiving only if your Resend account and domain support it. The webhook signing secret cannot be set until Resend has generated it for the live endpoint.
 
-If you choose Gmail SMTP instead, use `smtp.gmail.com`, port `587`, your Gmail address, and a Google App Password. Gmail SMTP does not provide Resend delivery webhooks, so sent/delivered/bounce/inbound metrics will not be populated by Gmail alone.
+For local development outside Render, Gmail SMTP can use `smtp.gmail.com`, port `587`, your Gmail address, and a Google App Password. Gmail SMTP does not provide Resend delivery webhooks, so provider-confirmed delivery/bounce/inbound metrics will not be populated by Gmail alone.
 
 After the first public deployment, run the unauthenticated smoke checks from the repository root:
 
