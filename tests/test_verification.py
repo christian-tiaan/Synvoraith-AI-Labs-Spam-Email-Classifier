@@ -44,20 +44,45 @@ class VerificationActivityTests(unittest.TestCase):
         self.assertIn(("verification_attempt", "failed"), statuses)
         self.assertIn(("verification", "confirmed"), statuses)
 
-    def test_daily_limit_counts_actual_otp_sends(self):
+    def test_daily_limit_counts_reserved_sends_across_database_connections(self):
+        now = int(verification.time.time())
         for index in range(90):
-            verification.record_event(
-                f"client{index}@example.com",
-                "verification_code",
-                "sent",
-                "test OTP send",
+            reservation, blocked = verification.reserve_otp_send(
+                f"client{index}@example.com", now
             )
+            self.assertIsNotNone(reservation)
+            self.assertIsNone(blocked)
         with patch.object(verification, "send_code") as send:
             with self.assertRaises(HTTPException) as error:
                 verification.request_code("new-client@example.com")
         self.assertEqual(error.exception.status_code, 429)
         self.assertIn("Daily", error.exception.detail)
         send.assert_not_called()
+
+    def test_email_cooldown_is_reserved_atomically(self):
+        now = int(verification.time.time())
+        first, blocked = verification.reserve_otp_send("same@example.com", now)
+        self.assertIsNotNone(first)
+        self.assertIsNone(blocked)
+        second, blocked = verification.reserve_otp_send("same@example.com", now + 59)
+        self.assertIsNone(second)
+        self.assertEqual(blocked, "cooldown")
+        third, blocked = verification.reserve_otp_send("same@example.com", now + 60)
+        self.assertIsNotNone(third)
+        self.assertIsNone(blocked)
+
+    def test_failed_smtp_send_releases_quota_reservation(self):
+        with patch.object(verification, "send_code", side_effect=HTTPException(502, "SMTP failed")):
+            with self.assertRaises(HTTPException):
+                verification.request_code("retry@example.com")
+        db = verification.connect()
+        try:
+            count = verification.execute(
+                db, "SELECT COUNT(*) FROM otp_send_reservations"
+            ).fetchone()[0]
+        finally:
+            db.close()
+        self.assertEqual(count, 0)
 
     def test_admin_overview_aggregates_events_without_otp_values(self):
         verification.record_event(
