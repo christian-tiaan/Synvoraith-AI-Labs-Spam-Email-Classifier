@@ -9,7 +9,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from app.verification import request_code, confirm_code, verified_email, set_session, clear_session, get_activity, get_admin_overview, record_provider_event, admin_login_lockout_remaining, record_admin_login_failure, clear_admin_login_failures, create_admin_session, admin_session_exists, revoke_admin_session
+from app.verification import request_code, confirm_code, verified_email, set_session, clear_session, get_activity, get_admin_overview, record_provider_event, admin_login_lockout_remaining, record_admin_login_failure, clear_admin_login_failures, create_admin_session, admin_session_exists, revoke_admin_session, connect
 
 ROOT=Path(__file__).resolve().parents[1]; WEB=ROOT/"web"; MODELS=ROOT/"models"
 app=FastAPI(title="Synvoraith AI Labs — Spam Email Classifier",version="1.3.0")
@@ -116,7 +116,18 @@ async def resend_webhook(request:Request):
 def health():
     if model is None:
         return JSONResponse(status_code=503,content={"status":"not_ready","model_loaded":False})
-    return {"status":"ok","model_loaded":True}
+    try:
+        db=connect()
+        try:
+            db.execute("SELECT 1").fetchone()
+        finally:
+            db.close()
+    except Exception:
+        return JSONResponse(
+            status_code=503,
+            content={"status":"not_ready","model_loaded":True,"database":"unavailable"},
+        )
+    return {"status":"ok","model_loaded":True,"database":"ok"}
 @app.get("/api/verification/status")
 def verification_status(request:Request):
     email=verified_email(request); return {"verified":bool(email),"email":email}
