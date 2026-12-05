@@ -10,7 +10,7 @@ The activity monitor records verification requests, SMTP acceptance or sending f
 ## Persistent database (recommended for hosted use)
 The app uses local SQLite when `DATABASE_URL` is not set. For hosted use, set `DATABASE_URL` to a Neon PostgreSQL connection string. Neon offers a free plan; check its current limits before use. The app creates its required tables automatically. Do not commit the connection string.
 
-For local development, leave `DATABASE_URL` unset to use `data/verification.sqlite3`.
+For local development, leave `DATABASE_URL` unset to use `data/verification.sqlite3`. Test the configured database with `python -m scripts.check_database`; this checks connectivity without printing the connection string.
 
 ## Email sender configuration
 Configure these backend environment variables:
