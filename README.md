@@ -111,7 +111,7 @@ Neon's Free plan currently lists 100 CU-hours and 1 GB of Postgres storage per p
 Render Free also blocks outbound SMTP on ports 25, 465, and 587. That is why the hosted sender uses the Resend REST API over HTTPS; SMTP is retained for local development. Render includes 750 free instance hours per workspace per calendar month and can suspend Free services when usage limits are reached. Do not enable paid overages, add paid services, or upgrade while preserving the ₹0 budget. Review the current [Render Free limitations](https://render.com/docs/free) before deployment.
 
 ## Render deployment checklist
-The Blueprint creates one Free web service and trains the classifier during the build. It intentionally asks for only `DATABASE_URL` during the initial sync. This avoids requesting a Resend API key or webhook signing secret before the public service URL exists.
+The Blueprint creates one Free web service and trains the classifier during the build. It sets `REQUIRE_DATABASE_URL=true`, so the hosted health check remains HTTP 503 until a persistent Neon `DATABASE_URL` is configured; it cannot silently report ready while using ephemeral SQLite. It intentionally asks for only `DATABASE_URL` during the initial sync. This avoids requesting a Resend API key or webhook signing secret before the public service URL exists.
 
 Before approving the first Blueprint sync:
 1. Create a Neon PostgreSQL Free project and copy its pooled connection string. Keep it private.
