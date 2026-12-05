@@ -157,6 +157,24 @@ class VerificationActivityTests(unittest.TestCase):
         self.assertEqual(verification.get_activity("second@example.com"), [])
         self.assertEqual(len(verification.get_activity("first@example.com")), 1)
 
+
+    def test_consumed_code_hash_is_deleted_after_successful_confirmation(self):
+        captured = []
+        with patch.object(verification, "send_code", side_effect=lambda email, code: captured.append(code)):
+            verification.request_code("cleanup@example.com")
+        self.assertTrue(
+            verification.confirm_code("cleanup@example.com", captured[0])
+        )
+        db = verification.connect()
+        try:
+            row = verification.execute(
+                db, "SELECT digest FROM codes WHERE email=?",
+                ("cleanup@example.com",),
+            ).fetchone()
+        finally:
+            db.close()
+        self.assertIsNone(row)
+
     def test_one_time_code_cannot_be_reused(self):
         captured = []
         with patch.object(verification, "send_code", side_effect=lambda email, code: captured.append(code)):
