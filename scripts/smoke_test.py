@@ -22,14 +22,14 @@ def request(url: str, method: str = "GET", payload: dict | None = None):
                 response.status,
                 response.headers.get("Content-Type", ""),
                 response.read(),
-                dict(response.headers.items()),
+                {key.lower(): value for key, value in response.headers.items()},
             )
     except HTTPError as exc:
         return (
             exc.code,
             exc.headers.get("Content-Type", ""),
             exc.read(),
-            dict(exc.headers.items()),
+            {key.lower(): value for key, value in exc.headers.items()},
         )
 
 
@@ -49,7 +49,7 @@ def main() -> int:
         status, content_type, body, headers = request(base + "/")
         homepage_ok = status == 200 and "text/html" in content_type
         checks.append(("homepage", homepage_ok))
-        homepage_csp = headers.get("Content-Security-Policy", "")
+        homepage_csp = headers.get("content-security-policy", "")
         checks.append((
             "homepage CSP blocks inline scripts",
             "script-src 'self'" in homepage_csp,
