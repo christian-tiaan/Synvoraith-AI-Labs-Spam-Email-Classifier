@@ -32,9 +32,6 @@ def health(): return {"status":"ok","model_loaded":model is not None}
 @app.get("/api/verification/status")
 def verification_status(request:Request):
     email=verified_email(request); return {"verified":bool(email),"email":email}
-@app.get("/api/verification/activity")
-def verification_activity(email:str=Depends(require_verified)):
-    return {"activity":get_activity(email)}
 @app.post("/api/verification/request")
 def send_verification(payload:EmailRequest):
     email=payload.email.strip().lower()
@@ -56,6 +53,9 @@ def require_verified(request:Request):
     email=verified_email(request)
     if not email: raise HTTPException(401,"Verify your email address before using the classifier.")
     return email
+@app.get("/api/verification/activity")
+def verification_activity(email:str=Depends(require_verified)):
+    return {"activity":get_activity(email)}
 @app.get("/api/stats")
 def stats(_email:str=Depends(require_verified)):
     with lock: return {**counts,"training_emails":metrics.get("total_emails"),"holdout_accuracy":metrics.get("holdout_accuracy")}
