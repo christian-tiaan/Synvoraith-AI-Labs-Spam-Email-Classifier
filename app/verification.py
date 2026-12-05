@@ -214,7 +214,9 @@ def get_admin_overview(limit=100):
         client_rows=[{"email":r[0],"last_activity":datetime.fromtimestamp(r[1],timezone.utc).isoformat(),
             "codes_sent":int(r[2] or 0),"smtp_accepted":int(r[3] or 0),
             "smtp_failures":int(r[4] or 0),"verified":int(r[5] or 0),
-            "failed_attempts":int(r[6] or 0),"email_sent":int(r[7] or 0),\n            "email_delivered":int(r[8] or 0),"email_bounced":int(r[9] or 0),\n            "email_received":int(r[10] or 0)} for r in clients]
+            "failed_attempts":int(r[6] or 0),"email_sent":int(r[7] or 0),
+            "email_delivered":int(r[8] or 0),"email_bounced":int(r[9] or 0),
+            "email_received":int(r[10] or 0)} for r in clients]
         return {"totals":totals,"recent":recent,"clients":client_rows}
     finally:
         db.close()
