@@ -87,23 +87,31 @@ async def resend_webhook(request:Request):
     if not status:
         return {"received":True,"recorded":False,"reason":"unsupported_event"}
     data=event["data"]
-    recipients=data.get("to") or []
-    if isinstance(recipients,list):
-        recipient=recipients[0] if recipients else ""
-    elif isinstance(recipients,str):
-        recipient=recipients
+    if status=="received":
+        raw_addresses=[data.get("from","")]
     else:
-        recipient=""
-    sender=parseaddr(str(data.get("from","")))[1]
-    email=(sender if status=="received" else recipient).strip().lower()
-    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]{2,}",email):
+        raw_addresses=data.get("to") or []
+        if isinstance(raw_addresses,str):
+            raw_addresses=[raw_addresses]
+        elif not isinstance(raw_addresses,list):
+            raw_addresses=[]
+    emails=set()
+    for raw_address in raw_addresses:
+        email=parseaddr(str(raw_address))[1].strip().lower()
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]{2,}",email):
+            raise HTTPException(422,"Webhook event does not contain valid email addresses.")
+        emails.add(email)
+    if not emails:
         raise HTTPException(422,"Webhook event does not contain a valid email address.")
     event_id=headers["svix-id"]
-    inserted=record_provider_event(
-        "resend",event_id,email,"email_"+status,status,
-        "Resend provider event recorded; message content is not stored."
-    )
-    return {"received":True,"recorded":inserted}
+    inserted_count=0
+    for email in sorted(emails):
+        inserted=record_provider_event(
+            "resend",f"{event_id}:{email}",email,"email_"+status,status,
+            "Resend provider event recorded; message content is not stored."
+        )
+        inserted_count+=int(inserted)
+    return {"received":True,"recorded":inserted_count>0,"recorded_recipients":inserted_count}
 
 
 @app.get("/api/health")
