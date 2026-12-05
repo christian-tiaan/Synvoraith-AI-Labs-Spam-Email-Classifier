@@ -26,6 +26,20 @@ For Gmail, use an App Password (not your regular account password). Gmail SMTP u
 
 Never commit SMTP credentials, database URLs, or secrets. Store them in Render Environment settings or untracked local environment variables.
 
+## Delivery and inbound email event tracking (optional)
+The default Gmail SMTP setup records SMTP acceptance and OTP confirmation only. To track provider-confirmed delivery, bounces, complaints, and inbound messages, the app optionally supports [Resend](https://resend.com/).
+
+Resend currently advertises a free tier with 3,000 emails per month, a 100-email daily limit, one webhook endpoint, and 30-day event retention. Stay within the free limits and do not enable paid overages or upgrade if maintaining a zero-cost setup. Check the provider's current [pricing](https://resend.com/pricing) before connecting an account.
+
+To enable provider events:
+1. Create a Resend account and verify a sender domain you control. For SMTP, use `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=587`, `SMTP_USERNAME=resend`, `SMTP_PASSWORD=your Resend API key`, and `SMTP_FROM` as an authorized sender address.
+2. In Resend, create a webhook pointing to `https://YOUR-RENDER-SERVICE.onrender.com/api/webhooks/resend`.
+3. Subscribe to `email.sent`, `email.delivered`, `email.delivery_delayed`, `email.bounced`, `email.complained`, `email.opened`, `email.clicked`, `email.failed`, `email.suppressed`, and `email.received` as available for your account.
+4. Copy the webhook signing secret into the Render environment variable `RESEND_WEBHOOK_SECRET`. Never put it in GitHub or browser code.
+5. For inbound mail, configure Resend's receiving domain/MX setup and subscribe to `email.received`.
+
+The webhook validates Svix signatures against the original request body and ignores duplicate webhook message IDs. It records sender/recipient, event type, status, and timestamp only; it does not store inbound email bodies or attachments. Gmail SMTP by itself does not provide these provider delivery webhooks. SMTP acceptance must not be described as confirmed inbox delivery.
+
 ## Run locally
 ```powershell
 py -3.13 -m venv .venv
