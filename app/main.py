@@ -127,8 +127,8 @@ def verify(payload:CodeRequest,request:Request):
     set_session(response,email,secure=request.url.scheme=="https")
     return response
 @app.post("/api/verification/logout")
-def logout():
-    response=JSONResponse({"verified":False}); clear_session(response); return response
+def logout(request:Request):
+    response=JSONResponse({"verified":False}); clear_session(response,request); return response
 def require_verified(request:Request):
     email=verified_email(request)
     if not email: raise HTTPException(401,"Verify your email address before using the classifier.")
