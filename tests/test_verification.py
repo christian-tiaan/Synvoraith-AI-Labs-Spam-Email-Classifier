@@ -1,6 +1,7 @@
 import os
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -60,6 +61,21 @@ class VerificationActivityTests(unittest.TestCase):
         self.assertIn("Daily", error.exception.detail)
         send.assert_not_called()
 
+
+
+    def test_independent_otp_emails_can_send_concurrently(self):
+        barrier = Barrier(2)
+        def concurrent_send(_email, _code):
+            barrier.wait(timeout=5)
+
+        with patch.object(verification, "send_code", side_effect=concurrent_send):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                futures = [
+                    pool.submit(verification.request_code, "parallel-a@example.com"),
+                    pool.submit(verification.request_code, "parallel-b@example.com"),
+                ]
+                for future in futures:
+                    future.result(timeout=8)
 
     def test_concurrent_otp_reservations_cannot_exceed_shared_limit(self):
         original_limit = verification.OTP_DAILY_LIMIT
