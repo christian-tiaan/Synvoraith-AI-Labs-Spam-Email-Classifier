@@ -26,10 +26,10 @@ def get_archive(name):
     DATA.mkdir(parents=True, exist_ok=True)
     path = DATA / name
     if path.exists():
-        if path.stat().st_size > MAX_ARCHIVE_BYTES:
-            path.unlink()
-        else:
+        cached_size = path.stat().st_size
+        if 0 < cached_size <= MAX_ARCHIVE_BYTES:
             return path
+        path.unlink()
 
     temporary_path = path.with_suffix(path.suffix + ".part")
     req = urllib.request.Request(BASE + name, headers={"User-Agent": "Synvoraith-AI-Labs/1.0"})
