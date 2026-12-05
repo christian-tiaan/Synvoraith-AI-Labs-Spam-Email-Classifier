@@ -23,3 +23,7 @@ services:
         sync: false
       - key: VERIFICATION_SECRET
         generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_SESSION_SECRET
+        generateValue: true
