@@ -19,6 +19,8 @@ class AdminApiSecurityTests(unittest.TestCase):
         os.environ["DATABASE_URL"] = ""
         self.old_password = os.environ.get("ADMIN_PASSWORD")
         self.old_secret = os.environ.get("ADMIN_SESSION_SECRET")
+        self.old_verification_secret = os.environ.get("VERIFICATION_SECRET")
+        os.environ["VERIFICATION_SECRET"] = "test-verification-session-secret-0123456789"
         os.environ["ADMIN_PASSWORD"] = "test-admin-password-long-enough"
         os.environ["ADMIN_SESSION_SECRET"] = "test-admin-session-secret-value-0123456789"
         self.client = TestClient(app)
@@ -39,6 +41,10 @@ class AdminApiSecurityTests(unittest.TestCase):
             os.environ.pop("ADMIN_SESSION_SECRET", None)
         else:
             os.environ["ADMIN_SESSION_SECRET"] = self.old_secret
+        if self.old_verification_secret is None:
+            os.environ.pop("VERIFICATION_SECRET", None)
+        else:
+            os.environ["VERIFICATION_SECRET"] = self.old_verification_secret
 
     def test_overview_requires_admin_session(self):
         response = self.client.get("/api/admin/overview")
@@ -97,6 +103,38 @@ class AdminApiSecurityTests(unittest.TestCase):
             ),
             0,
         )
+
+
+    def test_verification_logout_revokes_a_copied_session_cookie(self):
+        email = "verified@example.com"
+        db = verification.connect()
+        try:
+            verification.execute(
+                db, "INSERT INTO verified(email,at) VALUES(?,?)",
+                (email, int(verification.time.time())),
+            )
+            db.commit()
+        finally:
+            db.close()
+
+        with patch("app.main.confirm_code", return_value=True):
+            confirmed = self.client.post(
+                "/api/verification/confirm",
+                json={"email": email, "code": "123456"},
+            )
+        self.assertEqual(confirmed.status_code, 200)
+        saved_cookie = confirmed.cookies.get("synvoraith_verified")
+        self.assertTrue(saved_cookie)
+        self.assertTrue(self.client.get("/api/verification/status").json()["verified"])
+
+        logout = self.client.post("/api/verification/logout")
+        self.assertEqual(logout.status_code, 200)
+        self.assertFalse(self.client.get("/api/verification/status").json()["verified"])
+
+        with TestClient(app) as copied_session_client:
+            copied_session_client.cookies.set("synvoraith_verified", saved_cookie)
+            replayed = copied_session_client.get("/api/verification/status")
+            self.assertFalse(replayed.json()["verified"])
 
     def test_otp_must_be_exactly_six_digits(self):
         for invalid_code in ("12345", "1234567", "12ab56", "abcdef"):
