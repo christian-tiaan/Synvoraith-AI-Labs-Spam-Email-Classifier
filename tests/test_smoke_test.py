@@ -37,7 +37,7 @@ class DeploymentSmokeTestTests(unittest.TestCase):
 
     def test_all_public_deployment_checks_pass(self):
         result, output, mocked_request = self.run_smoke_test(self.successful_responses())
-        self.assertEqual(result, 0)
+        self.assertEqual(result, 0, output)
         self.assertIn("Public deployment smoke checks passed.", output)
         self.assertEqual(mocked_request.call_count, 8)
 
