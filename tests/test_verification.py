@@ -109,6 +109,51 @@ class VerificationActivityTests(unittest.TestCase):
             db.close()
         self.assertEqual(count, 0)
 
+
+    def test_pending_code_is_persisted_before_smtp_send(self):
+        captured = []
+        def inspect_before_send(email, code):
+            db = verification.connect()
+            try:
+                row = verification.execute(
+                    db, "SELECT digest FROM codes WHERE email=?", (email,)
+                ).fetchone()
+            finally:
+                db.close()
+            expected = verification.hmac.new(
+                verification.secret(), f"{email}:{code}".encode(), verification.hashlib.sha256
+            ).hexdigest()
+            captured.append(row[0] == expected)
+        with patch.object(verification, "send_code", side_effect=inspect_before_send):
+            verification.request_code("prewrite@example.com")
+        self.assertEqual(captured, [True])
+
+    def test_failed_resend_restores_previous_live_code(self):
+        email = "restore@example.com"
+        old_code = ("previous-digest", int(verification.time.time()) + 300,
+                    int(verification.time.time()) - 61, 1)
+        db = verification.connect()
+        try:
+            verification.execute(
+                db, "INSERT INTO codes(email,digest,expires,sent,attempts) VALUES(?,?,?,?,?)",
+                (email, *old_code),
+            )
+            db.commit()
+        finally:
+            db.close()
+        with patch.object(verification, "send_code", side_effect=HTTPException(502, "SMTP failed")):
+            with self.assertRaises(HTTPException):
+                verification.request_code(email)
+        db = verification.connect()
+        try:
+            restored = verification.execute(
+                db, "SELECT digest,expires,sent,attempts FROM codes WHERE email=?",
+                (email,),
+            ).fetchone()
+        finally:
+            db.close()
+        self.assertEqual(tuple(restored), old_code)
+
     def test_ambiguous_send_error_keeps_quota_reservation(self):
         with patch.object(verification, "send_code", side_effect=RuntimeError("post-send logging failed")):
             with self.assertRaises(RuntimeError):
@@ -123,7 +168,7 @@ class VerificationActivityTests(unittest.TestCase):
             db.close()
         self.assertEqual(count, 1)
 
-    def test_failed_smtp_send_releases_quota_reservation(self):
+    def test_failed_smtp_send_releases_quota_reservation_and_removes_pending_code(self):
         with patch.object(verification, "send_code", side_effect=HTTPException(502, "SMTP failed")):
             with self.assertRaises(HTTPException):
                 verification.request_code("retry@example.com")
@@ -132,9 +177,14 @@ class VerificationActivityTests(unittest.TestCase):
             count = verification.execute(
                 db, "SELECT COUNT(*) FROM otp_send_reservations"
             ).fetchone()[0]
+            code = verification.execute(
+                db, "SELECT digest FROM codes WHERE email=?",
+                ("retry@example.com",),
+            ).fetchone()
         finally:
             db.close()
         self.assertEqual(count, 0)
+        self.assertIsNone(code)
 
     def test_admin_overview_aggregates_events_without_otp_values(self):
         verification.record_event(
