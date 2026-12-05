@@ -1,4 +1,5 @@
 import hashlib, hmac, os, secrets, smtplib, sqlite3, time
+from threading import Lock
 from datetime import datetime, timezone
 from email.message import EmailMessage
 from pathlib import Path
@@ -9,6 +10,8 @@ SQLITE_DB=Path(os.getenv("VERIFICATION_DB","data/verification.sqlite3"))
 COOKIE="synvoraith_verified"
 TTL=600
 SESSION_TTL=43200
+OTP_SEND_LOCK=Lock()
+OTP_DAILY_LIMIT=90
 
 def secret():
     value=os.getenv("VERIFICATION_SECRET","")
@@ -112,31 +115,34 @@ def send_code(email,code):
     record_event(email,"verification_email","accepted_by_smtp","SMTP server accepted the message for sending; inbox delivery is not confirmed.")
 
 def request_code(email):
-    now=int(time.time())
-    db=connect()
-    try:
-        old=execute(db,"SELECT sent FROM codes WHERE email=?",(email,)).fetchone()
-        recent=execute(db,"SELECT COUNT(*) FROM activity WHERE event=? AND status=? AND created>?",
-                       ("verification_code","sent",now-3600)).fetchone()[0]
-    finally:
-        db.close()
-    if old and now-old[0]<60:
-        record_event(email,"verification_request","blocked","Resend cooldown: wait 60 seconds.")
-        raise HTTPException(429,"Wait 60 seconds before requesting another code.")
-    if recent>=100:
-        record_event(email,"verification_request","blocked","Hourly verification sending limit reached.")
-        raise HTTPException(429,"Verification sending limit reached. Try later.")
-    code=f"{secrets.randbelow(1000000):06d}"
-    digest=hmac.new(secret(),f"{email}:{code}".encode(),hashlib.sha256).hexdigest()
-    send_code(email,code)
-    db=connect()
-    try:
-        execute(db,"INSERT INTO codes(email,digest,expires,sent,attempts) VALUES(?,?,?,?,0) ON CONFLICT(email) DO UPDATE SET digest=excluded.digest,expires=excluded.expires,sent=excluded.sent,attempts=0",
-                (email,digest,now+TTL,now))
-        db.commit()
-    finally:
-        db.close()
-    record_event(email,"verification_code","sent","A one-time code was accepted by the SMTP server; expires in 10 minutes.")
+    # Serialize sends in this process so concurrent requests cannot all pass
+    # the free-provider daily quota check before any send is recorded.
+    with OTP_SEND_LOCK:
+        now=int(time.time())
+        db=connect()
+        try:
+            old=execute(db,"SELECT sent FROM codes WHERE email=?",(email,)).fetchone()
+            recent=execute(db,"SELECT COUNT(*) FROM activity WHERE event=? AND status=? AND created>?",
+                           ("verification_code","sent",now-86400)).fetchone()[0]
+        finally:
+            db.close()
+        if old and now-old[0]<60:
+            record_event(email,"verification_request","blocked","Resend cooldown: wait 60 seconds.")
+            raise HTTPException(429,"Wait 60 seconds before requesting another code.")
+        if recent>=OTP_DAILY_LIMIT:
+            record_event(email,"verification_request","blocked","Daily verification sending limit reached.")
+            raise HTTPException(429,"Daily verification sending limit reached. Try again tomorrow.")
+        code=f"{secrets.randbelow(1000000):06d}"
+        digest=hmac.new(secret(),f"{email}:{code}".encode(),hashlib.sha256).hexdigest()
+        send_code(email,code)
+        db=connect()
+        try:
+            execute(db,"INSERT INTO codes(email,digest,expires,sent,attempts) VALUES(?,?,?,?,0) ON CONFLICT(email) DO UPDATE SET digest=excluded.digest,expires=excluded.expires,sent=excluded.sent,attempts=0",
+                    (email,digest,now+TTL,now))
+            db.commit()
+        finally:
+            db.close()
+        record_event(email,"verification_code","sent","A one-time code was accepted by the SMTP server; expires in 10 minutes.")
 
 def confirm_code(email,code):
     now=int(time.time()); db=connect()
