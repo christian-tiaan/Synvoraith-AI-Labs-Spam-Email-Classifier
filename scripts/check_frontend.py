@@ -12,11 +12,11 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
 PAGES = (WEB / "index.html", WEB / "admin.html")
 INLINE_SCRIPT_PATTERN = re.compile(
-    r"<script\\b(?![^>]*\\bsrc=)[^>]*>(.*?)</script>",
+    r"<script\b(?![^>]*\bsrc=)[^>]*>(.*?)</script>",
     re.IGNORECASE | re.DOTALL,
 )
 SCRIPT_SRC_PATTERN = re.compile(
-    r"<script\\b[^>]*\\bsrc=[\"']([^\"']+)[\"'][^>]*>\\s*</script>",
+    r"<script\b[^>]*\bsrc=[\"']([^\"']+)[\"'][^>]*>\s*</script>",
     re.IGNORECASE | re.DOTALL,
 )
 
