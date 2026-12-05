@@ -120,14 +120,15 @@ class AdminApiSecurityTests(unittest.TestCase):
         key = "client-key"
         now = int(verification.time.time())
         for _ in range(5):
-            verification.record_admin_login_failure(key, now)
-        self.assertGreater(verification.admin_login_lockout_remaining(key, now), 0)
-        self.assertEqual(
-            verification.admin_login_lockout_remaining(
-                key, now + verification.ADMIN_LOGIN_WINDOW
-            ),
-            0,
+            _attempts, locked = verification.reserve_admin_login_attempt(key, now)
+            self.assertFalse(locked)
+        _attempts, locked = verification.reserve_admin_login_attempt(key, now + 1)
+        self.assertTrue(locked)
+        attempts, locked = verification.reserve_admin_login_attempt(
+            key, now + verification.ADMIN_LOGIN_WINDOW + 1
         )
+        self.assertEqual(attempts, 1)
+        self.assertFalse(locked)
 
 
     def test_verification_logout_revokes_a_copied_session_cookie(self):
