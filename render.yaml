@@ -11,6 +11,8 @@ services:
         value: 3.11.11
       - key: DATABASE_URL
         sync: false
+      - key: REQUIRE_DATABASE_URL
+        value: "true"
       - key: VERIFICATION_SECRET
         generateValue: true
       - key: ADMIN_SESSION_SECRET
