@@ -1,7 +1,7 @@
-fastapi==0.115.12
-uvicorn[standard]==0.34.2
-scikit-learn==1.6.1
-joblib==1.4.2
-psycopg[binary]==3.2.9
-httpx==0.28.1
+fastapi==0.165.1
+uvicorn[standard]==0.55.0
+scikit-learn==1.9.1
+joblib==1.6.0
+psycopg[binary]==3.3.9
+httpx==0.29.0
 svix==2.11.1
