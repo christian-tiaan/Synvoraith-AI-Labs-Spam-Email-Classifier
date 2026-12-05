@@ -64,6 +64,48 @@ class ResendWebhookTests(unittest.TestCase):
         self.assertEqual(overview["totals"]["email_received"], 1)
         self.assertEqual(overview["clients"][0]["email_received"], 1)
 
+    def test_delivery_and_bounce_events_are_aggregated(self):
+        delivered = {
+            "type": "email.delivered",
+            "data": {"to": "Client@Example.com", "from": "support@example.com"},
+        }
+        bounced = {
+            "type": "email.bounced",
+            "data": {"to": ["client@example.com"], "from": "support@example.com"},
+        }
+        delivered_headers = self.headers()
+        bounced_headers = {**self.headers(), "svix-id": "msg_unique_bounce"}
+        with patch("app.main.Webhook") as webhook:
+            webhook.return_value.verify.side_effect = [delivered, bounced]
+            first = self.client.post(
+                "/api/webhooks/resend", content=b'{"type":"email.delivered"}',
+                headers=delivered_headers,
+            )
+            second = self.client.post(
+                "/api/webhooks/resend", content=b'{"type":"email.bounced"}',
+                headers=bounced_headers,
+            )
+
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        overview = verification.get_admin_overview()
+        self.assertEqual(overview["totals"]["email_delivered"], 1)
+        self.assertEqual(overview["totals"]["email_bounced"], 1)
+        self.assertEqual(overview["clients"][0]["email"], "client@example.com")
+
+    def test_webhook_requires_all_signature_headers(self):
+        response = self.client.post(
+            "/api/webhooks/resend", content=b'{}',
+            headers={"svix-id": "message-id"},
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_webhook_rejects_oversized_payload(self):
+        response = self.client.post(
+            "/api/webhooks/resend", content=b"x" * (1024 * 1024 + 1),
+            headers=self.headers(),
+        )
+        self.assertEqual(response.status_code, 413)
     def test_webhook_rejects_invalid_signature(self):
         with patch("app.main.Webhook") as webhook:
             webhook.return_value.verify.side_effect = ValueError("bad signature")
