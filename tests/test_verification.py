@@ -104,5 +104,44 @@ class VerificationActivityTests(unittest.TestCase):
         self.assertFalse(verification.confirm_code("expired@example.com", captured[0]))
 
 
+    def test_smtp_uses_starttls_before_authentication(self):
+        smtp = patch("app.verification.smtplib.SMTP").start()
+        self.addCleanup(patch.stopall)
+        smtp_instance = smtp.return_value.__enter__.return_value
+        with patch.dict(os.environ, {
+            "SMTP_HOST": "smtp.example.com",
+            "SMTP_PORT": "587",
+            "SMTP_USERNAME": "mailer@example.com",
+            "SMTP_PASSWORD": "test-password",
+            "SMTP_FROM": "mailer@example.com",
+        }):
+            verification.send_code("client@example.com", "123456")
+        smtp.assert_called_once_with("smtp.example.com", 587, timeout=20)
+        calls = [call[0] for call in smtp_instance.method_calls]
+        self.assertLess(calls.index("starttls"), calls.index("login"))
+        self.assertLess(calls.index("login"), calls.index("send_message"))
+
+    def test_smtp_failure_does_not_record_code_as_sent(self):
+        with patch.dict(os.environ, {
+            "SMTP_HOST": "smtp.example.com",
+            "SMTP_PORT": "587",
+            "SMTP_USERNAME": "mailer@example.com",
+            "SMTP_PASSWORD": "test-password",
+            "SMTP_FROM": "mailer@example.com",
+        }), patch("app.verification.smtplib.SMTP", side_effect=OSError("connection failed")):
+            with self.assertRaises(HTTPException) as error:
+                verification.send_code("client@example.com", "123456")
+        self.assertEqual(error.exception.status_code, 502)
+        events = verification.get_activity("client@example.com")
+        self.assertTrue(any(
+            item["event"] == "verification_email" and item["status"] == "failed"
+            for item in events
+        ))
+        self.assertFalse(any(
+            item["event"] == "verification_code" and item["status"] == "sent"
+            for item in events
+        ))
+
+
 if __name__ == "__main__":
     unittest.main()
