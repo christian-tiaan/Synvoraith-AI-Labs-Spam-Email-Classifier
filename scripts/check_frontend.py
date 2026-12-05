@@ -1,4 +1,4 @@
-"""Validate inline JavaScript in the HTML pages with Node's parser."""
+"""Validate local frontend JavaScript files with Node's parser."""
 from __future__ import annotations
 
 import re
@@ -9,30 +9,68 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = (ROOT / "web" / "index.html", ROOT / "web" / "admin.html")
-SCRIPT_PATTERN = re.compile(r"<script\b[^>]*>(.*?)</script>", re.IGNORECASE | re.DOTALL)
+WEB = ROOT / "web"
+PAGES = (WEB / "index.html", WEB / "admin.html")
+INLINE_SCRIPT_PATTERN = re.compile(
+    r"<script\\b(?![^>]*\\bsrc=)[^>]*>(.*?)</script>",
+    re.IGNORECASE | re.DOTALL,
+)
+SCRIPT_SRC_PATTERN = re.compile(
+    r"<script\\b[^>]*\\bsrc=[\"']([^\"']+)[\"'][^>]*>\\s*</script>",
+    re.IGNORECASE | re.DOTALL,
+)
 
 
 def main() -> int:
     node = shutil.which("node")
     if not node:
-        print("Node.js is required to validate inline frontend JavaScript.")
+        print("Node.js is required to validate frontend JavaScript.")
         return 2
 
+    checked = 0
     with tempfile.TemporaryDirectory(prefix="synvoraith-js-check-") as temp_dir:
         temp_root = Path(temp_dir)
-        checked = 0
         for page in PAGES:
             if not page.is_file():
                 print(f"Missing frontend page: {page.relative_to(ROOT)}")
                 return 1
             html = page.read_text(encoding="utf-8")
-            scripts = SCRIPT_PATTERN.findall(html)
-            if not scripts:
-                print(f"No inline script found in {page.relative_to(ROOT)}")
+            inline_scripts = [
+                source for source in INLINE_SCRIPT_PATTERN.findall(html) if source.strip()
+            ]
+            script_sources = SCRIPT_SRC_PATTERN.findall(html)
+            if not inline_scripts and not script_sources:
+                print(f"No JavaScript found in {page.relative_to(ROOT)}")
                 return 1
-            for index, source in enumerate(scripts, start=1):
-                checked_file = temp_root / f"{page.stem}-{index}.js"
+
+            sources: list[tuple[str, str]] = [
+                (f"{page.stem}-inline-{index}.js", source)
+                for index, source in enumerate(inline_scripts, start=1)
+            ]
+            for index, source_url in enumerate(script_sources, start=1):
+                if not source_url.startswith("/assets/"):
+                    print(
+                        f"Non-local JavaScript source in {page.relative_to(ROOT)}: "
+                        f"{source_url}"
+                    )
+                    return 1
+                relative = source_url.removeprefix("/assets/")
+                source_path = (WEB / relative).resolve()
+                try:
+                    source_path.relative_to(WEB.resolve())
+                except ValueError:
+                    print(f"Unsafe JavaScript path in {page.relative_to(ROOT)}: {source_url}")
+                    return 1
+                if not source_path.is_file():
+                    print(f"Missing JavaScript file: {source_path.relative_to(ROOT)}")
+                    return 1
+                sources.append(
+                    (f"{page.stem}-external-{index}.js",
+                     source_path.read_text(encoding="utf-8"))
+                )
+
+            for filename, source in sources:
+                checked_file = temp_root / filename
                 checked_file.write_text(source, encoding="utf-8")
                 result = subprocess.run(
                     [node, "--check", str(checked_file)],
@@ -41,14 +79,17 @@ def main() -> int:
                     check=False,
                 )
                 if result.returncode:
-                    print(f"JavaScript syntax error in {page.relative_to(ROOT)} script {index}:")
+                    print(
+                        f"JavaScript syntax error in {page.relative_to(ROOT)} "
+                        f"({filename}):"
+                    )
                     print(result.stderr or result.stdout)
                     return 1
                 checked += 1
 
-    print(f"Validated {checked} inline JavaScript block(s) across {len(PAGES)} page(s).")
+    print(f"Validated {checked} frontend JavaScript file(s).")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())
