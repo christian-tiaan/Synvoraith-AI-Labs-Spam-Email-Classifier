@@ -29,7 +29,7 @@ Never commit SMTP credentials, database URLs, or secrets. Store them in Render E
 ## Delivery and inbound email event tracking (optional)
 The default Gmail SMTP setup records SMTP acceptance and OTP confirmation only. To track provider-confirmed delivery, bounces, complaints, and inbound messages, the app optionally supports [Resend](https://resend.com/).
 
-Resend currently advertises a free tier with 3,000 emails per month, a 100-email daily limit, one webhook endpoint, and 30-day event retention. Stay within the free limits and do not enable paid overages or upgrade if maintaining a zero-cost setup. Check the provider's current [pricing](https://resend.com/pricing) before connecting an account.
+Resend currently advertises a $0 Free plan with 3,000 transactional emails per month, a 100-email daily limit, up to 3 domains, 3 inboxes, 30-day event retention, and 1 webhook endpoint. Each received email counts toward the transactional email quota. Inbound receiving and sender-domain requirements must be checked in your account before relying on them. Do not enable paid overages or upgrade if maintaining a zero-cost setup. Check the provider's current [pricing](https://resend.com/pricing) and [inbound documentation](https://resend.com/features/inbound) before connecting an account.
 
 To enable provider events:
 1. Create a Resend account and verify a sender domain you control. For SMTP, use `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=587`, `SMTP_USERNAME=resend`, `SMTP_PASSWORD=your Resend API key`, and `SMTP_FROM` as an authorized sender address.
