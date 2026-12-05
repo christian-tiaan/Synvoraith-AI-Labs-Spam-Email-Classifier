@@ -43,6 +43,20 @@ class VerificationActivityTests(unittest.TestCase):
         self.assertIn(("verification_attempt", "failed"), statuses)
         self.assertIn(("verification", "confirmed"), statuses)
 
+    def test_admin_overview_aggregates_events_without_otp_values(self):
+        verification.record_event(
+            "client@example.com", "verification_email", "accepted_by_smtp", "accepted"
+        )
+        verification.record_event(
+            "client@example.com", "verification", "confirmed", "mailbox confirmed"
+        )
+        overview = verification.get_admin_overview()
+        self.assertEqual(overview["totals"]["unique_clients"], 1)
+        self.assertEqual(overview["totals"]["smtp_accepted"], 1)
+        self.assertEqual(overview["totals"]["verified"], 1)
+        self.assertEqual(overview["clients"][0]["email"], "client@example.com")
+        self.assertNotIn("code", str(overview).lower())
+
     def test_activity_is_scoped_to_email(self):
         verification.record_event(
             "first@example.com", "verification_email", "accepted_by_smtp", "accepted"
