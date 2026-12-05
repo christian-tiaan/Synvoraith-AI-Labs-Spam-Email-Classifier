@@ -391,7 +391,7 @@ def clear_session(response:Response,request:Request|None=None):
                 revoke_verified_session(parts[2])
             except Exception as exc:
                 raise HTTPException(503,"Could not revoke the email verification session. Retry logout.") from exc
-    response.delete_cookie(COOKIE,path="/",httponly=True,samesite="lax")
+    response.delete_cookie(COOKIE,path="/",httponly=True,secure=(request.url.scheme=="https") if request is not None else False,samesite="lax")
 
 def get_admin_overview(limit=100):
     db=connect()
