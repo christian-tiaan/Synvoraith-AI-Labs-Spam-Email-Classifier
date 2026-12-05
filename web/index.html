@@ -1,38 +1,25 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090d19"><title>Spam Email Classifier | Synvoraith AI Labs</title>
-<link rel="stylesheet" href="/assets/style.css">
-</head>
-<body>
-<header><a class="brand" href="/"><span class="mark">S✦</span><span><b>SYNVORAITH</b><small>AI LABS</small></span></a><span class="tag">AI RESEARCH PROJECT / 01</span></header>
-<main>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d19"><title>Spam Email Classifier | Synvoraith AI Labs</title><link rel="stylesheet" href="/assets/style.css"></head>
+<body><header><a class="brand" href="/"><span class="mark">S✦</span><span><b>SYNVORAITH</b><small>AI LABS</small></span></a><span class="tag">AI RESEARCH PROJECT / 01</span></header><main>
 <section class="hero"><p class="eyebrow">INTELLIGENT EMAIL ANALYSIS</p><h1>Spam Email <em>Classifier</em></h1><p class="intro">Explore how machine learning distinguishes unwanted messages from legitimate email using natural language processing.</p><div class="chips"><span>TF-IDF</span><span>NAIVE BAYES</span><span>PYTHON</span><span>FASTAPI</span></div></section>
-<section class="workspace">
-<article class="panel"><div class="heading"><h2><i>01</i> Analyze an email</h2><small>MODEL INTERFACE</small></div>
-<form id="form"><label for="subject">EMAIL SUBJECT <small>OPTIONAL</small></label><input id="subject" maxlength="500" placeholder="Enter the email subject"><label for="body">EMAIL CONTENT</label><textarea id="body" required minlength="3" maxlength="30000" rows="9" placeholder="Paste the email message here..."></textarea><div class="actions"><small id="chars">0 / 30,000 characters</small><button id="submit">Analyze email <b>↗</b></button></div></form><p class="privacy">◇ Demo only. Avoid entering confidential or personal information.</p></article>
-<article class="panel"><div class="heading"><h2><i>02</i> Detection result</h2><small id="state">AWAITING INPUT</small></div>
-<div id="empty" class="empty"><div class="symbol">⌁</div><h3>Ready to analyze</h3><p>Your classification and probability scores will appear here.</p></div>
-<div id="loading" class="empty hide"><div class="spinner"></div><h3>Analyzing message</h3><p>Processing text with the machine-learning model...</p></div>
-<div id="result" class="hide"><div id="verdict" class="verdict"><b id="icon">✓</b><div><small>MODEL CLASSIFICATION</small><h3 id="label">LEGITIMATE</h3></div></div><div class="score"><span>Spam probability</span><b id="spam-score">0%</b></div><div class="meter"><span id="spam-meter"></span></div><div class="score"><span>Legitimate probability</span><b id="ham-score">0%</b></div><div class="meter ham"><span id="ham-meter"></span></div><h4>MESSAGE INDICATORS</h4><div id="indicators"></div><p class="note" id="note"></p></div><p id="error" class="error hide"></p></article>
-</section>
-<section class="stats"><div><small>CLASSIFICATIONS THIS SESSION</small><b id="total">0</b></div><div><small>SPAM DETECTED</small><b id="spam">0</b></div><div><small>LEGITIMATE EMAILS</small><b id="ham">0</b></div></section>
-<section class="about"><div><p class="eyebrow">HOW IT WORKS</p><h2>From text to intelligence.</h2></div><p>Email text is converted into numerical features using TF-IDF. A Naive Bayes classifier estimates whether the message resembles spam or legitimate email in its training corpus.</p></section>
-</main><footer><span>© SYNVORAITH AI LABS</span><span>APPLIED MACHINE LEARNING</span><a href="/docs">API DOCUMENTATION ↗</a></footer>
+<section id="verify-panel" class="panel" style="max-width:620px;margin:0 auto 28px"><div class="heading"><h2>Verify your email</h2><small>REQUIRED</small></div><p>Confirm that you own your email address before accessing the classifier.</p>
+<form id="send-form"><label for="email">EMAIL ADDRESS</label><input id="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com"><button id="send-btn">Send verification code</button></form>
+<form id="confirm-form" class="hide" style="margin-top:18px"><label for="code">6-DIGIT CODE</label><input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" placeholder="000000"><button>Verify email</button></form><p id="verify-message" role="status"></p></section>
+<section id="classifier" class="hide"><section class="workspace">
+<article class="panel"><div class="heading"><h2>Analyze an email</h2><small>MODEL INTERFACE</small></div><form id="form"><label for="subject">EMAIL SUBJECT <small>OPTIONAL</small></label><input id="subject" maxlength="500" placeholder="Enter the email subject"><label for="body">EMAIL CONTENT</label><textarea id="body" required minlength="3" maxlength="30000" rows="9" placeholder="Paste the email message here..."></textarea><div class="actions"><small id="chars">0 / 30,000 characters</small><button id="submit">Analyze email ↗</button></div></form><p class="privacy">Demo only. Avoid entering confidential information.</p></article>
+<article class="panel"><div class="heading"><h2>Detection result</h2><small id="state">AWAITING INPUT</small></div><div id="empty" class="empty"><h3>Ready to analyze</h3><p>Your classification and probability scores will appear here.</p></div><div id="loading" class="empty hide"><h3>Analyzing message</h3></div><div id="result" class="hide"><div id="verdict" class="verdict"><b id="icon">✓</b><div><small>MODEL CLASSIFICATION</small><h3 id="label">LEGITIMATE</h3></div></div><div class="score"><span>Spam probability</span><b id="spam-score">0%</b></div><div class="meter"><span id="spam-meter"></span></div><div class="score"><span>Legitimate probability</span><b id="ham-score">0%</b></div><div class="meter ham"><span id="ham-meter"></span></div><h4>MESSAGE INDICATORS</h4><div id="indicators"></div><p class="note" id="note"></p></div><p id="error" class="error hide"></p></article></section>
+<section class="stats"><div><small>CLASSIFICATIONS</small><b id="total">0</b></div><div><small>SPAM DETECTED</small><b id="spam">0</b></div><div><small>LEGITIMATE</small><b id="ham">0</b></div></section></section>
+<section class="about"><div><p class="eyebrow">HOW IT WORKS</p><h2>From text to intelligence.</h2></div><p>Email text is converted into numerical features using TF-IDF. A Naive Bayes classifier estimates whether the message resembles spam or legitimate email in its training corpus.</p></section></main><footer><span>© SYNVORAITH AI LABS</span><span>APPLIED MACHINE LEARNING</span><a href="/docs">API DOCUMENTATION ↗</a></footer>
 <script>
-const $=id=>document.getElementById(id),form=$("form"),body=$("body");
-body.addEventListener("input",()=>$("chars").textContent=body.value.length.toLocaleString()+" / 30,000 characters");
-function view(which){["empty","loading","result","error"].forEach(id=>$(id).classList.toggle("hide",id!==which))}
+const $=id=>document.getElementById(id),body=$("body"),form=$("form");
+async function post(url,data){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.detail||"Request failed");return d}
+function msg(t,bad=false){$("verify-message").textContent=t;$("verify-message").style.color=bad?"#ff8585":"#9de2bd"}
+function reveal(){ $("verify-panel").classList.add("hide");$("classifier").classList.remove("hide");stats() }
+$("send-form").addEventListener("submit",async e=>{e.preventDefault();$("send-btn").disabled=true;try{const d=await post("/api/verification/request",{email:$("email").value});$("confirm-form").classList.remove("hide");msg(d.message)}catch(x){msg(x.message,true)}finally{$("send-btn").disabled=false}});
+$("confirm-form").addEventListener("submit",async e=>{e.preventDefault();try{await post("/api/verification/confirm",{email:$("email").value,code:$("code").value});reveal()}catch(x){msg(x.message,true)}});
 async function stats(){try{const d=await(await fetch("/api/stats")).json();$("total").textContent=d.total;$("spam").textContent=d.spam;$("ham").textContent=d.legitimate}catch(e){}}
-form.addEventListener("submit",async e=>{e.preventDefault();view("loading");$("submit").disabled=true;try{
-const r=await fetch("/api/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subject:$("subject").value,body:body.value})});
-const d=await r.json();if(!r.ok)throw Error(d.detail||"Unable to classify this email.");
-$("verdict").className="verdict "+(d.is_spam?"spam":"");$("icon").textContent=d.is_spam?"!":"✓";$("label").textContent=d.label;
-$("spam-score").textContent=d.spam_probability.toFixed(1)+"%";$("ham-score").textContent=d.legitimate_probability.toFixed(1)+"%";
-$("spam-meter").style.width=d.spam_probability+"%";$("ham-meter").style.width=d.legitimate_probability+"%";
-$("indicators").replaceChildren();(d.indicators.length?d.indicators:["No common indicators detected"]).forEach(t=>{const s=document.createElement("span");s.className="indicator";s.textContent=t;$("indicators").append(s)});
-$("note").textContent=d.note;$("state").textContent="ANALYSIS COMPLETE";view("result");stats();
-}catch(err){$("error").textContent=err.message;view("error")}finally{$("submit").disabled=false}});
-stats();
+async function status(){try{const d=await(await fetch("/api/verification/status")).json();if(d.verified)reveal()}catch(e){}}status();
+body.addEventListener("input",()=> $("chars").textContent=body.value.length.toLocaleString()+" / 30,000 characters");
+function view(which){["empty","loading","result","error"].forEach(id=>$(id).classList.toggle("hide",id!==which))}
+form.addEventListener("submit",async e=>{e.preventDefault();view("loading");$("submit").disabled=true;try{const r=await fetch("/api/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subject:$("subject").value,body:body.value})});const d=await r.json();if(!r.ok)throw Error(d.detail||"Unable to classify.");$("verdict").className="verdict "+(d.is_spam?"spam":"");$("icon").textContent=d.is_spam?"!":"✓";$("label").textContent=d.label;$("spam-score").textContent=d.spam_probability.toFixed(1)+"%";$("ham-score").textContent=d.legitimate_probability.toFixed(1)+"%";$("spam-meter").style.width=d.spam_probability+"%";$("ham-meter").style.width=d.legitimate_probability+"%";$("indicators").replaceChildren();(d.indicators.length?d.indicators:["No common indicators detected"]).forEach(t=>{const s=document.createElement("span");s.className="indicator";s.textContent=t;$("indicators").append(s)});$("note").textContent=d.note;$("state").textContent="ANALYSIS COMPLETE";view("result");stats()}catch(x){$("error").textContent=x.message;view("error")}finally{$("submit").disabled=false}});
 </script></body></html>
