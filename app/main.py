@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from app.verification import request_code, confirm_code, verified_email, set_session, clear_session, get_activity, get_admin_overview, record_provider_event
 
 ROOT=Path(__file__).resolve().parents[1]; WEB=ROOT/"web"; MODELS=ROOT/"models"
-app=FastAPI(title="Synvoraith AI Labs — Spam Email Classifier",version="1.2.1")
+app=FastAPI(title="Synvoraith AI Labs — Spam Email Classifier",version="1.3.0")
 app.mount("/assets",StaticFiles(directory=WEB),name="assets")
 model=None; metrics={}; counts={"total":0,"spam":0,"legitimate":0}; lock=Lock(); admin_failures={}; admin_lock=Lock()
 class EmailInput(BaseModel):
