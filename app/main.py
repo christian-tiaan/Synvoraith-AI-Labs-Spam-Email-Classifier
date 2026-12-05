@@ -1,5 +1,5 @@
 from __future__ import annotations
-import json, re, os, hmac, hashlib, time
+import json, re, os, hmac, hashlib, time, secrets
 from email.utils import parseaddr
 from svix.webhooks import Webhook
 from pathlib import Path
@@ -9,7 +9,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from app.verification import request_code, confirm_code, verified_email, set_session, clear_session, get_activity, get_admin_overview, record_provider_event, admin_login_lockout_remaining, record_admin_login_failure, clear_admin_login_failures
+from app.verification import request_code, confirm_code, verified_email, set_session, clear_session, get_activity, get_admin_overview, record_provider_event, admin_login_lockout_remaining, record_admin_login_failure, clear_admin_login_failures, create_admin_session, admin_session_exists, revoke_admin_session
 
 ROOT=Path(__file__).resolve().parents[1]; WEB=ROOT/"web"; MODELS=ROOT/"models"
 app=FastAPI(title="Synvoraith AI Labs — Spam Email Classifier",version="1.3.0")
@@ -145,10 +145,11 @@ def admin_secret():
     return value.encode()
 def admin_cookie_valid(request:Request):
     try:
-        exp,sig=request.cookies.get(ADMIN_COOKIE,"").split("|",1)
-        payload=f"admin|{exp}"
+        exp,token,sig=request.cookies.get(ADMIN_COOKIE,"").split("|",2)
+        payload=f"admin|{exp}|{token}"
         expected=hmac.new(admin_secret(),payload.encode(),hashlib.sha256).hexdigest()
-        return int(exp)>=int(time.time()) and hmac.compare_digest(sig,expected)
+        now=int(time.time())
+        return int(exp)>=now and hmac.compare_digest(sig,expected) and admin_session_exists(token,now)
     except Exception: return False
 def require_admin(request:Request):
     if not admin_cookie_valid(request): raise HTTPException(401,"Administrator login required.")
@@ -170,14 +171,21 @@ def admin_login(payload:AdminLoginRequest,request:Request):
         raise HTTPException(401,"Incorrect administrator password.")
     clear_admin_login_failures(client_key)
     exp=now+ADMIN_SESSION_TTL
-    sig=hmac.new(admin_secret(),f"admin|{exp}".encode(),hashlib.sha256).hexdigest()
+    token=secrets.token_urlsafe(32)
+    create_admin_session(token,exp)
+    sig=hmac.new(admin_secret(),f"admin|{exp}|{token}".encode(),hashlib.sha256).hexdigest()
     response=JSONResponse({"authenticated":True})
-    response.set_cookie(ADMIN_COOKIE,f"{exp}|{sig}",max_age=ADMIN_SESSION_TTL,httponly=True,secure=request.url.scheme=="https",samesite="strict",path="/")
+    response.set_cookie(ADMIN_COOKIE,f"{exp}|{token}|{sig}",max_age=ADMIN_SESSION_TTL,httponly=True,secure=request.url.scheme=="https",samesite="strict",path="/")
     return response
 @app.get("/api/admin/status")
 def admin_status(request:Request): return {"authenticated":admin_cookie_valid(request)}
 @app.post("/api/admin/logout")
-def admin_logout():
+def admin_logout(request:Request):
+    try:
+        _exp,token,_sig=request.cookies.get(ADMIN_COOKIE,"").split("|",2)
+        revoke_admin_session(token)
+    except Exception:
+        pass
     response=JSONResponse({"authenticated":False})
     response.delete_cookie(ADMIN_COOKIE,path="/",httponly=True,samesite="strict")
     return response
