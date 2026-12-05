@@ -76,6 +76,7 @@ def send_code(email,code):
     host=os.getenv("SMTP_HOST",""); user=os.getenv("SMTP_USERNAME","")
     password=os.getenv("SMTP_PASSWORD",""); sender=os.getenv("SMTP_FROM",user)
     if not all((host,user,password,sender)):
+        record_event(email,"verification_email","failed","SMTP configuration is incomplete.")
         raise HTTPException(503,"SMTP is not configured. Add SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD and SMTP_FROM.")
     msg=EmailMessage()
     msg["Subject"]="Your Synvoraith AI Labs verification code"
@@ -120,6 +121,7 @@ def confirm_code(email,code):
     try:
         row=execute(db,"SELECT digest,expires,attempts FROM codes WHERE email=?",(email,)).fetchone()
         if not row or row[1]<now or row[2]>=5:
+            db.close()
             record_event(email,"verification_attempt","failed","No active code, expired code, or retry limit reached.")
             return False
         digest=hmac.new(secret(),f"{email}:{code}".encode(),hashlib.sha256).hexdigest()
