@@ -44,8 +44,8 @@ class VerificationActivityTests(unittest.TestCase):
         self.assertIn(("verification_attempt", "failed"), statuses)
         self.assertIn(("verification", "confirmed"), statuses)
 
-    def test_hourly_limit_counts_actual_otp_sends(self):
-        for index in range(100):
+    def test_daily_limit_counts_actual_otp_sends(self):
+        for index in range(90):
             verification.record_event(
                 f"client{index}@example.com",
                 "verification_code",
@@ -56,6 +56,7 @@ class VerificationActivityTests(unittest.TestCase):
             with self.assertRaises(HTTPException) as error:
                 verification.request_code("new-client@example.com")
         self.assertEqual(error.exception.status_code, 429)
+        self.assertIn("Daily", error.exception.detail)
         send.assert_not_called()
 
     def test_admin_overview_aggregates_events_without_otp_values(self):
