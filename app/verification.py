@@ -350,6 +350,10 @@ def confirm_code(email,code):
                 (email,now))
             # Remove the consumed HMAC digest immediately after successful use.
             execute(db,"DELETE FROM codes WHERE email=?",(email,))
+            execute(db,
+                "INSERT INTO activity(email,event,status,detail,created) VALUES(?,?,?,?,?)",
+                (email,"verification","confirmed",
+                 "Correct code entered. Mailbox access confirmed for this session.",now))
             db.commit()
             success=True
         else:
@@ -358,14 +362,14 @@ def confirm_code(email,code):
             if row and row[1]>=now and row[2]<5:
                 execute(db,"UPDATE codes SET attempts=attempts+1 WHERE email=? AND expires>=? AND attempts<5",
                         (email,now))
+            execute(db,
+                "INSERT INTO activity(email,event,status,detail,created) VALUES(?,?,?,?,?)",
+                (email,"verification_attempt","failed",
+                 "Incorrect, expired, unavailable, or exhausted one-time code.",now))
             db.commit()
             success=False
     finally:
         db.close()
-    if success:
-        record_event(email,"verification","confirmed","Correct code entered. Mailbox access confirmed for this session.")
-    else:
-        record_event(email,"verification_attempt","failed","Incorrect, expired, unavailable, or exhausted one-time code.")
     return success
 
 def _verified_session_hash(token):
