@@ -46,9 +46,36 @@ py -3.13 -m venv .venv
 .venv\\Scripts\\Activate.ps1
 pip install -r requirements.txt
 python -m app.train
+$env:VERIFICATION_SECRET = python -c "import secrets; print(secrets.token_urlsafe(48))"
 uvicorn app.main:app --reload
 ```
-Open http://127.0.0.1:8000.
+Open http://127.0.0.1:8000. The homepage can be previewed without sender credentials, but sending a verification code requires either a Resend API key or working SMTP configuration.
+
+For local Resend API testing, set the API key without displaying it in the terminal:
+```powershell
+$secure = Read-Host "Resend API key" -AsSecureString
+$env:RESEND_API_KEY = [System.Net.NetworkCredential]::new("", $secure).Password
+$env:RESEND_FROM = "verify@your-verified-domain.example"
+```
+
+For local Gmail SMTP instead:
+```powershell
+$env:SMTP_HOST = "smtp.gmail.com"
+$env:SMTP_PORT = "587"
+$env:SMTP_USERNAME = "your-sender@gmail.com"
+$env:SMTP_FROM = $env:SMTP_USERNAME
+$secure = Read-Host "Gmail App Password" -AsSecureString
+$env:SMTP_PASSWORD = ([System.Net.NetworkCredential]::new("", $secure).Password).Replace(" ", "")
+```
+Use a Google App Password, not your normal Gmail password. These environment values apply only to the current PowerShell session. Do not save credentials in the repository.
+
+To use the local administrator dashboard, also set:
+```powershell
+$secure = Read-Host "Admin password (16+ characters)" -AsSecureString
+$env:ADMIN_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
+$env:ADMIN_SESSION_SECRET = python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
 
 Run the local verification/activity tests with:
 ```powershell
