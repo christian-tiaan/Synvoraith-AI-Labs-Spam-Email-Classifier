@@ -21,6 +21,8 @@ services:
         sync: false
       - key: SMTP_FROM
         sync: false
+      - key: RESEND_WEBHOOK_SECRET
+        sync: false
       - key: VERIFICATION_SECRET
         generateValue: true
       - key: ADMIN_PASSWORD
