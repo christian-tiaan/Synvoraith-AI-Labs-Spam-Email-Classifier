@@ -36,7 +36,7 @@ To enable provider events:
 2. In Resend, create a webhook pointing to `https://YOUR-RENDER-SERVICE.onrender.com/api/webhooks/resend`.
 3. Subscribe to `email.sent`, `email.delivered`, `email.delivery_delayed`, `email.bounced`, `email.complained`, `email.opened`, `email.clicked`, `email.failed`, `email.suppressed`, and `email.received` as available for your account.
 4. Copy the webhook signing secret into the Render environment variable `RESEND_WEBHOOK_SECRET`. Never put it in GitHub or browser code.
-5. For inbound mail, configure Resend's receiving domain/MX setup and subscribe to `email.received`.
+5. For inbound mail, configure Resend's receiving domain/MX setup and subscribe to `email.received`. These events only cover messages routed to the Resend receiving address/domain configured for this app. Verifying a user's Gmail, Outlook, or other address with an OTP does not grant this app access to that unrelated inbox and cannot reveal incoming messages there.
 
 The webhook validates Svix signatures against the original request body and ignores duplicate webhook message IDs. Outbound events are attributed to their recipient addresses; inbound events are attributed to the receiving addresses in `to`, not the sender in `from`. It records email address, event type, status, and timestamp only; it does not store inbound email bodies or attachments. Gmail SMTP by itself does not provide these provider delivery webhooks. SMTP acceptance must not be described as confirmed inbox delivery.
 
