@@ -1,5 +1,7 @@
 from __future__ import annotations
 import json, re, os, hmac, hashlib, time
+from email.utils import parseaddr
+from svix.webhooks import Webhook
 from pathlib import Path
 from threading import Lock
 import joblib
@@ -7,7 +9,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from app.verification import request_code, confirm_code, verified_email, set_session, clear_session, get_activity, get_admin_overview
+from app.verification import request_code, confirm_code, verified_email, set_session, clear_session, get_activity, get_admin_overview, record_provider_event
 
 ROOT=Path(__file__).resolve().parents[1]; WEB=ROOT/"web"; MODELS=ROOT/"models"
 app=FastAPI(title="Synvoraith AI Labs — Spam Email Classifier",version="1.2.1")
@@ -31,6 +33,55 @@ def startup():
 def home(): return FileResponse(WEB/"index.html")
 @app.get("/admin",include_in_schema=False)
 def admin_home(): return FileResponse(WEB/"admin.html")
+@app.post("/api/webhooks/resend")
+async def resend_webhook(request:Request):
+    webhook_secret=os.getenv("RESEND_WEBHOOK_SECRET","")
+    if not webhook_secret:
+        raise HTTPException(503,"Resend webhook signing secret is not configured.")
+    raw=await request.body()
+    if len(raw)>1024*1024:
+        raise HTTPException(413,"Webhook payload is too large.")
+    headers={name:request.headers.get(name) for name in ("svix-id","svix-timestamp","svix-signature")}
+    if not all(headers.values()):
+        raise HTTPException(400,"Missing webhook signature headers.")
+    try:
+        event=Webhook(webhook_secret).verify(raw.decode("utf-8"),headers)
+    except Exception:
+        raise HTTPException(400,"Webhook signature verification failed.")
+    if not isinstance(event,dict) or not isinstance(event.get("data"),dict):
+        raise HTTPException(400,"Invalid webhook event payload.")
+    event_type=event.get("type","")
+    status_map={
+        "email.sent":"sent",
+        "email.delivered":"delivered",
+        "email.delivery_delayed":"delivery_delayed",
+        "email.bounced":"bounced",
+        "email.complained":"complained",
+        "email.opened":"opened",
+        "email.clicked":"clicked",
+        "email.failed":"failed",
+        "email.suppressed":"suppressed",
+        "email.received":"received",
+        "inbox.email.received":"received",
+    }
+    status=status_map.get(event_type)
+    if not status:
+        return {"received":True,"recorded":False,"reason":"unsupported_event"}
+    data=event["data"]
+    recipients=data.get("to") or []
+    recipient=recipients[0] if isinstance(recipients,list) and recipients else ""
+    sender=parseaddr(str(data.get("from","")))[1]
+    email=sender if status=="received" else recipient
+    if not email:
+        raise HTTPException(422,"Webhook event does not contain a usable email address.")
+    event_id=headers["svix-id"]
+    inserted=record_provider_event(
+        "resend",event_id,email,"email_"+status,status,
+        "Resend provider event recorded; message content is not stored."
+    )
+    return {"received":True,"recorded":inserted}
+
+
 @app.get("/api/health")
 def health():
     if model is None:
