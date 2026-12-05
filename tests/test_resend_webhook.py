@@ -66,6 +66,59 @@ class ResendWebhookTests(unittest.TestCase):
         self.assertEqual(overview["clients"][0]["email_received"], 1)
 
 
+    def test_inbound_event_never_persists_message_content_or_attachments(self):
+        private_subject = "PRIVATE_SUBJECT_SENTINEL"
+        private_body = "PRIVATE_BODY_SENTINEL"
+        private_attachment = "PRIVATE_ATTACHMENT_SENTINEL"
+        event = {
+            "type": "email.received",
+            "data": {
+                "from": "Customer <customer@example.com>",
+                "to": ["support@example.com"],
+                "subject": private_subject,
+                "text": private_body,
+                "html": f"<p>{private_body}</p>",
+                "attachments": [{"filename": private_attachment}],
+            },
+        }
+        with patch("app.main.Webhook") as webhook:
+            webhook.return_value.verify.return_value = event
+            response = self.client.post(
+                "/api/webhooks/resend",
+                content=b'{"type":"email.received"}',
+                headers=self.headers(),
+            )
+        self.assertEqual(response.status_code, 200)
+        activity = verification.get_activity("support@example.com")
+        self.assertEqual(len(activity), 1)
+        self.assertEqual(activity[0]["event"], "email_received")
+        self.assertNotIn(private_subject, str(activity))
+        self.assertNotIn(private_body, str(activity))
+        self.assertNotIn(private_attachment, str(activity))
+        overview = verification.get_admin_overview()
+        self.assertNotIn(private_subject, str(overview))
+        self.assertNotIn(private_body, str(overview))
+        self.assertNotIn(private_attachment, str(overview))
+
+    def test_webhook_rejects_invalid_recipient_without_recording_activity(self):
+        event = {
+            "type": "email.received",
+            "data": {
+                "from": "sender@example.com",
+                "to": ["not-an-email-address"],
+                "text": "message body must not be stored",
+            },
+        }
+        with patch("app.main.Webhook") as webhook:
+            webhook.return_value.verify.return_value = event
+            response = self.client.post(
+                "/api/webhooks/resend",
+                content=b'{"type":"email.received"}',
+                headers=self.headers(),
+            )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(verification.get_admin_overview()["totals"]["total_events"], 0)
+
     def test_multi_recipient_delivery_is_recorded_for_each_client_once(self):
         event = {
             "type": "email.delivered",
