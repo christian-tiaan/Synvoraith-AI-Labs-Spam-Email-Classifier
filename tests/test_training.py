@@ -65,6 +65,48 @@ class TrainingDownloadTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "empty"):
                 train.get_archive("empty.tar.bz2")
 
+    def test_archive_entry_count_is_bounded(self):
+        class Member:
+            size = 0
+            def isfile(self):
+                return False
+
+        class Archive:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                pass
+            def __iter__(self):
+                return iter([Member(), Member()])
+
+        with patch.object(train, "ARCHIVES", {1: ["many.tar.bz2"]}):
+            with patch.object(train, "MAX_ARCHIVE_MEMBERS", 1):
+                with patch.object(train, "get_archive", return_value=Path("unused")):
+                    with patch.object(train.tarfile, "open", return_value=Archive()):
+                        with self.assertRaisesRegex(RuntimeError, "entries"):
+                            train.load_data()
+
+    def test_archive_uncompressed_size_is_bounded(self):
+        class Member:
+            size = 6
+            def isfile(self):
+                return True
+
+        class Archive:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                pass
+            def __iter__(self):
+                return iter([Member()])
+
+        with patch.object(train, "ARCHIVES", {1: ["expanded.tar.bz2"]}):
+            with patch.object(train, "MAX_ARCHIVE_UNPACKED_BYTES", 5):
+                with patch.object(train, "get_archive", return_value=Path("unused")):
+                    with patch.object(train.tarfile, "open", return_value=Archive()):
+                        with self.assertRaisesRegex(RuntimeError, "uncompressed"):
+                            train.load_data()
+
 
 if __name__ == "__main__":
     unittest.main()
