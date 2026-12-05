@@ -60,6 +60,7 @@ Open `/admin` to access the private monitoring dashboard. Configure `ADMIN_PASSW
 
 ## API
 - `GET /api/health`
+- `POST /api/webhooks/resend` — signed Resend delivery and inbound-email events; requires `RESEND_WEBHOOK_SECRET`
 - `GET /api/verification/status`
 - `GET /api/admin/status`
 - `POST /api/admin/login` — administrator password required
