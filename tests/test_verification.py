@@ -383,6 +383,8 @@ class VerificationActivityTests(unittest.TestCase):
         self.assertEqual(request.full_url, "https://api.resend.com/emails")
         self.assertEqual(request.get_method(), "POST")
         self.assertEqual(request.headers.get("Authorization"), "Bearer re_test_secret")
+        self.assertTrue(request.headers.get("Idempotency-key"))
+        self.assertEqual(len(request.headers["Idempotency-key"]), 64)
         payload = verification.json.loads(request.data.decode("utf-8"))
         self.assertEqual(payload["from"], "verify@example.com")
         self.assertEqual(payload["to"], ["client@example.com"])
