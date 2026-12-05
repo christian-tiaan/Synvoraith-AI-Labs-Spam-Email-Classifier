@@ -181,11 +181,13 @@ def admin_login(payload:AdminLoginRequest,request:Request):
 def admin_status(request:Request): return {"authenticated":admin_cookie_valid(request)}
 @app.post("/api/admin/logout")
 def admin_logout(request:Request):
-    try:
-        _exp,token,_sig=request.cookies.get(ADMIN_COOKIE,"").split("|",2)
-        revoke_admin_session(token)
-    except Exception:
-        pass
+    cookie=request.cookies.get(ADMIN_COOKIE,"")
+    parts=cookie.split("|",2)
+    if len(parts)==3:
+        try:
+            revoke_admin_session(parts[1])
+        except Exception as exc:
+            raise HTTPException(503,"Could not revoke the administrator session. Retry logout.") from exc
     response=JSONResponse({"authenticated":False})
     response.delete_cookie(ADMIN_COOKIE,path="/",httponly=True,samesite="strict")
     return response
