@@ -257,12 +257,16 @@ def send_code(email,code):
             "subject":"Your Synvoraith AI Labs verification code",
             "text":f"Your verification code is {code}. It expires in 10 minutes and can be used once. Ignore this email if you did not request it.",
         }
+        idempotency_key=hmac.new(
+            secret(),f"resend-otp:{email}:{code}".encode("utf-8"),hashlib.sha256
+        ).hexdigest()
         req=urllib.request.Request(
             "https://api.resend.com/emails",
             data=json.dumps(payload).encode("utf-8"),
             headers={
                 "Authorization":f"Bearer {resend_api_key}",
                 "Content-Type":"application/json",
+                "Idempotency-Key":idempotency_key,
                 "User-Agent":"Synvoraith-AI-Labs-Spam-Classifier/1.0",
             },
             method="POST",
