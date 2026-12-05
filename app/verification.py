@@ -449,7 +449,13 @@ def get_admin_overview(limit=100):
             SUM(CASE WHEN event='email_sent' THEN 1 ELSE 0 END),
             SUM(CASE WHEN event='email_delivered' THEN 1 ELSE 0 END),
             SUM(CASE WHEN event='email_bounced' THEN 1 ELSE 0 END),
-            SUM(CASE WHEN event='email_received' THEN 1 ELSE 0 END)
+            SUM(CASE WHEN event='email_received' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN event='email_delivery_delayed' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN event='email_complained' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN event='email_opened' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN event='email_clicked' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN event='email_failed' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN event='email_suppressed' THEN 1 ELSE 0 END)
             FROM activity""").fetchone()
         rows=execute(db,"SELECT email,event,status,detail,created FROM activity ORDER BY id DESC LIMIT ?",(limit,)).fetchall()
         clients=execute(db,"""SELECT email,MAX(created),
@@ -461,9 +467,15 @@ def get_admin_overview(limit=100):
             SUM(CASE WHEN event='email_sent' THEN 1 ELSE 0 END),
             SUM(CASE WHEN event='email_delivered' THEN 1 ELSE 0 END),
             SUM(CASE WHEN event='email_bounced' THEN 1 ELSE 0 END),
-            SUM(CASE WHEN event='email_received' THEN 1 ELSE 0 END)
+            SUM(CASE WHEN event='email_received' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN event='email_delivery_delayed' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN event='email_complained' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN event='email_opened' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN event='email_clicked' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN event='email_failed' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN event='email_suppressed' THEN 1 ELSE 0 END)
             FROM activity GROUP BY email ORDER BY MAX(created) DESC LIMIT 100""").fetchall()
-        keys=("total_events","unique_clients","codes_sent","smtp_accepted","smtp_failures","verified","failed_attempts","email_sent","email_delivered","email_bounced","email_received")
+        keys=("total_events","unique_clients","codes_sent","smtp_accepted","smtp_failures","verified","failed_attempts","email_sent","email_delivered","email_bounced","email_received","email_delivery_delayed","email_complained","email_opened","email_clicked","email_failed","email_suppressed")
         totals={key:int(value or 0) for key,value in zip(keys,summary)}
         recent=[{"email":r[0],"event":r[1],"status":r[2],"detail":r[3],
                  "time":datetime.fromtimestamp(r[4],timezone.utc).isoformat()} for r in rows]
@@ -472,7 +484,10 @@ def get_admin_overview(limit=100):
             "smtp_failures":int(r[4] or 0),"verified":int(r[5] or 0),
             "failed_attempts":int(r[6] or 0),"email_sent":int(r[7] or 0),
             "email_delivered":int(r[8] or 0),"email_bounced":int(r[9] or 0),
-            "email_received":int(r[10] or 0)} for r in clients]
+            "email_received":int(r[10] or 0),"email_delivery_delayed":int(r[11] or 0),
+            "email_complained":int(r[12] or 0),"email_opened":int(r[13] or 0),
+            "email_clicked":int(r[14] or 0),"email_failed":int(r[15] or 0),
+            "email_suppressed":int(r[16] or 0)} for r in clients]
         return {"totals":totals,"recent":recent,"clients":client_rows}
     finally:
         db.close()
