@@ -158,6 +158,35 @@ class VerificationActivityTests(unittest.TestCase):
         self.assertEqual(len(verification.get_activity("first@example.com")), 1)
 
 
+
+    def test_confirmation_and_activity_record_roll_back_together(self):
+        captured = []
+        with patch.object(verification, "send_code", side_effect=lambda email, code: captured.append(code)):
+            verification.request_code("atomic-confirm@example.com")
+
+        original_execute = verification.execute
+        def fail_activity_insert(db, sql, params=()):
+            if "INSERT INTO activity" in sql:
+                raise RuntimeError("activity database write failed")
+            return original_execute(db, sql, params)
+
+        with patch.object(verification, "execute", side_effect=fail_activity_insert):
+            with self.assertRaises(RuntimeError):
+                verification.confirm_code("atomic-confirm@example.com", captured[0])
+
+        db = verification.connect()
+        try:
+            row = verification.execute(
+                db, "SELECT attempts FROM codes WHERE email=?",
+                ("atomic-confirm@example.com",),
+            ).fetchone()
+        finally:
+            db.close()
+        self.assertEqual(row[0], 0)
+        self.assertTrue(
+            verification.confirm_code("atomic-confirm@example.com", captured[0])
+        )
+
     def test_consumed_code_hash_is_deleted_after_successful_confirmation(self):
         captured = []
         with patch.object(verification, "send_code", side_effect=lambda email, code: captured.append(code)):
