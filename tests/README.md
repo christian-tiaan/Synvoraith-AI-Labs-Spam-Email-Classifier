@@ -17,5 +17,6 @@ Coverage includes:
 - Resend webhook signature rejection, payload-size checks, multi-recipient deduplication, inbound event attribution, and privacy checks proving message content/attachments are not persisted
 - Training corpus download and archive extraction limits
 - Frontend JavaScript syntax, local-only script references, and rejection of inline scripts/event handlers
+- Admin dashboard markup regression check ensuring all 18 statistics cards are unique sibling elements, not accidentally nested
 
 The webhook tests mock the Svix signature verifier. Configure a real Resend webhook and test its delivery only after deployment with the real signing secret. The automated tests do not prove real mailbox delivery, provider configuration, live Neon connectivity, or production proxy/network behavior.
