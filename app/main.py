@@ -87,14 +87,12 @@ async def resend_webhook(request:Request):
     if not status:
         return {"received":True,"recorded":False,"reason":"unsupported_event"}
     data=event["data"]
-    if status=="received":
-        raw_addresses=[data.get("from","")]
-    else:
-        raw_addresses=data.get("to") or []
-        if isinstance(raw_addresses,str):
-            raw_addresses=[raw_addresses]
-        elif not isinstance(raw_addresses,list):
-            raw_addresses=[]
+    # Track inbound messages against the receiving mailbox (to), not the sender.
+    raw_addresses=data.get("to") or []
+    if isinstance(raw_addresses,str):
+        raw_addresses=[raw_addresses]
+    elif not isinstance(raw_addresses,list):
+        raw_addresses=[]
     emails=set()
     for raw_address in raw_addresses:
         email=parseaddr(str(raw_address))[1].strip().lower()
