@@ -145,25 +145,36 @@ def request_code(email):
         record_event(email,"verification_code","sent","A one-time code was accepted by the SMTP server; expires in 10 minutes.")
 
 def confirm_code(email,code):
-    now=int(time.time()); db=connect()
+    now=int(time.time())
+    digest=hmac.new(secret(),f"{email}:{code}".encode(),hashlib.sha256).hexdigest()
+    db=connect()
     try:
-        row=execute(db,"SELECT digest,expires,attempts FROM codes WHERE email=?",(email,)).fetchone()
-        if not row or row[1]<now or row[2]>=5:
-            db.close()
-            record_event(email,"verification_attempt","failed","No active code, expired code, or retry limit reached.")
-            return False
-        digest=hmac.new(secret(),f"{email}:{code}".encode(),hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(digest,row[0]):
-            execute(db,"UPDATE codes SET attempts=attempts+1 WHERE email=?",(email,)); db.commit()
-            record_event(email,"verification_attempt","failed","Incorrect one-time code.")
-            return False
-        execute(db,"UPDATE codes SET attempts=5 WHERE email=?",(email,))
-        execute(db,"INSERT INTO verified(email,at) VALUES(?,?) ON CONFLICT(email) DO UPDATE SET at=excluded.at",(email,now))
-        db.commit()
-        record_event(email,"verification","confirmed","Correct code entered. Mailbox access confirmed for this session.")
-        return True
+        # A conditional update makes the one-time-use check atomic. Two
+        # concurrent confirmations cannot both consume the same OTP.
+        cursor=execute(db,
+            "UPDATE codes SET attempts=5 WHERE email=? AND digest=? AND expires>=? AND attempts<5",
+            (email,digest,now))
+        if cursor.rowcount == 1:
+            execute(db,
+                "INSERT INTO verified(email,at) VALUES(?,?) ON CONFLICT(email) DO UPDATE SET at=excluded.at",
+                (email,now))
+            db.commit()
+            success=True
+        else:
+            # Increment only a still-live code that has not exhausted retries.
+            row=execute(db,"SELECT digest,expires,attempts FROM codes WHERE email=?",(email,)).fetchone()
+            if row and row[1]>=now and row[2]<5:
+                execute(db,"UPDATE codes SET attempts=attempts+1 WHERE email=? AND expires>=? AND attempts<5",
+                        (email,now))
+            db.commit()
+            success=False
     finally:
         db.close()
+    if success:
+        record_event(email,"verification","confirmed","Correct code entered. Mailbox access confirmed for this session.")
+    else:
+        record_event(email,"verification_attempt","failed","Incorrect, expired, unavailable, or exhausted one-time code.")
+    return success
 
 def set_session(response:Response,email:str,secure=True):
     exp=int(time.time())+SESSION_TTL; payload=f"{email}|{exp}"
