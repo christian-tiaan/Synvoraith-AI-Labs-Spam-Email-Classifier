@@ -77,7 +77,7 @@ async def resend_webhook(request:Request):
         recipient=""
     sender=parseaddr(str(data.get("from","")))[1]
     email=(sender if status=="received" else recipient).strip().lower()
-    if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}",email):
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]{2,}",email):
         raise HTTPException(422,"Webhook event does not contain a valid email address.")
     event_id=headers["svix-id"]
     inserted=record_provider_event(
