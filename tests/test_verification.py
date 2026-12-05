@@ -462,7 +462,9 @@ class VerificationActivityTests(unittest.TestCase):
             "SMTP_HOST": "",
         }), patch(
             "app.verification.urllib.request.urlopen",
-            side_effect=verification.urllib.error.URLError("provider unavailable"),
+            side_effect=verification.urllib.error.HTTPError(
+                "https://api.resend.com/emails", 401, "unauthorized", {}, None
+            ),
         ):
             with self.assertRaises(HTTPException) as error:
                 verification.send_code("client@example.com", "123456")
