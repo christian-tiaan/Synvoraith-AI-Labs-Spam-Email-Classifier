@@ -38,9 +38,15 @@ async def resend_webhook(request:Request):
     webhook_secret=os.getenv("RESEND_WEBHOOK_SECRET","")
     if not webhook_secret:
         raise HTTPException(503,"Resend webhook signing secret is not configured.")
-    raw=await request.body()
-    if len(raw)>1024*1024:
-        raise HTTPException(413,"Webhook payload is too large.")
+    # Enforce the limit while streaming so oversized requests are not fully buffered.
+    chunks=[]
+    total=0
+    async for chunk in request.stream():
+        total+=len(chunk)
+        if total>1024*1024:
+            raise HTTPException(413,"Webhook payload is too large.")
+        chunks.append(chunk)
+    raw=b"".join(chunks)
     headers={name:request.headers.get(name) for name in ("svix-id","svix-timestamp","svix-signature")}
     if not all(headers.values()):
         raise HTTPException(400,"Missing webhook signature headers.")
