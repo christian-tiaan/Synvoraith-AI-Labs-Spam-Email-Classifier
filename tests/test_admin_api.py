@@ -83,6 +83,16 @@ class AdminApiSecurityTests(unittest.TestCase):
                 copied = copied_session_client.get("/api/admin/overview")
                 self.assertEqual(copied.status_code, 401)
 
+
+    def test_admin_password_supports_unicode_characters(self):
+        unicode_password = "test-🔐-admin-password-long-enough"
+        os.environ["ADMIN_PASSWORD"] = unicode_password
+        response = self.client.post(
+            "/api/admin/login", json={"password": unicode_password}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["authenticated"])
+
     def test_wrong_password_is_rejected(self):
         response = self.client.post(
             "/api/admin/login",
