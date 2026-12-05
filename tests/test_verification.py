@@ -94,6 +94,35 @@ class VerificationActivityTests(unittest.TestCase):
         self.assertIsNotNone(third)
         self.assertIsNone(blocked)
 
+
+    def test_missing_verification_secret_does_not_reserve_send_quota(self):
+        with patch.dict(os.environ, {"VERIFICATION_SECRET": ""}):
+            with self.assertRaises(HTTPException) as error:
+                verification.request_code("missing-secret@example.com")
+        self.assertEqual(error.exception.status_code, 503)
+        db = verification.connect()
+        try:
+            count = verification.execute(
+                db, "SELECT COUNT(*) FROM otp_send_reservations"
+            ).fetchone()[0]
+        finally:
+            db.close()
+        self.assertEqual(count, 0)
+
+    def test_ambiguous_send_error_keeps_quota_reservation(self):
+        with patch.object(verification, "send_code", side_effect=RuntimeError("post-send logging failed")):
+            with self.assertRaises(RuntimeError):
+                verification.request_code("ambiguous@example.com")
+        db = verification.connect()
+        try:
+            count = verification.execute(
+                db, "SELECT COUNT(*) FROM otp_send_reservations WHERE email=?",
+                ("ambiguous@example.com",),
+            ).fetchone()[0]
+        finally:
+            db.close()
+        self.assertEqual(count, 1)
+
     def test_failed_smtp_send_releases_quota_reservation(self):
         with patch.object(verification, "send_code", side_effect=HTTPException(502, "SMTP failed")):
             with self.assertRaises(HTTPException):
