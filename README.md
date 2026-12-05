@@ -36,6 +36,11 @@ uvicorn app.main:app --reload
 ```
 Open http://127.0.0.1:8000.
 
+Run the local verification/activity tests with:
+```powershell
+python -m unittest discover -s tests -v
+```
+
 ## API
 - `GET /api/health`
 - `GET /api/verification/status`
