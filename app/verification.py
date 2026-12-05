@@ -157,53 +157,53 @@ def get_activity(email,limit=25):
 ADMIN_LOGIN_MAX_FAILURES=5
 ADMIN_LOGIN_WINDOW=900
 
-def admin_login_lockout_remaining(client_key, now=None):
-    """Return remaining lockout seconds for a hashed client identifier."""
-    now=int(time.time()) if now is None else int(now)
-    db=connect()
-    try:
-        row=execute(db,
-            "SELECT attempts,window_started,blocked_until FROM admin_login_attempts WHERE client_key=?",
-            (client_key,)).fetchone()
-        if not row:
-            return 0
-        attempts,window_started,blocked_until=map(int,row)
-        if blocked_until>now:
-            return blocked_until-now
-        if attempts>=ADMIN_LOGIN_MAX_FAILURES and window_started>now-ADMIN_LOGIN_WINDOW:
-            return max(1,window_started+ADMIN_LOGIN_WINDOW-now)
-        return 0
-    finally:
-        db.close()
+def reserve_admin_login_attempt(client_key, now=None):
+    """Atomically reserve a login attempt and reject attempts after five tries.
 
-def record_admin_login_failure(client_key, now=None):
-    """Atomically persist a failed login and return its count and lockout expiry."""
+    The sixth request is denied before password comparison, including when
+    many requests arrive concurrently on different application workers.
+    """
+    if not isinstance(client_key, str) or not client_key or len(client_key) > 128:
+        raise ValueError("A valid keyed administrator client identifier is required.")
     now=int(time.time()) if now is None else int(now)
     reset_before=now-ADMIN_LOGIN_WINDOW
     db=connect()
     try:
-        execute(db,"DELETE FROM admin_login_attempts WHERE window_started<=? AND blocked_until<=?",
-                (reset_before,now))
-        execute(db,"""INSERT INTO admin_login_attempts(client_key,attempts,window_started,blocked_until)
+        # Prune expired entries without deleting an active lockout.
+        execute(db,
+            "DELETE FROM admin_login_attempts WHERE window_started<=? AND blocked_until<=?",
+            (reset_before,now))
+        row=execute(db,"""INSERT INTO admin_login_attempts(
+                client_key,attempts,window_started,blocked_until)
             VALUES(?,?,?,0)
             ON CONFLICT(client_key) DO UPDATE SET
-              attempts=CASE WHEN admin_login_attempts.window_started<=? THEN 1
-                            ELSE admin_login_attempts.attempts+1 END,
-              window_started=CASE WHEN admin_login_attempts.window_started<=?
-                                  THEN excluded.window_started
-                                  ELSE admin_login_attempts.window_started END,
-              blocked_until=CASE WHEN admin_login_attempts.window_started<=? THEN 0
-                                 WHEN admin_login_attempts.attempts+1>=? THEN ?
-                                 ELSE admin_login_attempts.blocked_until END""",
-            (client_key,1,now,reset_before,reset_before,reset_before,
-             ADMIN_LOGIN_MAX_FAILURES,now+ADMIN_LOGIN_WINDOW))
-        row=execute(db,
-            "SELECT attempts,blocked_until FROM admin_login_attempts WHERE client_key=?",
-            (client_key,)).fetchone()
+              attempts=CASE
+                WHEN admin_login_attempts.blocked_until>? THEN admin_login_attempts.attempts
+                WHEN admin_login_attempts.window_started<=? THEN 1
+                WHEN admin_login_attempts.attempts>=? THEN admin_login_attempts.attempts
+                ELSE admin_login_attempts.attempts+1 END,
+              window_started=CASE
+                WHEN admin_login_attempts.blocked_until>? THEN admin_login_attempts.window_started
+                WHEN admin_login_attempts.window_started<=? THEN excluded.window_started
+                ELSE admin_login_attempts.window_started END,
+              blocked_until=CASE
+                WHEN admin_login_attempts.blocked_until>? THEN admin_login_attempts.blocked_until
+                WHEN admin_login_attempts.window_started<=? THEN 0
+                WHEN admin_login_attempts.attempts>=? THEN ?
+                ELSE admin_login_attempts.blocked_until END
+            RETURNING attempts,blocked_until
+        """,(
+            client_key,1,now,
+            now,reset_before,ADMIN_LOGIN_MAX_FAILURES,
+            now,reset_before,
+            now,reset_before,ADMIN_LOGIN_MAX_FAILURES,now+ADMIN_LOGIN_WINDOW,
+        )).fetchone()
         db.commit()
-        return int(row[0]),int(row[1])
+        attempts,blocked_until=map(int,row)
+        return attempts,blocked_until>now
     finally:
         db.close()
+
 
 def clear_admin_login_failures(client_key):
     db=connect()
