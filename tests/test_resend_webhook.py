@@ -64,6 +64,35 @@ class ResendWebhookTests(unittest.TestCase):
         self.assertEqual(overview["totals"]["email_received"], 1)
         self.assertEqual(overview["clients"][0]["email_received"], 1)
 
+
+    def test_multi_recipient_delivery_is_recorded_for_each_client_once(self):
+        event = {
+            "type": "email.delivered",
+            "data": {
+                "to": ["first@example.com", "Second <second@example.com>", "first@example.com"],
+                "from": "support@example.com",
+            },
+        }
+        with patch("app.main.Webhook") as webhook:
+            webhook.return_value.verify.return_value = event
+            first = self.client.post(
+                "/api/webhooks/resend", content=b'{"type":"email.delivered"}',
+                headers=self.headers(),
+            )
+            second = self.client.post(
+                "/api/webhooks/resend", content=b'{"type":"email.delivered"}',
+                headers=self.headers(),
+            )
+
+        self.assertEqual(first.status_code, 200)
+        self.assertTrue(first.json()["recorded"])
+        self.assertEqual(first.json()["recorded_recipients"], 2)
+        self.assertEqual(second.status_code, 200)
+        self.assertFalse(second.json()["recorded"])
+        self.assertEqual(second.json()["recorded_recipients"], 0)
+        self.assertEqual(len(verification.get_activity("first@example.com")), 1)
+        self.assertEqual(len(verification.get_activity("second@example.com")), 1)
+
     def test_delivery_and_bounce_events_are_aggregated(self):
         delivered = {
             "type": "email.delivered",
