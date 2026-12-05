@@ -71,5 +71,27 @@ Open `/admin` to access the private monitoring dashboard. Configure `ADMIN_PASSW
 - `POST /api/verification/confirm` — `{"email":"you@example.com","code":"123456"}`
 - `POST /api/predict` — verified session required
 
+## Render deployment checklist
+The Blueprint creates one Free web service and trains the classifier during the build. It intentionally asks for only `DATABASE_URL` during the initial sync. This avoids requesting a Resend webhook signing secret before the public webhook URL exists.
+
+Before approving the first Blueprint sync:
+1. Create a Neon PostgreSQL Free project and copy its pooled connection string. Keep it private.
+2. Review the proposed Render service and confirm the Free plan.
+3. Approve the Blueprint sync in Render and provide `DATABASE_URL` through Render's secure approval flow or service Environment page. Do not send the connection string in chat or commit it.
+4. Wait for the build and deployment to finish. Check `/api/health`; it should return HTTP 200 only after the model artifact has been trained and loaded.
+
+After the service is live, add these variables in the Render service Environment page:
+- `SMTP_HOST=smtp.resend.com`
+- `SMTP_PORT=587`
+- `SMTP_USERNAME=resend`
+- `SMTP_PASSWORD` = your Resend SMTP/API credential
+- `SMTP_FROM` = a sender address authorized by your verified Resend domain
+- `ADMIN_PASSWORD` = a strong unique password of at least 16 characters
+- `RESEND_WEBHOOK_SECRET` = the signing secret from the Resend webhook you create after deployment
+
+Save the environment changes and let Render deploy the updated configuration. Configure the Resend webhook URL as `https://YOUR-SERVICE.onrender.com/api/webhooks/resend`, then subscribe to the supported email events. Configure inbound receiving only if your Resend account and domain support it. The webhook signing secret cannot be set until Resend has generated it for the live endpoint.
+
+If you choose Gmail SMTP instead, use `smtp.gmail.com`, port `587`, your Gmail address, and a Google App Password. Gmail SMTP does not provide Resend delivery webhooks, so sent/delivered/bounce/inbound metrics will not be populated by Gmail alone.
+
 ## Hosting notes
 Render Free service storage is ephemeral. Use Neon PostgreSQL via `DATABASE_URL` for verification codes, verified email records, and activity history. The model artifact is built during deployment. This project is a demo, not a production mail-security service. Do not submit confidential emails. Model predictions are estimates, not guarantees.
