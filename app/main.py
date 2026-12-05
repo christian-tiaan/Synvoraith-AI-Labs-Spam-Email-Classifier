@@ -1,5 +1,5 @@
 from __future__ import annotations
-import json, re
+import json, re, os, hmac, hashlib, time
 from pathlib import Path
 from threading import Lock
 import joblib
@@ -7,12 +7,12 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from app.verification import request_code, confirm_code, verified_email, set_session, clear_session, get_activity
+from app.verification import request_code, confirm_code, verified_email, set_session, clear_session, get_activity, get_admin_overview
 
 ROOT=Path(__file__).resolve().parents[1]; WEB=ROOT/"web"; MODELS=ROOT/"models"
 app=FastAPI(title="Synvoraith AI Labs — Spam Email Classifier",version="1.2.0")
 app.mount("/assets",StaticFiles(directory=WEB),name="assets")
-model=None; metrics={}; counts={"total":0,"spam":0,"legitimate":0}; lock=Lock()
+model=None; metrics={}; counts={"total":0,"spam":0,"legitimate":0}; lock=Lock(); admin_failures={}; admin_lock=Lock()
 class EmailInput(BaseModel):
     subject:str=Field(default="",max_length=500)
     body:str=Field(min_length=3,max_length=30000)
@@ -27,6 +27,8 @@ def startup():
     if (MODELS/"metrics.json").exists(): metrics=json.loads((MODELS/"metrics.json").read_text(encoding="utf-8"))
 @app.get("/",include_in_schema=False)
 def home(): return FileResponse(WEB/"index.html")
+@app.get("/admin",include_in_schema=False)
+def admin_home(): return FileResponse(WEB/"admin.html")
 @app.get("/api/health")
 def health(): return {"status":"ok","model_loaded":model is not None}
 @app.get("/api/verification/status")
@@ -56,6 +58,52 @@ def require_verified(request:Request):
 @app.get("/api/verification/activity")
 def verification_activity(email:str=Depends(require_verified)):
     return {"activity":get_activity(email)}
+
+ADMIN_COOKIE="synvoraith_admin"
+ADMIN_SESSION_TTL=28800
+def admin_secret():
+    value=os.getenv("ADMIN_SESSION_SECRET","")
+    if len(value)<32: raise HTTPException(503,"Administrator session secret is not configured.")
+    return value.encode()
+def admin_cookie_valid(request:Request):
+    try:
+        exp,sig=request.cookies.get(ADMIN_COOKIE,"").split("|",1)
+        payload=f"admin|{exp}"
+        expected=hmac.new(admin_secret(),payload.encode(),hashlib.sha256).hexdigest()
+        return int(exp)>=int(time.time()) and hmac.compare_digest(sig,expected)
+    except Exception: return False
+def require_admin(request:Request):
+    if not admin_cookie_valid(request): raise HTTPException(401,"Administrator login required.")
+@app.post("/api/admin/login")
+def admin_login(payload:dict,request:Request):
+    password=os.getenv("ADMIN_PASSWORD","")
+    if len(password)<16 or len(os.getenv("ADMIN_SESSION_SECRET",""))<32:
+        raise HTTPException(503,"Set ADMIN_PASSWORD (at least 16 characters) and ADMIN_SESSION_SECRET.")
+    client=request.client.host if request.client else "unknown"
+    now=int(time.time())
+    with admin_lock:
+        attempts=[stamp for stamp in admin_failures.get(client,[]) if now-stamp<900]
+        admin_failures[client]=attempts
+        if len(attempts)>=5: raise HTTPException(429,"Too many administrator login attempts. Try again in 15 minutes.")
+        supplied=payload.get("password","")
+        if not isinstance(supplied,str) or not hmac.compare_digest(supplied,password):
+            attempts.append(now); admin_failures[client]=attempts
+            raise HTTPException(401,"Incorrect administrator password.")
+        admin_failures.pop(client,None)
+    exp=now+ADMIN_SESSION_TTL
+    sig=hmac.new(admin_secret(),f"admin|{exp}".encode(),hashlib.sha256).hexdigest()
+    response=JSONResponse({"authenticated":True})
+    response.set_cookie(ADMIN_COOKIE,f"{exp}|{sig}",max_age=ADMIN_SESSION_TTL,httponly=True,secure=request.url.scheme=="https",samesite="strict",path="/")
+    return response
+@app.get("/api/admin/status")
+def admin_status(request:Request): return {"authenticated":admin_cookie_valid(request)}
+@app.post("/api/admin/logout")
+def admin_logout():
+    response=JSONResponse({"authenticated":False})
+    response.delete_cookie(ADMIN_COOKIE,path="/",httponly=True,samesite="strict")
+    return response
+@app.get("/api/admin/overview")
+def admin_overview(_admin=Depends(require_admin)): return get_admin_overview()
 @app.get("/api/stats")
 def stats(_email:str=Depends(require_verified)):
     with lock: return {**counts,"training_emails":metrics.get("total_emails"),"holdout_accuracy":metrics.get("holdout_accuracy")}
