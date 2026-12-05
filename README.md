@@ -3,9 +3,9 @@
 An educational spam email detection demo using Python, FastAPI and scikit-learn.
 
 ## Email verification and activity monitoring
-Access is gated by email ownership verification. The backend sends a six-digit code through SMTP; codes expire after 10 minutes, are single-use, and are stored as keyed hashes. Five failed attempts invalidate a code. A database-locked per-email 60-second resend cooldown and a shared 90-send rolling 24-hour cap help protect free email-provider quotas across application instances when PostgreSQL is configured. Reservations are created before SMTP sending and released if SMTP rejects the message. Successful verification creates a signed HttpOnly browser cookie lasting 12 hours; only a hash of its random session token is stored in the database, and logout revokes that token so copied cookies stop working. Classification and statistics endpoints reject unverified requests.
+Access is gated by email ownership verification. The backend sends a six-digit code through the configured Resend HTTPS API or SMTP fallback; codes expire after 10 minutes, are single-use, and are stored as keyed hashes. Five failed attempts invalidate a code. A database-locked per-email 60-second resend cooldown and a shared 90-send rolling 24-hour cap help protect free email-provider quotas across application instances when PostgreSQL is configured. Reservations are created before provider submission and released when the provider definitively rejects the message. Successful verification creates a signed HttpOnly browser cookie lasting 12 hours; only a hash of its random session token is stored in the database, and logout revokes that token so copied cookies stop working. Classification and statistics endpoints reject unverified requests.
 
-The activity monitor records verification requests, SMTP acceptance or sending failures, failed code attempts, successful verification timestamps, and provider delivery outcomes including delayed, delivered, bounced, complained, opened, clicked, failed, suppressed, and inbound received events. Responses include browser security headers, including HSTS on HTTPS connections, and API responses are marked no-store to avoid caching verification and administrative data. A successful SMTP submission is **not** proof of inbox delivery. A successful OTP confirmation proves the user could access that mailbox at verification time.
+The activity monitor records verification requests, sender acceptance or sending failures, failed code attempts, successful verification timestamps, and provider delivery outcomes including delayed, delivered, bounced, complained, opened, clicked, failed, suppressed, and inbound received events. Responses include browser security headers, including HSTS on HTTPS connections, and API responses are marked no-store to avoid caching verification and administrative data. A successful provider submission is **not** proof of inbox delivery. A successful OTP confirmation proves the user could access that mailbox at verification time.
 
 ## Persistent database (recommended for hosted use)
 The app uses local SQLite when `DATABASE_URL` is not set. For hosted use, set `DATABASE_URL` to a Neon PostgreSQL connection string. Neon offers a free plan; check its current limits before use. The app creates its required tables automatically. Do not commit the connection string.
@@ -24,10 +24,10 @@ For local Gmail SMTP development, configure these backend environment variables:
 Generate a secret locally: `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 For Gmail, use an App Password (not your regular account password). Gmail SMTP uses TLS and has sending limits. See [Google SMTP configuration](https://developers.google.com/workspace/gmail/imap/imap-smtp). For hosted Render Free deployment, use the Resend HTTPS API instead of SMTP: set `RESEND_API_KEY` and `RESEND_FROM`. Render Free blocks outbound SMTP ports 25, 465, and 587, while the Resend API uses HTTPS. The application prefers `RESEND_API_KEY` when it is present and falls back to SMTP for local development.
 
-Never commit SMTP credentials, database URLs, or secrets. Store them in Render Environment settings or untracked local environment variables.
+Never commit SMTP credentials, Resend API keys, database URLs, or other secrets. Store them in Render Environment settings or untracked local environment variables.
 
 ## Delivery and inbound email event tracking (optional)
-The default Gmail SMTP setup records SMTP acceptance and OTP confirmation only. To track provider-confirmed delivery, bounces, complaints, and inbound messages, the app optionally supports [Resend](https://resend.com/).
+When using Gmail SMTP, the app records SMTP acceptance and OTP confirmation only. To track provider-confirmed delivery, bounces, complaints, and inbound messages, the app optionally supports [Resend](https://resend.com/).
 
 Resend currently advertises a $0 Free plan with 3,000 transactional emails per month, a 100-email daily limit, up to 3 domains, 3 inboxes, 30-day event retention, and 1 webhook endpoint. Each received email counts toward the transactional email quota. Inbound receiving and sender-domain requirements must be checked in your account before relying on them. Do not enable paid overages or upgrade if maintaining a zero-cost setup. Check the provider's current [pricing](https://resend.com/pricing) and [inbound documentation](https://resend.com/features/inbound) before connecting an account.
 
@@ -38,12 +38,12 @@ To enable provider events:
 4. Copy the webhook signing secret into the Render environment variable `RESEND_WEBHOOK_SECRET`. Never put it in GitHub or browser code.
 5. For inbound mail, configure Resend's receiving domain/MX setup and subscribe to `email.received`. These events only cover messages routed to the Resend receiving address/domain configured for this app. Verifying a user's Gmail, Outlook, or other address with an OTP does not grant this app access to that unrelated inbox and cannot reveal incoming messages there.
 
-The webhook validates Svix signatures against the original request body and ignores duplicate webhook message IDs. Outbound events are attributed to their recipient addresses; inbound events are attributed to the receiving addresses in `to`, not the sender in `from`. It records email address, event type, status, and timestamp only; it does not store inbound email bodies or attachments. Gmail SMTP by itself does not provide these provider delivery webhooks. SMTP acceptance must not be described as confirmed inbox delivery.
+The webhook validates Svix signatures against the original request body and ignores duplicate webhook message IDs. Outbound events are attributed to their recipient addresses; inbound events are attributed to the receiving addresses in `to`, not the sender in `from`. It records email address, event type, status, and timestamp only; it does not store inbound email bodies or attachments. Gmail SMTP by itself does not provide these provider delivery webhooks. Provider acceptance must not be described as confirmed inbox delivery.
 
 ## Run locally
 ```powershell
 py -3.13 -m venv .venv
-.venv\\Scripts\\Activate.ps1
+.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python -m app.train
 $env:VERIFICATION_SECRET = python -c "import secrets; print(secrets.token_urlsafe(48))"
@@ -99,7 +99,7 @@ Open `/admin` to access the private monitoring dashboard. Configure `ADMIN_PASSW
 - `POST /api/predict` — verified session required
 
 ## Render deployment checklist
-The Blueprint creates one Free web service and trains the classifier during the build. It intentionally asks for only `DATABASE_URL` during the initial sync. This avoids requesting a Resend webhook signing secret before the public webhook URL exists.
+The Blueprint creates one Free web service and trains the classifier during the build. It intentionally asks for only `DATABASE_URL` during the initial sync. This avoids requesting a Resend API key or webhook signing secret before the public service URL exists.
 
 Before approving the first Blueprint sync:
 1. Create a Neon PostgreSQL Free project and copy its pooled connection string. Keep it private.
