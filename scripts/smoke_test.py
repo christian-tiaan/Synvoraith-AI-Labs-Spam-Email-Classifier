@@ -12,7 +12,6 @@ from urllib.request import Request, urlopen
 
 
 def request(url: str, method: str = "GET", payload: dict | None = None):
-
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     headers = {"Content-Type": "application/json"} if data is not None else {}
     req = Request(url, data=data, headers=headers, method=method)
@@ -58,7 +57,7 @@ def main() -> int:
         status, content_type, body, headers = request(base + "/admin")
         admin_ok = status == 200 and "text/html" in content_type
         checks.append(("admin page served", admin_ok))
-        admin_csp = headers.get("Content-Security-Policy", "")
+        admin_csp = headers.get("content-security-policy", "")
         checks.append((
             "admin CSP blocks inline scripts",
             "script-src 'self'" in admin_csp,
