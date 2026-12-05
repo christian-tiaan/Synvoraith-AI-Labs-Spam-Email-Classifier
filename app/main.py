@@ -9,7 +9,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from app.verification import request_code, confirm_code, verified_email, set_session, clear_session, get_activity, get_admin_overview, record_provider_event, admin_login_lockout_remaining, record_admin_login_failure, clear_admin_login_failures, create_admin_session, admin_session_exists, revoke_admin_session, connect
+from app.verification import request_code, confirm_code, verified_email, set_session, clear_session, get_activity, get_admin_overview, record_provider_event, reserve_admin_login_attempt, clear_admin_login_failures, create_admin_session, admin_session_exists, revoke_admin_session, connect
 
 ROOT=Path(__file__).resolve().parents[1]; WEB=ROOT/"web"; MODELS=ROOT/"models"
 app=FastAPI(title="Synvoraith AI Labs — Spam Email Classifier",version="1.3.0")
@@ -178,9 +178,13 @@ def admin_login(payload:AdminLoginRequest,request:Request):
     if len(password)<16 or len(os.getenv("ADMIN_SESSION_SECRET",""))<32:
         raise HTTPException(503,"Set ADMIN_PASSWORD (at least 16 characters) and ADMIN_SESSION_SECRET.")
     client=request.client.host if request.client else "unknown"
-    client_key=hashlib.sha256(client.encode("utf-8")).hexdigest()
+    # A keyed digest avoids storing or exposing raw client network addresses.
+    client_key=hmac.new(
+        admin_secret(),f"admin-login|{client}".encode("utf-8"),hashlib.sha256
+    ).hexdigest()
     now=int(time.time())
-    if admin_login_lockout_remaining(client_key,now):
+    _attempts,locked=reserve_admin_login_attempt(client_key,now)
+    if locked:
         raise HTTPException(429,"Too many administrator login attempts. Try again in 15 minutes.")
     supplied=payload.password
     password_matches=(
@@ -188,9 +192,6 @@ def admin_login(payload:AdminLoginRequest,request:Request):
         and hmac.compare_digest(supplied.encode("utf-8"),password.encode("utf-8"))
     )
     if not password_matches:
-        attempts,_blocked_until=record_admin_login_failure(client_key,now)
-        if attempts>5:
-            raise HTTPException(429,"Too many administrator login attempts. Try again in 15 minutes.")
         raise HTTPException(401,"Incorrect administrator password.")
     clear_admin_login_failures(client_key)
     exp=now+ADMIN_SESSION_TTL
