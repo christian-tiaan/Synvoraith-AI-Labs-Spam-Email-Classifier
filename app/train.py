@@ -19,6 +19,9 @@ ARCHIVES = {
 }
 
 MAX_ARCHIVE_BYTES = 100 * 1024 * 1024
+MAX_ARCHIVE_MEMBERS = 20_000
+MAX_ARCHIVE_UNPACKED_BYTES = 512 * 1024 * 1024
+MAX_EMAIL_BYTES = 2_000_000
 DOWNLOAD_CHUNK_BYTES = 64 * 1024
 
 
@@ -73,14 +76,31 @@ def load_data():
     for label, names in ARCHIVES.items():
         for name in names:
             with tarfile.open(get_archive(name), "r:bz2") as archive:
-                for member in archive.getmembers():
-                    if not member.isfile() or member.size > 2_000_000:
+                member_count = 0
+                unpacked_bytes = 0
+                for member in archive:
+                    member_count += 1
+                    if member_count > MAX_ARCHIVE_MEMBERS:
+                        raise RuntimeError(
+                            f"Corpus archive contains more than {MAX_ARCHIVE_MEMBERS} entries."
+                        )
+                    if not member.isfile():
+                        continue
+                    unpacked_bytes += max(member.size, 0)
+                    if unpacked_bytes > MAX_ARCHIVE_UNPACKED_BYTES:
+                        raise RuntimeError(
+                            "Corpus archive exceeds the uncompressed data safety limit."
+                        )
+                    if member.size < 0 or member.size > MAX_EMAIL_BYTES:
                         continue
                     stream = archive.extractfile(member)
                     if stream is None:
                         continue
                     try:
-                        text = extract_text(stream.read())
+                        raw = stream.read(MAX_EMAIL_BYTES + 1)
+                        if len(raw) > MAX_EMAIL_BYTES:
+                            continue
+                        text = extract_text(raw)
                     except Exception:
                         continue
                     if len(text) >= 30:
