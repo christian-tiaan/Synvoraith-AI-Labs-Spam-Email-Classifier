@@ -245,6 +245,18 @@ class VerificationActivityTests(unittest.TestCase):
         self.assertEqual(overview["totals"]["smtp_accepted"], 1)
         self.assertEqual(overview["clients"][0]["smtp_accepted"], 1)
 
+
+    def test_admin_overview_counts_uncertain_sender_outcomes(self):
+        verification.record_event(
+            "uncertain-client@example.com",
+            "verification_email",
+            "outcome_uncertain",
+            "Provider response was ambiguous",
+        )
+        overview = verification.get_admin_overview()
+        self.assertEqual(overview["totals"]["sender_uncertain"], 1)
+        self.assertEqual(overview["clients"][0]["sender_uncertain"], 1)
+
     def test_activity_is_scoped_to_email(self):
         verification.record_event(
             "first@example.com", "verification_email", "accepted_by_smtp", "accepted"
