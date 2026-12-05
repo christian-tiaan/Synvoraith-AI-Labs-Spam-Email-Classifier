@@ -20,6 +20,8 @@ class EmailRequest(BaseModel):
     email:str=Field(min_length=5,max_length=254)
 class CodeRequest(EmailRequest):
     code:str=Field(min_length=6,max_length=6)
+class AdminLoginRequest(BaseModel):
+    password:str=Field(min_length=1,max_length=256)
 @app.on_event("startup")
 def startup():
     global model,metrics
@@ -75,7 +77,7 @@ def admin_cookie_valid(request:Request):
 def require_admin(request:Request):
     if not admin_cookie_valid(request): raise HTTPException(401,"Administrator login required.")
 @app.post("/api/admin/login")
-def admin_login(payload:dict,request:Request):
+def admin_login(payload:AdminLoginRequest,request:Request):
     password=os.getenv("ADMIN_PASSWORD","")
     if len(password)<16 or len(os.getenv("ADMIN_SESSION_SECRET",""))<32:
         raise HTTPException(503,"Set ADMIN_PASSWORD (at least 16 characters) and ADMIN_SESSION_SECRET.")
@@ -85,7 +87,7 @@ def admin_login(payload:dict,request:Request):
         attempts=[stamp for stamp in admin_failures.get(client,[]) if now-stamp<900]
         admin_failures[client]=attempts
         if len(attempts)>=5: raise HTTPException(429,"Too many administrator login attempts. Try again in 15 minutes.")
-        supplied=payload.get("password","")
+        supplied=payload.password
         if not isinstance(supplied,str) or not hmac.compare_digest(supplied,password):
             attempts.append(now); admin_failures[client]=attempts
             raise HTTPException(401,"Incorrect administrator password.")
