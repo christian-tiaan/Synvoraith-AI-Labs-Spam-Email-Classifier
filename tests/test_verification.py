@@ -1,5 +1,6 @@
 import os
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -58,6 +59,28 @@ class VerificationActivityTests(unittest.TestCase):
         self.assertEqual(error.exception.status_code, 429)
         self.assertIn("Daily", error.exception.detail)
         send.assert_not_called()
+
+
+    def test_concurrent_otp_reservations_cannot_exceed_shared_limit(self):
+        original_limit = verification.OTP_DAILY_LIMIT
+        verification.OTP_DAILY_LIMIT = 3
+        now = int(verification.time.time())
+
+        def reserve(index):
+            return verification.reserve_otp_send(
+                f"parallel{index}@example.com", now
+            )
+
+        try:
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                results = list(pool.map(reserve, range(12)))
+        finally:
+            verification.OTP_DAILY_LIMIT = original_limit
+
+        allowed = [reservation for reservation, blocked in results if reservation is not None]
+        daily_blocked = [blocked for reservation, blocked in results if blocked == "daily_limit"]
+        self.assertEqual(len(allowed), 3)
+        self.assertEqual(len(daily_blocked), 9)
 
     def test_email_cooldown_is_reserved_atomically(self):
         now = int(verification.time.time())
