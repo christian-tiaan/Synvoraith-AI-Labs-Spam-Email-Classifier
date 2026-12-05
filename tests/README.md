@@ -5,9 +5,11 @@ Run the automated checks from the repository root:
 ```powershell
 python -m unittest discover -s tests -v
 python -m scripts.check_frontend
+python -m pip install pip-audit
+pip-audit -r requirements.txt
 ```
 
-GitHub Actions runs both checks on Python 3.11 and 3.13.
+GitHub Actions runs the tests, frontend validation, and dependency audit on Python 3.11 and 3.13. Dependabot checks Python packages and GitHub Actions weekly.
 
 Coverage includes:
 - OTP issuance, expiry, cooldown, single-use confirmation, retry limits, atomic send reservations, and activity records
