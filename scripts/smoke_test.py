@@ -12,14 +12,25 @@ from urllib.request import Request, urlopen
 
 
 def request(url: str, method: str = "GET", payload: dict | None = None):
+
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     headers = {"Content-Type": "application/json"} if data is not None else {}
     req = Request(url, data=data, headers=headers, method=method)
     try:
         with urlopen(req, timeout=30) as response:
-            return response.status, response.headers.get("Content-Type", ""), response.read()
+            return (
+                response.status,
+                response.headers.get("Content-Type", ""),
+                response.read(),
+                dict(response.headers.items()),
+            )
     except HTTPError as exc:
-        return exc.code, exc.headers.get("Content-Type", ""), exc.read()
+        return (
+            exc.code,
+            exc.headers.get("Content-Type", ""),
+            exc.read(),
+            dict(exc.headers.items()),
+        )
 
 
 def main() -> int:
@@ -35,16 +46,37 @@ def main() -> int:
     checks = []
 
     try:
-        status, content_type, body = request(base + "/")
-        checks.append(("homepage", status == 200 and "text/html" in content_type))
+        status, content_type, body, headers = request(base + "/")
+        homepage_ok = status == 200 and "text/html" in content_type
+        checks.append(("homepage", homepage_ok))
+        homepage_csp = headers.get("Content-Security-Policy", "")
+        checks.append((
+            "homepage CSP blocks inline scripts",
+            "script-src 'self'" in homepage_csp,
+        ))
 
-        status, content_type, body = request(base + "/admin")
-        checks.append(("admin page served", status == 200 and "text/html" in content_type))
+        status, content_type, body, headers = request(base + "/admin")
+        admin_ok = status == 200 and "text/html" in content_type
+        checks.append(("admin page served", admin_ok))
+        admin_csp = headers.get("Content-Security-Policy", "")
+        checks.append((
+            "admin CSP blocks inline scripts",
+            "script-src 'self'" in admin_csp,
+        ))
 
-        status, _, body = request(base + "/openapi.json")
+        for asset in ("classifier.js", "admin.js"):
+            asset_status, asset_type, _asset_body, _asset_headers = request(
+                base + "/assets/" + asset
+            )
+            checks.append((
+                f"{asset} served",
+                asset_status == 200 and "javascript" in asset_type,
+            ))
+
+        status, _, body, _headers = request(base + "/openapi.json")
         checks.append(("API schema available", status == 200 and b'"/api/predict"' in body))
 
-        status, _, body = request(base + "/api/health")
+        status, _, body, _headers = request(base + "/api/health")
         health_ok = False
         if status == 200:
             try:
@@ -54,10 +86,10 @@ def main() -> int:
                 pass
         checks.append(("trained model ready", health_ok))
 
-        status, _, _ = request(base + "/api/stats")
+        status, _, _, _headers = request(base + "/api/stats")
         checks.append(("unverified stats request blocked", status == 401))
 
-        status, _, _ = request(base + "/api/admin/overview")
+        status, _, _, _headers = request(base + "/api/admin/overview")
         checks.append(("unauthenticated admin request blocked", status == 401))
 
     except (URLError, TimeoutError, OSError) as exc:
