@@ -272,6 +272,7 @@ def reserve_otp_send(email, now=None):
             db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT OR IGNORE INTO otp_send_quota_lock(id) VALUES(1)")
         execute(db,"DELETE FROM otp_send_reservations WHERE created<=?",(now-86400,))
+        execute(db,"DELETE FROM codes WHERE expires<?",(now,))
         old=execute(db,"SELECT sent FROM codes WHERE email=?",(email,)).fetchone()
         recent_email=execute(db,
             "SELECT 1 FROM otp_send_reservations WHERE email=? AND created>? LIMIT 1",
@@ -347,6 +348,8 @@ def confirm_code(email,code):
             execute(db,
                 "INSERT INTO verified(email,at) VALUES(?,?) ON CONFLICT(email) DO UPDATE SET at=excluded.at",
                 (email,now))
+            # Remove the consumed HMAC digest immediately after successful use.
+            execute(db,"DELETE FROM codes WHERE email=?",(email,))
             db.commit()
             success=True
         else:
