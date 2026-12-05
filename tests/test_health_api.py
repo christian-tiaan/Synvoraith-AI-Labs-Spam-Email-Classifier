@@ -32,6 +32,17 @@ class HealthCheckTests(unittest.TestCase):
         self.assertEqual(response.headers.get("x-frame-options"), "DENY")
         self.assertEqual(response.headers.get("referrer-policy"), "no-referrer")
         self.assertEqual(response.headers.get("cache-control"), "no-store")
+        self.assertIsNone(response.headers.get("strict-transport-security"))
+
+
+    def test_hsts_is_only_added_to_https_responses(self):
+        with TestClient(app, base_url="https://testserver") as secure_client:
+            with patch("app.main.model", object()):
+                response = secure_client.get("/api/health")
+        self.assertEqual(
+            response.headers.get("strict-transport-security"),
+            "max-age=31536000",
+        )
 
     def test_health_is_ready_when_model_is_loaded(self):
         with patch("app.main.model", object()):
