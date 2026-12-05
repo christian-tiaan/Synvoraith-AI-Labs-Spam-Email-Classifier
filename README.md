@@ -98,6 +98,12 @@ Open `/admin` to access the private monitoring dashboard. Configure `ADMIN_PASSW
 - `POST /api/verification/confirm` — `{"email":"you@example.com","code":"123456"}`
 - `POST /api/predict` — verified session required
 
+## Free hosting limitations
+
+This configuration is a zero-cost preview/test deployment, not a production hosting promise. Render states that Free instances are intended for testing and hobby projects rather than production. A Free web service spins down after 15 minutes without inbound traffic, and its next start can take about a minute. Its filesystem is ephemeral: local SQLite files and other local changes are lost on restart, redeploy, or spin-down. Use Neon PostgreSQL for persistent app data rather than the local SQLite fallback.
+
+Render Free also blocks outbound SMTP on ports 25, 465, and 587. That is why the hosted sender uses the Resend REST API over HTTPS; SMTP is retained for local development. Render includes 750 free instance hours per workspace per calendar month and can suspend Free services when usage limits are reached. Do not enable paid overages, add paid services, or upgrade while preserving the ₹0 budget. Review the current [Render Free limitations](https://render.com/docs/free) before deployment.
+
 ## Render deployment checklist
 The Blueprint creates one Free web service and trains the classifier during the build. It intentionally asks for only `DATABASE_URL` during the initial sync. This avoids requesting a Resend API key or webhook signing secret before the public service URL exists.
 
