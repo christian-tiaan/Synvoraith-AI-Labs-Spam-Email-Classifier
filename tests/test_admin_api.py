@@ -1,4 +1,5 @@
 import os
+import hashlib
 import unittest
 import tempfile
 from pathlib import Path
@@ -67,6 +68,19 @@ class AdminApiSecurityTests(unittest.TestCase):
             self.assertIn("samesite=strict", cookie.lower())
             saved_admin_cookie = login.cookies.get("synvoraith_admin")
             self.assertTrue(saved_admin_cookie)
+            admin_parts = saved_admin_cookie.split("|", 2)
+            admin_token = admin_parts[1]
+            db = verification.connect()
+            try:
+                stored_admin_token = verification.execute(
+                    db, "SELECT token_hash FROM admin_sessions"
+                ).fetchone()[0]
+            finally:
+                db.close()
+            self.assertEqual(
+                stored_admin_token, hashlib.sha256(admin_token.encode("utf-8")).hexdigest()
+            )
+            self.assertNotEqual(stored_admin_token, admin_token)
 
             overview = self.client.get("/api/admin/overview")
             self.assertEqual(overview.status_code, 200)
@@ -135,6 +149,19 @@ class AdminApiSecurityTests(unittest.TestCase):
         self.assertEqual(confirmed.status_code, 200)
         saved_cookie = confirmed.cookies.get("synvoraith_verified")
         self.assertTrue(saved_cookie)
+        client_parts = saved_cookie.rsplit("|", 3)
+        client_token = client_parts[2]
+        db = verification.connect()
+        try:
+            stored_client_token = verification.execute(
+                db, "SELECT token_hash FROM verified_sessions"
+            ).fetchone()[0]
+        finally:
+            db.close()
+        self.assertEqual(
+            stored_client_token, hashlib.sha256(client_token.encode("utf-8")).hexdigest()
+        )
+        self.assertNotEqual(stored_client_token, client_token)
         self.assertTrue(self.client.get("/api/verification/status").json()["verified"])
 
         logout = self.client.post("/api/verification/logout")
