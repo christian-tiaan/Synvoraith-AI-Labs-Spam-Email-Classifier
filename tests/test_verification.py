@@ -341,10 +341,11 @@ class VerificationActivityTests(unittest.TestCase):
         now = int(verification.time.time())
         old_key = "expired-client"
         current_key = "current-client"
-        verification.record_admin_login_failure(
-            old_key, now - verification.ADMIN_LOGIN_WINDOW - 1
-        )
-        verification.record_admin_login_failure(current_key, now)
+        for _ in range(5):
+            verification.reserve_admin_login_attempt(
+                old_key, now - verification.ADMIN_LOGIN_WINDOW - 1
+            )
+        verification.reserve_admin_login_attempt(current_key, now)
         db = verification.connect()
         try:
             rows = verification.execute(
@@ -354,28 +355,47 @@ class VerificationActivityTests(unittest.TestCase):
             db.close()
         self.assertEqual(rows, [(current_key,)])
 
-    def test_admin_login_failures_persist_and_expire_after_window(self):
-        key = "hashed-client-identifier"
+    def test_admin_login_reservations_persist_and_lock_after_five(self):
+        key = "keyed-client-identifier"
         now = 1_800_000_000
         for index in range(5):
-            attempts, blocked_until = verification.record_admin_login_failure(key, now + index)
+            attempts, locked = verification.reserve_admin_login_attempt(key, now + index)
+            self.assertEqual(attempts, index + 1)
+            self.assertFalse(locked)
+        # A separate database connection reads the same persistent state.
+        attempts, locked = verification.reserve_admin_login_attempt(key, now + 5)
         self.assertEqual(attempts, 5)
-        self.assertEqual(blocked_until, now + 4 + verification.ADMIN_LOGIN_WINDOW)
-        self.assertGreater(
-            verification.admin_login_lockout_remaining(key, now + 5), 0
+        self.assertTrue(locked)
+        attempts, locked = verification.reserve_admin_login_attempt(key, now + 6)
+        self.assertEqual(attempts, 5)
+        self.assertTrue(locked)
+        attempts, locked = verification.reserve_admin_login_attempt(
+            key, now + verification.ADMIN_LOGIN_WINDOW + 6
         )
-        # A separate database connection sees the same lockout state.
-        self.assertGreater(
-            verification.admin_login_lockout_remaining(key, now + 5), 0
-        )
-        self.assertEqual(
-            verification.admin_login_lockout_remaining(
-                key, now + verification.ADMIN_LOGIN_WINDOW + 5
-            ),
-            0,
-        )
+        self.assertEqual(attempts, 1)
+        self.assertFalse(locked)
         verification.clear_admin_login_failures(key)
-        self.assertEqual(verification.admin_login_lockout_remaining(key, now + 10), 0)
+        db = verification.connect()
+        try:
+            remaining = verification.execute(
+                db, "SELECT 1 FROM admin_login_attempts WHERE client_key=?", (key,)
+            ).fetchone()
+        finally:
+            db.close()
+        self.assertIsNone(remaining)
+
+    def test_concurrent_admin_login_reservations_enforce_five_attempt_limit(self):
+        key = "concurrent-key"
+        now = 1_800_100_000
+        def reserve(_index):
+            return verification.reserve_admin_login_attempt(key, now)
+        with ThreadPoolExecutor(max_workers=12) as pool:
+            results = list(pool.map(reserve, range(12)))
+        allowed = [result for result in results if not result[1]]
+        blocked = [result for result in results if result[1]]
+        self.assertEqual(len(allowed), 5)
+        self.assertEqual(len(blocked), 7)
+        self.assertTrue(all(result[0] == 5 for result in blocked))
 
 
     def test_resend_api_sends_over_https_and_records_provider_acceptance(self):
