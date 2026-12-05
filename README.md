@@ -93,5 +93,13 @@ Save the environment changes and let Render deploy the updated configuration. Co
 
 If you choose Gmail SMTP instead, use `smtp.gmail.com`, port `587`, your Gmail address, and a Google App Password. Gmail SMTP does not provide Resend delivery webhooks, so sent/delivered/bounce/inbound metrics will not be populated by Gmail alone.
 
+After the first public deployment, run the unauthenticated smoke checks from the repository root:
+
+```powershell
+python -m scripts.smoke_test https://YOUR-SERVICE.onrender.com
+```
+
+This checks that the homepage, admin page, and API schema are reachable, the trained model is loaded, and unverified/admin-protected endpoints reject anonymous requests. It does not send email or replace the real OTP, database persistence, and provider-webhook tests.
+
 ## Hosting notes
 Render Free service storage is ephemeral. Use Neon PostgreSQL via `DATABASE_URL` for verification codes, verified email records, and activity history. The model artifact is built during deployment. This project is a demo, not a production mail-security service. Do not submit confidential emails. Model predictions are estimates, not guarantees.
