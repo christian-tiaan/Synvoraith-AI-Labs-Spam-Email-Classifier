@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from fastapi import HTTPException
 from app import verification
@@ -352,6 +352,72 @@ class VerificationActivityTests(unittest.TestCase):
         )
         verification.clear_admin_login_failures(key)
         self.assertEqual(verification.admin_login_lockout_remaining(key, now + 10), 0)
+
+
+    def test_resend_api_sends_over_https_and_records_provider_acceptance(self):
+        response = MagicMock()
+        response.status = 200
+        with patch.dict(os.environ, {
+            "RESEND_API_KEY": "re_test_secret",
+            "RESEND_FROM": "verify@example.com",
+            "SMTP_HOST": "",
+            "SMTP_USERNAME": "",
+            "SMTP_PASSWORD": "",
+        }), patch("app.verification.urllib.request.urlopen") as urlopen:
+            urlopen.return_value.__enter__.return_value = response
+            verification.send_code("client@example.com", "123456")
+
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.full_url, "https://api.resend.com/emails")
+        self.assertEqual(request.get_method(), "POST")
+        self.assertEqual(request.headers.get("Authorization"), "Bearer re_test_secret")
+        payload = verification.json.loads(request.data.decode("utf-8"))
+        self.assertEqual(payload["from"], "verify@example.com")
+        self.assertEqual(payload["to"], ["client@example.com"])
+        self.assertIn("123456", payload["text"])
+        events = verification.get_activity("client@example.com")
+        self.assertTrue(any(
+            item["event"] == "verification_email" and item["status"] == "accepted_by_resend"
+            for item in events
+        ))
+
+    def test_resend_api_failure_is_recorded_without_exposing_api_key(self):
+        with patch.dict(os.environ, {
+            "RESEND_API_KEY": "re_sensitive_key",
+            "RESEND_FROM": "verify@example.com",
+            "SMTP_HOST": "",
+        }), patch(
+            "app.verification.urllib.request.urlopen",
+            side_effect=verification.urllib.error.URLError("provider unavailable"),
+        ):
+            with self.assertRaises(HTTPException) as error:
+                verification.send_code("client@example.com", "123456")
+        self.assertEqual(error.exception.status_code, 502)
+        self.assertNotIn("re_sensitive_key", error.exception.detail)
+        events = verification.get_activity("client@example.com")
+        self.assertTrue(any(
+            item["event"] == "verification_email" and item["status"] == "failed"
+            for item in events
+        ))
+
+    def test_resend_api_is_preferred_when_both_sender_configs_exist(self):
+        response = MagicMock()
+        response.status = 200
+        with patch.dict(os.environ, {
+            "RESEND_API_KEY": "re_test_secret",
+            "RESEND_FROM": "verify@example.com",
+            "SMTP_HOST": "smtp.example.com",
+            "SMTP_PORT": "587",
+            "SMTP_USERNAME": "mailer@example.com",
+            "SMTP_PASSWORD": "smtp-password",
+            "SMTP_FROM": "mailer@example.com",
+        }), patch("app.verification.urllib.request.urlopen") as urlopen, patch(
+            "app.verification.smtplib.SMTP"
+        ) as smtp:
+            urlopen.return_value.__enter__.return_value = response
+            verification.send_code("client@example.com", "123456")
+        urlopen.assert_called_once()
+        smtp.assert_not_called()
 
     def test_smtp_uses_starttls_before_authentication(self):
         smtp = patch("app.verification.smtplib.SMTP").start()
