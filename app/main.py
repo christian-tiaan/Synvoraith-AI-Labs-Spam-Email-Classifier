@@ -21,6 +21,8 @@ async def security_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if request.url.scheme == "https":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
     return response
@@ -189,7 +191,7 @@ def admin_logout(request:Request):
         except Exception as exc:
             raise HTTPException(503,"Could not revoke the administrator session. Retry logout.") from exc
     response=JSONResponse({"authenticated":False})
-    response.delete_cookie(ADMIN_COOKIE,path="/",httponly=True,samesite="strict")
+    response.delete_cookie(ADMIN_COOKIE,path="/",httponly=True,secure=request.url.scheme=="https",samesite="strict")
     return response
 @app.get("/api/admin/overview")
 def admin_overview(_admin=Depends(require_admin)): return get_admin_overview()
