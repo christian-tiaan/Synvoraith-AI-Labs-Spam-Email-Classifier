@@ -59,6 +59,8 @@ class AdminApiSecurityTests(unittest.TestCase):
             cookie = login.headers.get("set-cookie", "")
             self.assertIn("httponly", cookie.lower())
             self.assertIn("samesite=strict", cookie.lower())
+            saved_admin_cookie = login.cookies.get("synvoraith_admin")
+            self.assertTrue(saved_admin_cookie)
 
             overview = self.client.get("/api/admin/overview")
             self.assertEqual(overview.status_code, 200)
@@ -68,6 +70,12 @@ class AdminApiSecurityTests(unittest.TestCase):
             self.assertEqual(logout.status_code, 200)
             denied = self.client.get("/api/admin/overview")
             self.assertEqual(denied.status_code, 401)
+
+            # A copied cookie must also fail after server-side logout revokes it.
+            with TestClient(app) as copied_session_client:
+                copied_session_client.cookies.set("synvoraith_admin", saved_admin_cookie)
+                copied = copied_session_client.get("/api/admin/overview")
+                self.assertEqual(copied.status_code, 401)
 
     def test_wrong_password_is_rejected(self):
         response = self.client.post(
