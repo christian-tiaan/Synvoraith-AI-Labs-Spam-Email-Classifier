@@ -1,5 +1,6 @@
 import os
 import hashlib
+import hmac
 import unittest
 import tempfile
 from pathlib import Path
@@ -194,6 +195,27 @@ class AdminApiSecurityTests(unittest.TestCase):
             json={"password": "incorrect-admin-password"},
         )
         self.assertEqual(blocked.status_code, 429)
+
+    def test_admin_throttle_stores_only_a_keyed_client_digest(self):
+        response = self.client.post(
+            "/api/admin/login",
+            json={"password": "incorrect-admin-password"},
+        )
+        self.assertEqual(response.status_code, 401)
+        expected = hmac.new(
+            os.environ["ADMIN_SESSION_SECRET"].encode("utf-8"),
+            b"admin-login|testclient",
+            hashlib.sha256,
+        ).hexdigest()
+        db = verification.connect()
+        try:
+            stored = verification.execute(
+                db, "SELECT client_key FROM admin_login_attempts"
+            ).fetchone()[0]
+        finally:
+            db.close()
+        self.assertEqual(stored, expected)
+        self.assertNotIn("testclient", stored)
 
 
 if __name__ == "__main__":
