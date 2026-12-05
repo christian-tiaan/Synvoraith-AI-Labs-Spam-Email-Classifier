@@ -23,6 +23,16 @@ class HealthCheckTests(unittest.TestCase):
             {"status": "not_ready", "model_loaded": False},
         )
 
+
+    def test_security_headers_are_set(self):
+        with patch("app.main.model", object()):
+            response = self.client.get("/api/health")
+
+        self.assertEqual(response.headers.get("x-content-type-options"), "nosniff")
+        self.assertEqual(response.headers.get("x-frame-options"), "DENY")
+        self.assertEqual(response.headers.get("referrer-policy"), "no-referrer")
+        self.assertEqual(response.headers.get("cache-control"), "no-store")
+
     def test_health_is_ready_when_model_is_loaded(self):
         with patch("app.main.model", object()):
             response = self.client.get("/api/health")
