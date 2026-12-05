@@ -45,6 +45,8 @@ def connect():
             db.execute("""CREATE TABLE IF NOT EXISTS admin_login_attempts(
                 client_key TEXT PRIMARY KEY,attempts INTEGER NOT NULL,window_started BIGINT NOT NULL,
                 blocked_until BIGINT NOT NULL DEFAULT 0)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS admin_sessions(
+                token_hash TEXT PRIMARY KEY,expires BIGINT NOT NULL)""")
         except Exception:
             if db is not None:
                 db.close()
@@ -61,6 +63,8 @@ def connect():
         db.execute("""CREATE TABLE IF NOT EXISTS admin_login_attempts(
             client_key TEXT PRIMARY KEY,attempts INTEGER NOT NULL,window_started INTEGER NOT NULL,
             blocked_until INTEGER NOT NULL DEFAULT 0)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS admin_sessions(
+            token_hash TEXT PRIMARY KEY,expires INTEGER NOT NULL)""")
     db.commit()
     return db
 
@@ -156,6 +160,41 @@ def clear_admin_login_failures(client_key):
     db=connect()
     try:
         execute(db,"DELETE FROM admin_login_attempts WHERE client_key=?",(client_key,))
+        db.commit()
+    finally:
+        db.close()
+
+
+def _admin_session_hash(token):
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+def create_admin_session(token, expires):
+    """Persist only a hash of the random administrator session token."""
+    now=int(time.time())
+    db=connect()
+    try:
+        execute(db,"DELETE FROM admin_sessions WHERE expires<?",(now,))
+        execute(db,"INSERT INTO admin_sessions(token_hash,expires) VALUES(?,?)",
+                (_admin_session_hash(token),int(expires)))
+        db.commit()
+    finally:
+        db.close()
+
+def admin_session_exists(token, now=None):
+    now=int(time.time()) if now is None else int(now)
+    db=connect()
+    try:
+        return execute(db,
+            "SELECT 1 FROM admin_sessions WHERE token_hash=? AND expires>=?",
+            (_admin_session_hash(token),now)).fetchone() is not None
+    finally:
+        db.close()
+
+def revoke_admin_session(token):
+    db=connect()
+    try:
+        execute(db,"DELETE FROM admin_sessions WHERE token_hash=?",
+                (_admin_session_hash(token),))
         db.commit()
     finally:
         db.close()
