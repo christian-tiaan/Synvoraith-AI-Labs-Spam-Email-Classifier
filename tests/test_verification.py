@@ -1,0 +1,54 @@
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from app import verification
+
+
+class VerificationActivityTests(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.original_db = verification.SQLITE_DB
+        verification.SQLITE_DB = Path(self.temp_dir.name) / "verification.sqlite3"
+        os.environ["DATABASE_URL"] = ""
+        os.environ["VERIFICATION_SECRET"] = "test-secret-that-is-long-enough-123456"
+        self.codes = []
+
+    def tearDown(self):
+        verification.SQLITE_DB = self.original_db
+        os.environ.pop("DATABASE_URL", None)
+        os.environ.pop("VERIFICATION_SECRET", None)
+        self.temp_dir.cleanup()
+
+    def test_request_and_confirm_are_recorded(self):
+        def capture_code(email, code):
+            self.codes.append((email, code))
+
+        with patch.object(verification, "send_code", side_effect=capture_code):
+            verification.request_code("client@example.com")
+
+        self.assertEqual(len(self.codes), 1)
+        self.assertEqual(self.codes[0][0], "client@example.com")
+        self.assertFalse(verification.confirm_code("client@example.com", "000000"))
+        self.assertTrue(
+            verification.confirm_code("client@example.com", self.codes[0][1])
+        )
+
+        events = verification.get_activity("client@example.com")
+        statuses = {(item["event"], item["status"]) for item in events}
+        self.assertIn(("verification_code", "sent"), statuses)
+        self.assertIn(("verification_attempt", "failed"), statuses)
+        self.assertIn(("verification", "confirmed"), statuses)
+
+    def test_activity_is_scoped_to_email(self):
+        verification.record_event(
+            "first@example.com", "verification_email", "accepted_by_smtp", "accepted"
+        )
+        self.assertEqual(verification.get_activity("second@example.com"), [])
+        self.assertEqual(len(verification.get_activity("first@example.com")), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
