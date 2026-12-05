@@ -49,7 +49,7 @@ def main() -> int:
         if status == 200:
             try:
                 health = json.loads(body)
-                health_ok = health.get("status") == "ok" and health.get("model_loaded") is True
+                health_ok = health.get("status") == "ok" and health.get("model_loaded") is True and health.get("database") == "ok"
             except (ValueError, AttributeError):
                 pass
         checks.append(("trained model ready", health_ok))
