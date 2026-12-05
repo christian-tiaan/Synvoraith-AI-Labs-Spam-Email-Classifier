@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = (ROOT / "web" / "index.html", ROOT / "web" / "admin.html")
-SCRIPT_PATTERN = re.compile(r"<script\\b[^>]*>(.*?)</script>", re.IGNORECASE | re.DOTALL)
+SCRIPT_PATTERN = re.compile(r"<script\b[^>]*>(.*?)</script>", re.IGNORECASE | re.DOTALL)
 
 
 def main() -> int:
