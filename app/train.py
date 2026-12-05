@@ -18,13 +18,42 @@ ARCHIVES = {
     0: ["20030228_easy_ham.tar.bz2", "20030228_easy_ham_2.tar.bz2"],
 }
 
+MAX_ARCHIVE_BYTES = 100 * 1024 * 1024
+DOWNLOAD_CHUNK_BYTES = 64 * 1024
+
+
 def get_archive(name):
     DATA.mkdir(parents=True, exist_ok=True)
     path = DATA / name
-    if not path.exists():
-        req = urllib.request.Request(BASE + name, headers={"User-Agent": "Synvoraith-AI-Labs/1.0"})
-        with urllib.request.urlopen(req, timeout=90) as response, path.open("wb") as out:
-            out.write(response.read())
+    if path.exists():
+        if path.stat().st_size > MAX_ARCHIVE_BYTES:
+            path.unlink()
+        else:
+            return path
+
+    temporary_path = path.with_suffix(path.suffix + ".part")
+    req = urllib.request.Request(BASE + name, headers={"User-Agent": "Synvoraith-AI-Labs/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=90) as response:
+            content_length = response.headers.get("Content-Length")
+            if content_length and int(content_length) > MAX_ARCHIVE_BYTES:
+                raise RuntimeError(f"Corpus archive is larger than the {MAX_ARCHIVE_BYTES // (1024 * 1024)} MB safety limit.")
+            total = 0
+            with temporary_path.open("wb") as out:
+                while True:
+                    chunk = response.read(DOWNLOAD_CHUNK_BYTES)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > MAX_ARCHIVE_BYTES:
+                        raise RuntimeError(f"Corpus archive exceeded the {MAX_ARCHIVE_BYTES // (1024 * 1024)} MB safety limit.")
+                    out.write(chunk)
+        if total == 0:
+            raise RuntimeError("The corpus archive download was empty.")
+        temporary_path.replace(path)
+    except Exception:
+        temporary_path.unlink(missing_ok=True)
+        raise
     return path
 
 def extract_text(raw):
