@@ -19,6 +19,7 @@ SCRIPT_SRC_PATTERN = re.compile(
     r"<script\b[^>]*\bsrc=[\"']([^\"']+)[\"'][^>]*>\s*</script>",
     re.IGNORECASE | re.DOTALL,
 )
+INLINE_EVENT_HANDLER_PATTERN = re.compile(r"\son[a-z]+\s*=", re.IGNORECASE)
 
 
 def main() -> int:
@@ -39,7 +40,19 @@ def main() -> int:
                 source for source in INLINE_SCRIPT_PATTERN.findall(html) if source.strip()
             ]
             script_sources = SCRIPT_SRC_PATTERN.findall(html)
-            if not inline_scripts and not script_sources:
+            if inline_scripts:
+                print(
+                    f"Inline scripts are blocked by the page CSP: "
+                    f"{page.relative_to(ROOT)}"
+                )
+                return 1
+            if INLINE_EVENT_HANDLER_PATTERN.search(html):
+                print(
+                    f"Inline event handlers are blocked by the page CSP: "
+                    f"{page.relative_to(ROOT)}"
+                )
+                return 1
+            if not script_sources:
                 print(f"No JavaScript found in {page.relative_to(ROOT)}")
                 return 1
 
