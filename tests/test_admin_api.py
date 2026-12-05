@@ -89,7 +89,8 @@ class AdminApiSecurityTests(unittest.TestCase):
             ),
             0,
         )
-\n    def test_otp_must_be_exactly_six_digits(self):
+
+    def test_otp_must_be_exactly_six_digits(self):
         for invalid_code in ("12345", "1234567", "12ab56", "abcdef"):
             response = self.client.post(
                 "/api/verification/confirm",
