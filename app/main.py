@@ -32,7 +32,10 @@ def home(): return FileResponse(WEB/"index.html")
 @app.get("/admin",include_in_schema=False)
 def admin_home(): return FileResponse(WEB/"admin.html")
 @app.get("/api/health")
-def health(): return {"status":"ok","model_loaded":model is not None}
+def health():
+    if model is None:
+        return JSONResponse(status_code=503,content={"status":"not_ready","model_loaded":False})
+    return {"status":"ok","model_loaded":True}
 @app.get("/api/verification/status")
 def verification_status(request:Request):
     email=verified_email(request); return {"verified":bool(email),"email":email}
