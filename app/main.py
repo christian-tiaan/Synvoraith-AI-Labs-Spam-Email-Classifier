@@ -13,6 +13,17 @@ from app.verification import request_code, confirm_code, verified_email, set_ses
 
 ROOT=Path(__file__).resolve().parents[1]; WEB=ROOT/"web"; MODELS=ROOT/"models"
 app=FastAPI(title="Synvoraith AI Labs — Spam Email Classifier",version="1.3.0")
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 app.mount("/assets",StaticFiles(directory=WEB),name="assets")
 model=None; metrics={}; counts={"total":0,"spam":0,"legitimate":0}; lock=Lock(); admin_failures={}; admin_lock=Lock()
 class EmailInput(BaseModel):
