@@ -38,7 +38,7 @@ To enable provider events:
 4. Copy the webhook signing secret into the Render environment variable `RESEND_WEBHOOK_SECRET`. Never put it in GitHub or browser code.
 5. For inbound mail, configure Resend's receiving domain/MX setup and subscribe to `email.received`.
 
-The webhook validates Svix signatures against the original request body and ignores duplicate webhook message IDs. It records sender/recipient, event type, status, and timestamp only; it does not store inbound email bodies or attachments. Gmail SMTP by itself does not provide these provider delivery webhooks. SMTP acceptance must not be described as confirmed inbox delivery.
+The webhook validates Svix signatures against the original request body and ignores duplicate webhook message IDs. Outbound events are attributed to their recipient addresses; inbound events are attributed to the receiving addresses in `to`, not the sender in `from`. It records email address, event type, status, and timestamp only; it does not store inbound email bodies or attachments. Gmail SMTP by itself does not provide these provider delivery webhooks. SMTP acceptance must not be described as confirmed inbox delivery.
 
 ## Run locally
 ```powershell
