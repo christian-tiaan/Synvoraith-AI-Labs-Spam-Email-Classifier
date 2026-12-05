@@ -317,23 +317,52 @@ def request_code(email):
             raise HTTPException(429,"Daily verification sending limit reached. Try again tomorrow.")
         code=f"{secrets.randbelow(1000000):06d}"
         digest=hmac.new(signing_secret,f"{email}:{code}".encode(),hashlib.sha256).hexdigest()
+
+        # Persist the code before the network send. This avoids an accepted
+        # email arriving before its hash is stored. Keep the previous code so
+        # a definite SMTP rejection does not invalidate a still-live code.
+        db=connect()
+        previous_code=None
+        try:
+            previous_code=execute(db,
+                "SELECT digest,expires,sent,attempts FROM codes WHERE email=?",(email,)).fetchone()
+            execute(db,
+                "INSERT INTO codes(email,digest,expires,sent,attempts) VALUES(?,?,?,?,0) "
+                "ON CONFLICT(email) DO UPDATE SET digest=excluded.digest,expires=excluded.expires,"
+                "sent=excluded.sent,attempts=0",
+                (email,digest,now+TTL,now))
+            db.commit()
+        except Exception:
+            db.rollback()
+            release_otp_send(reservation_id)
+            raise
+        finally:
+            db.close()
+
         try:
             send_code(email,code)
         except HTTPException:
-            # A configured SMTP error means the server rejected or could not
-            # attempt the send, so this reservation can safely be returned.
+            # SMTP configuration or transport failure is explicit: restore the
+            # prior OTP (if any) and release the unused send reservation.
+            db=connect()
+            try:
+                if previous_code:
+                    execute(db,
+                        "INSERT INTO codes(email,digest,expires,sent,attempts) VALUES(?,?,?,?,?) "
+                        "ON CONFLICT(email) DO UPDATE SET digest=excluded.digest,expires=excluded.expires,"
+                        "sent=excluded.sent,attempts=excluded.attempts",
+                        (email,*previous_code))
+                else:
+                    execute(db,"DELETE FROM codes WHERE email=? AND digest=?",(email,digest))
+                db.commit()
+            finally:
+                db.close()
             release_otp_send(reservation_id)
             raise
+
         # Unexpected errors after SMTP may be ambiguous (for example, activity
-        # persistence failed after SMTP acceptance). Keep the reservation so
-        # a possibly accepted message cannot evade the daily cap.
-        db=connect()
-        try:
-            execute(db,"INSERT INTO codes(email,digest,expires,sent,attempts) VALUES(?,?,?,?,0) ON CONFLICT(email) DO UPDATE SET digest=excluded.digest,expires=excluded.expires,sent=excluded.sent,attempts=0",
-                    (email,digest,now+TTL,now))
-            db.commit()
-        finally:
-            db.close()
+        # persistence failed after SMTP acceptance). Keep the saved code and
+        # reservation so a possibly accepted message remains usable and counted.
         record_event(email,"verification_code","sent","A one-time code was accepted by the SMTP server; expires in 10 minutes.")
 
 def confirm_code(email,code):
