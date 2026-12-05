@@ -304,6 +304,7 @@ def release_otp_send(reservation_id):
 def request_code(email):
     with OTP_SEND_LOCK:
         now=int(time.time())
+        signing_secret=secret()
         reservation_id,blocked=reserve_otp_send(email,now)
         if blocked=="cooldown":
             record_event(email,"verification_request","blocked","Resend cooldown: wait 60 seconds.")
@@ -312,12 +313,17 @@ def request_code(email):
             record_event(email,"verification_request","blocked","Daily verification sending limit reached.")
             raise HTTPException(429,"Daily verification sending limit reached. Try again tomorrow.")
         code=f"{secrets.randbelow(1000000):06d}"
-        digest=hmac.new(secret(),f"{email}:{code}".encode(),hashlib.sha256).hexdigest()
+        digest=hmac.new(signing_secret,f"{email}:{code}".encode(),hashlib.sha256).hexdigest()
         try:
             send_code(email,code)
-        except Exception:
+        except HTTPException:
+            # A configured SMTP error means the server rejected or could not
+            # attempt the send, so this reservation can safely be returned.
             release_otp_send(reservation_id)
             raise
+        # Unexpected errors after SMTP may be ambiguous (for example, activity
+        # persistence failed after SMTP acceptance). Keep the reservation so
+        # a possibly accepted message cannot evade the daily cap.
         db=connect()
         try:
             execute(db,"INSERT INTO codes(email,digest,expires,sent,attempts) VALUES(?,?,?,?,0) ON CONFLICT(email) DO UPDATE SET digest=excluded.digest,expires=excluded.expires,sent=excluded.sent,attempts=0",
