@@ -1,3 +1,4 @@
+import os
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -60,6 +61,19 @@ class HealthCheckTests(unittest.TestCase):
         self.assertEqual(
             response.headers.get("strict-transport-security"),
             "max-age=31536000",
+        )
+
+    def test_health_requires_persistent_database_when_configured(self):
+        with patch.dict(os.environ, {
+            "REQUIRE_DATABASE_URL": "true",
+            "DATABASE_URL": "",
+        }), patch("app.main.model", object()), patch("app.main.connect") as connect:
+            response = self.client.get("/api/health")
+        connect.assert_not_called()
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(
+            response.json(),
+            {"status": "not_ready", "model_loaded": True, "database": "not_configured"},
         )
 
     def test_health_is_ready_when_model_and_database_are_available(self):
