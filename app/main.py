@@ -172,7 +172,11 @@ def admin_login(payload:AdminLoginRequest,request:Request):
     if admin_login_lockout_remaining(client_key,now):
         raise HTTPException(429,"Too many administrator login attempts. Try again in 15 minutes.")
     supplied=payload.password
-    if not isinstance(supplied,str) or not hmac.compare_digest(supplied,password):
+    password_matches=(
+        isinstance(supplied,str)
+        and hmac.compare_digest(supplied.encode("utf-8"),password.encode("utf-8"))
+    )
+    if not password_matches:
         attempts,_blocked_until=record_admin_login_failure(client_key,now)
         if attempts>5:
             raise HTTPException(429,"Too many administrator login attempts. Try again in 15 minutes.")
