@@ -1,24 +1,36 @@
 import os
 import unittest
+import tempfile
+from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app import verification
 
 
 class AdminApiSecurityTests(unittest.TestCase):
     def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.original_db = verification.SQLITE_DB
+        self.old_database_url = os.environ.get("DATABASE_URL")
+        verification.SQLITE_DB = Path(self.temp_dir.name) / "admin-api.sqlite3"
+        os.environ["DATABASE_URL"] = ""
         self.old_password = os.environ.get("ADMIN_PASSWORD")
         self.old_secret = os.environ.get("ADMIN_SESSION_SECRET")
         os.environ["ADMIN_PASSWORD"] = "test-admin-password-long-enough"
         os.environ["ADMIN_SESSION_SECRET"] = "test-admin-session-secret-value-0123456789"
         self.client = TestClient(app)
-        import app.main as main
-        main.admin_failures.clear()
 
     def tearDown(self):
         self.client.close()
+        verification.SQLITE_DB = self.original_db
+        if self.old_database_url is None:
+            os.environ.pop("DATABASE_URL", None)
+        else:
+            os.environ["DATABASE_URL"] = self.old_database_url
+        self.temp_dir.cleanup()
         if self.old_password is None:
             os.environ.pop("ADMIN_PASSWORD", None)
         else:
@@ -64,7 +76,20 @@ class AdminApiSecurityTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 401)
 
-    def test_otp_must_be_exactly_six_digits(self):
+
+    def test_admin_lockout_resets_after_fifteen_minutes(self):
+        key = "client-key"
+        now = int(verification.time.time())
+        for _ in range(5):
+            verification.record_admin_login_failure(key, now)
+        self.assertGreater(verification.admin_login_lockout_remaining(key, now), 0)
+        self.assertEqual(
+            verification.admin_login_lockout_remaining(
+                key, now + verification.ADMIN_LOGIN_WINDOW
+            ),
+            0,
+        )
+\n    def test_otp_must_be_exactly_six_digits(self):
         for invalid_code in ("12345", "1234567", "12ab56", "abcdef"):
             response = self.client.post(
                 "/api/verification/confirm",
@@ -74,8 +99,6 @@ class AdminApiSecurityTests(unittest.TestCase):
 
 
     def test_admin_login_throttle_blocks_after_five_failures(self):
-        import app.main as main
-        main.admin_failures.clear()
         for _ in range(5):
             response = self.client.post(
                 "/api/admin/login",
@@ -87,7 +110,6 @@ class AdminApiSecurityTests(unittest.TestCase):
             json={"password": "incorrect-admin-password"},
         )
         self.assertEqual(blocked.status_code, 429)
-        main.admin_failures.clear()
 
 
 if __name__ == "__main__":
