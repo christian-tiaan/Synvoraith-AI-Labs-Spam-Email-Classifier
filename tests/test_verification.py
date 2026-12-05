@@ -233,6 +233,18 @@ class VerificationActivityTests(unittest.TestCase):
             self.assertEqual(overview["totals"][event], 1)
             self.assertEqual(overview["clients"][0][event], 1)
 
+
+    def test_admin_overview_counts_resend_api_acceptance(self):
+        verification.record_event(
+            "resend-client@example.com",
+            "verification_email",
+            "accepted_by_resend",
+            "Resend API accepted message",
+        )
+        overview = verification.get_admin_overview()
+        self.assertEqual(overview["totals"]["smtp_accepted"], 1)
+        self.assertEqual(overview["clients"][0]["smtp_accepted"], 1)
+
     def test_activity_is_scoped_to_email(self):
         verification.record_event(
             "first@example.com", "verification_email", "accepted_by_smtp", "accepted"
