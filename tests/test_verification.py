@@ -150,6 +150,23 @@ class VerificationActivityTests(unittest.TestCase):
         self.assertEqual(overview["clients"][0]["email"], "client@example.com")
         self.assertNotIn("123456", str(overview))
 
+
+    def test_admin_overview_includes_all_delivery_events(self):
+        statuses = (
+            ("email_delivery_delayed", "delayed"),
+            ("email_complained", "complained"),
+            ("email_opened", "opened"),
+            ("email_clicked", "clicked"),
+            ("email_failed", "failed"),
+            ("email_suppressed", "suppressed"),
+        )
+        for event, status in statuses:
+            verification.record_event("delivery@example.com", event, status, "test event")
+        overview = verification.get_admin_overview()
+        for event, _status in statuses:
+            self.assertEqual(overview["totals"][event], 1)
+            self.assertEqual(overview["clients"][0][event], 1)
+
     def test_activity_is_scoped_to_email(self):
         verification.record_event(
             "first@example.com", "verification_email", "accepted_by_smtp", "accepted"
