@@ -122,6 +122,12 @@ async def resend_webhook(request:Request):
 def health():
     if model is None:
         return JSONResponse(status_code=503,content={"status":"not_ready","model_loaded":False})
+    require_database=os.getenv("REQUIRE_DATABASE_URL","").strip().lower() in {"1","true","yes"}
+    if require_database and not os.getenv("DATABASE_URL","").strip():
+        return JSONResponse(
+            status_code=503,
+            content={"status":"not_ready","model_loaded":True,"database":"not_configured"},
+        )
     try:
         db=connect()
         try:
