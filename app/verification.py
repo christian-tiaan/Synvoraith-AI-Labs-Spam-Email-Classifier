@@ -14,6 +14,10 @@ TTL=600
 SESSION_TTL=43200
 OTP_DAILY_LIMIT=90
 
+class EmailDeliveryUncertainError(Exception):
+    """The email provider may have accepted a message despite a lost response."""
+
+
 def secret():
     value=os.getenv("VERIFICATION_SECRET","")
     if len(value)<32:
@@ -275,9 +279,15 @@ def send_code(email,code):
             with urllib.request.urlopen(req,timeout=20) as response:
                 if not 200<=response.status<300:
                     raise urllib.error.URLError("Resend API returned a non-success status.")
+        except urllib.error.HTTPError as exc:
+            if exc.code>=500:
+                record_event(email,"verification_email","outcome_uncertain","Resend returned a server error; the message may have been accepted. Keep the code and send reservation.")
+                raise EmailDeliveryUncertainError("Resend returned an ambiguous server response.") from exc
+            record_event(email,"verification_email","failed","Resend rejected the message. Check the API key, sender domain, and provider response.")
+            raise HTTPException(502,"Resend rejected the verification email. Check the API key and verified sender.") from exc
         except (OSError,urllib.error.URLError,TimeoutError,ValueError) as exc:
-            record_event(email,"verification_email","failed","Resend API did not accept the message. Check the API key, sender domain, and provider response.")
-            raise HTTPException(502,"Could not send verification email through Resend. Check the API key and verified sender.") from exc
+            record_event(email,"verification_email","outcome_uncertain","No definitive response was received from Resend; the message may have been accepted. Keep the code and send reservation.")
+            raise EmailDeliveryUncertainError("Resend delivery outcome is uncertain.") from exc
         record_event(email,"verification_email","accepted_by_resend","Resend API accepted the message for sending; inbox delivery is not confirmed.")
         return
 
@@ -377,9 +387,16 @@ def request_code(email):
 
     try:
         send_code(email,code)
+    except EmailDeliveryUncertainError as exc:
+        # The provider might already have accepted the message. Keep the new
+        # code and quota reservation so a received OTP remains usable.
+        raise HTTPException(
+            504,
+            "The email provider did not return a definite response. Check your inbox; the code may have been sent. Wait for the resend cooldown before requesting another code.",
+        ) from exc
     except HTTPException:
-        # SMTP configuration or transport failure is explicit: restore the
-        # prior OTP (if any) and release the unused send reservation.
+        # A definitive provider rejection is explicit: restore the prior
+        # OTP (if any) and release the unused send reservation.
         db=connect()
         try:
             if previous_code:
