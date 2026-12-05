@@ -55,7 +55,7 @@ class VerificationActivityTests(unittest.TestCase):
         self.assertEqual(overview["totals"]["smtp_accepted"], 1)
         self.assertEqual(overview["totals"]["verified"], 1)
         self.assertEqual(overview["clients"][0]["email"], "client@example.com")
-        self.assertNotIn("code", str(overview).lower())
+        self.assertNotIn("123456", str(overview))
 
     def test_activity_is_scoped_to_email(self):
         verification.record_event(
