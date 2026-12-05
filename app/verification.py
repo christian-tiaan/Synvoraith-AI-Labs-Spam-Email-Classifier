@@ -148,6 +148,8 @@ def record_admin_login_failure(client_key, now=None):
     reset_before=now-ADMIN_LOGIN_WINDOW
     db=connect()
     try:
+        execute(db,"DELETE FROM admin_login_attempts WHERE window_started<=? AND blocked_until<=?",
+                (reset_before,now))
         execute(db,"""INSERT INTO admin_login_attempts(client_key,attempts,window_started,blocked_until)
             VALUES(?,?,?,0)
             ON CONFLICT(client_key) DO UPDATE SET
