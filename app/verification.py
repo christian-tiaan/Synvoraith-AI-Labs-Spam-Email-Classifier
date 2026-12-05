@@ -59,7 +59,7 @@ def confirm_code(email,code):
         digest=hmac.new(secret(),f"{email}:{code}".encode(),hashlib.sha256).hexdigest()
         if not hmac.compare_digest(digest,row[0]):
             db.execute("UPDATE codes SET attempts=attempts+1 WHERE email=?",(email,)); db.commit(); return False
-        db.execute("DELETE FROM codes WHERE email=?",(email,))
+        db.execute("UPDATE codes SET attempts=5 WHERE email=?",(email,))
         db.execute("INSERT OR REPLACE INTO verified VALUES(?,?)",(email,now)); db.commit()
         return True
     finally: db.close()
