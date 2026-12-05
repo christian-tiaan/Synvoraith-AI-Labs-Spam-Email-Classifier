@@ -78,7 +78,7 @@ Before approving the first Blueprint sync:
 1. Create a Neon PostgreSQL Free project and copy its pooled connection string. Keep it private.
 2. Review the proposed Render service and confirm the Free plan.
 3. Approve the Blueprint sync in Render and provide `DATABASE_URL` through Render's secure approval flow or service Environment page. Do not send the connection string in chat or commit it.
-4. Wait for the build and deployment to finish. Check `/api/health`; it should return HTTP 200 only after the model artifact has been trained and loaded.
+4. Wait for the build and deployment to finish. Check `/api/health`; it should return HTTP 200 only after the trained model is loaded and the configured database responds successfully.
 
 After the service is live, add these variables in the Render service Environment page:
 - `SMTP_HOST=smtp.resend.com`
@@ -99,7 +99,7 @@ After the first public deployment, run the unauthenticated smoke checks from the
 python -m scripts.smoke_test https://YOUR-SERVICE.onrender.com
 ```
 
-This checks that the homepage, admin page, and API schema are reachable, the trained model is loaded, and unverified/admin-protected endpoints reject anonymous requests. It does not send email or replace the real OTP, database persistence, and provider-webhook tests.
+This checks that the homepage, admin page, and API schema are reachable, the trained model and database are ready, and unverified/admin-protected endpoints reject anonymous requests. It does not send email or replace the real OTP, database persistence, and provider-webhook tests.
 
 ## Hosting notes
 Render Free service storage is ephemeral. Use Neon PostgreSQL via `DATABASE_URL` for verification codes, verified email records, revocable client verification sessions, activity history, administrator login lockout state, revocable administrator sessions, and OTP send-quota reservations. The model artifact is built during deployment from the historical Apache SpamAssassin public corpus. Corpus downloads are streamed and limited to 100 MB per archive. Extraction is bounded to 20,000 entries and 512 MB of uncompressed data per archive, with a 2 MB per-message read limit; failed or empty downloads are discarded. The model artifact is built during deployment. This project is a demo, not a production mail-security service. Do not submit confidential emails. Model predictions are estimates, not guarantees.
