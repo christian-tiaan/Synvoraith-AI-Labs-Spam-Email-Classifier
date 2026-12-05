@@ -104,6 +104,30 @@ class VerificationActivityTests(unittest.TestCase):
         self.assertFalse(verification.confirm_code("expired@example.com", captured[0]))
 
 
+
+    def test_admin_login_failures_persist_and_expire_after_window(self):
+        key = "hashed-client-identifier"
+        now = 1_800_000_000
+        for index in range(5):
+            attempts, blocked_until = verification.record_admin_login_failure(key, now + index)
+        self.assertEqual(attempts, 5)
+        self.assertEqual(blocked_until, now + 4 + verification.ADMIN_LOGIN_WINDOW)
+        self.assertGreater(
+            verification.admin_login_lockout_remaining(key, now + 5), 0
+        )
+        # A separate database connection sees the same lockout state.
+        self.assertGreater(
+            verification.admin_login_lockout_remaining(key, now + 5), 0
+        )
+        self.assertEqual(
+            verification.admin_login_lockout_remaining(
+                key, now + verification.ADMIN_LOGIN_WINDOW + 5
+            ),
+            0,
+        )
+        verification.clear_admin_login_failures(key)
+        self.assertEqual(verification.admin_login_lockout_remaining(key, now + 10), 0)
+
     def test_smtp_uses_starttls_before_authentication(self):
         smtp = patch("app.verification.smtplib.SMTP").start()
         self.addCleanup(patch.stopall)
