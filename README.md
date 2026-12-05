@@ -41,9 +41,16 @@ Run the local verification/activity tests with:
 python -m unittest discover -s tests -v
 ```
 
+## Administrator monitoring dashboard
+Open `/admin` to access the private monitoring dashboard. Configure `ADMIN_PASSWORD` (at least 16 characters) and `ADMIN_SESSION_SECRET` (at least 32 random characters) as private environment variables. Render's Blueprint generates `ADMIN_SESSION_SECRET`; set `ADMIN_PASSWORD` manually in the service Environment settings. The dashboard uses a signed, HttpOnly, Secure-on-HTTPS, SameSite=Strict cookie with an 8-hour lifetime and a basic per-process failed-login throttle. Never expose the admin password in frontend code or commit it. The dashboard shows aggregate activity and client email addresses, so restrict access to trusted administrators.
+
 ## API
 - `GET /api/health`
 - `GET /api/verification/status`
+- `GET /api/admin/status`
+- `POST /api/admin/login` — administrator password required
+- `GET /api/admin/overview` — administrator session required
+- `POST /api/admin/logout`
 - `GET /api/verification/activity` — verified session required
 - `POST /api/verification/request` — `{"email":"you@example.com"}`
 - `POST /api/verification/confirm` — `{"email":"you@example.com","code":"123456"}`
