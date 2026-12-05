@@ -153,6 +153,24 @@ class VerificationActivityTests(unittest.TestCase):
 
 
 
+
+    def test_expired_admin_lockout_records_are_pruned(self):
+        now = int(verification.time.time())
+        old_key = "expired-client"
+        current_key = "current-client"
+        verification.record_admin_login_failure(
+            old_key, now - verification.ADMIN_LOGIN_WINDOW - 1
+        )
+        verification.record_admin_login_failure(current_key, now)
+        db = verification.connect()
+        try:
+            rows = verification.execute(
+                db, "SELECT client_key FROM admin_login_attempts"
+            ).fetchall()
+        finally:
+            db.close()
+        self.assertEqual(rows, [(current_key,)])
+
     def test_admin_login_failures_persist_and_expire_after_window(self):
         key = "hashed-client-identifier"
         now = 1_800_000_000
