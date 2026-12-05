@@ -1,4 +1,6 @@
-import hashlib, hmac, os, secrets, smtplib, sqlite3, time
+import hashlib, hmac, json, os, secrets, smtplib, sqlite3, time
+import urllib.error
+import urllib.request
 from threading import Lock
 from datetime import datetime, timezone
 from email.message import EmailMessage
@@ -243,11 +245,43 @@ def revoke_admin_session(token):
         db.close()
 
 def send_code(email,code):
+    resend_api_key=os.getenv("RESEND_API_KEY","").strip()
+    if resend_api_key:
+        sender=os.getenv("RESEND_FROM",os.getenv("SMTP_FROM","")).strip()
+        if not sender:
+            record_event(email,"verification_email","failed","Resend sender address is not configured.")
+            raise HTTPException(503,"Set RESEND_FROM to a sender address verified with Resend.")
+        payload={
+            "from":sender,
+            "to":[email],
+            "subject":"Your Synvoraith AI Labs verification code",
+            "text":f"Your verification code is {code}. It expires in 10 minutes and can be used once. Ignore this email if you did not request it.",
+        }
+        req=urllib.request.Request(
+            "https://api.resend.com/emails",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Authorization":f"Bearer {resend_api_key}",
+                "Content-Type":"application/json",
+                "User-Agent":"Synvoraith-AI-Labs-Spam-Classifier/1.0",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req,timeout=20) as response:
+                if not 200<=response.status<300:
+                    raise urllib.error.URLError("Resend API returned a non-success status.")
+        except (OSError,urllib.error.URLError,TimeoutError,ValueError) as exc:
+            record_event(email,"verification_email","failed","Resend API did not accept the message. Check the API key, sender domain, and provider response.")
+            raise HTTPException(502,"Could not send verification email through Resend. Check the API key and verified sender.") from exc
+        record_event(email,"verification_email","accepted_by_resend","Resend API accepted the message for sending; inbox delivery is not confirmed.")
+        return
+
     host=os.getenv("SMTP_HOST",""); user=os.getenv("SMTP_USERNAME","")
     password=os.getenv("SMTP_PASSWORD",""); sender=os.getenv("SMTP_FROM",user)
     if not all((host,user,password,sender)):
-        record_event(email,"verification_email","failed","SMTP configuration is incomplete.")
-        raise HTTPException(503,"SMTP is not configured. Add SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD and SMTP_FROM.")
+        record_event(email,"verification_email","failed","SMTP configuration is incomplete and RESEND_API_KEY is not set.")
+        raise HTTPException(503,"Set RESEND_API_KEY and RESEND_FROM, or configure SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD and SMTP_FROM.")
     msg=EmailMessage()
     msg["Subject"]="Your Synvoraith AI Labs verification code"
     msg["From"]=sender; msg["To"]=email
@@ -471,7 +505,7 @@ def get_admin_overview(limit=100):
             COUNT(*),
             COUNT(DISTINCT email),
             SUM(CASE WHEN event='verification_code' AND status='sent' THEN 1 ELSE 0 END),
-            SUM(CASE WHEN event='verification_email' AND status='accepted_by_smtp' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN event='verification_email' AND status IN ('accepted_by_smtp','accepted_by_resend') THEN 1 ELSE 0 END),
             SUM(CASE WHEN event='verification_email' AND status='failed' THEN 1 ELSE 0 END),
             SUM(CASE WHEN event='verification' AND status='confirmed' THEN 1 ELSE 0 END),
             SUM(CASE WHEN event='verification_attempt' AND status='failed' THEN 1 ELSE 0 END),
@@ -489,7 +523,7 @@ def get_admin_overview(limit=100):
         rows=execute(db,"SELECT email,event,status,detail,created FROM activity ORDER BY id DESC LIMIT ?",(limit,)).fetchall()
         clients=execute(db,"""SELECT email,MAX(created),
             SUM(CASE WHEN event='verification_code' AND status='sent' THEN 1 ELSE 0 END),
-            SUM(CASE WHEN event='verification_email' AND status='accepted_by_smtp' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN event='verification_email' AND status IN ('accepted_by_smtp','accepted_by_resend') THEN 1 ELSE 0 END),
             SUM(CASE WHEN event='verification_email' AND status='failed' THEN 1 ELSE 0 END),
             SUM(CASE WHEN event='verification' AND status='confirmed' THEN 1 ELSE 0 END),
             SUM(CASE WHEN event='verification_attempt' AND status='failed' THEN 1 ELSE 0 END),
