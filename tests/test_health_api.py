@@ -37,6 +37,21 @@ class HealthCheckTests(unittest.TestCase):
         self.assertIsNone(response.headers.get("strict-transport-security"))
 
 
+    def test_frontend_pages_have_strict_script_content_security_policy(self):
+        for path in ("/", "/admin"):
+            response = self.client.get(path)
+            policy = response.headers.get("content-security-policy", "")
+            self.assertIn("default-src 'self'", policy)
+            self.assertIn("script-src 'self'", policy)
+            self.assertNotIn("unsafe-inline", policy.split("script-src", 1)[1].split(";", 1)[0])
+            self.assertIn("object-src 'none'", policy)
+            self.assertIn("frame-ancestors 'none'", policy)
+
+    def test_api_docs_are_not_broken_by_frontend_content_security_policy(self):
+        response = self.client.get("/docs")
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.headers.get("content-security-policy"))
+
     def test_hsts_is_only_added_to_https_responses(self):
         db = MagicMock()
         with TestClient(app, base_url="https://testserver") as secure_client:
