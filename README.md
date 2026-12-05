@@ -3,7 +3,7 @@
 An educational spam email detection demo using Python, FastAPI and scikit-learn.
 
 ## Email verification and activity monitoring
-Access is gated by email ownership verification. The backend sends a six-digit code through SMTP; codes expire after 10 minutes, are single-use, and are stored as keyed hashes. Five failed attempts invalidate a code. Successful verification creates a signed HttpOnly browser cookie lasting 12 hours. Classification and statistics endpoints reject unverified requests.
+Access is gated by email ownership verification. The backend sends a six-digit code through SMTP; codes expire after 10 minutes, are single-use, and are stored as keyed hashes. Five failed attempts invalidate a code. A per-email 60-second resend cooldown and a process-wide 90-code rolling 24-hour cap help protect free email-provider quotas. Successful verification creates a signed HttpOnly browser cookie lasting 12 hours. Classification and statistics endpoints reject unverified requests.
 
 The activity monitor records verification requests, SMTP acceptance or sending failures, failed code attempts, and successful verification timestamps. A successful SMTP submission is **not** proof of inbox delivery. A successful OTP confirmation proves the user could access that mailbox at verification time.
 
