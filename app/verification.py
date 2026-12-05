@@ -343,7 +343,7 @@ def reserve_otp_send(email, now=None):
         db.close()
 
 def release_otp_send(reservation_id):
-    """Release a reserved slot when the SMTP server rejects the message."""
+    """Release a reserved slot when the email provider definitively rejects the message."""
     db=connect()
     try:
         execute(db,"DELETE FROM otp_send_reservations WHERE id=?",(reservation_id,))
@@ -366,7 +366,7 @@ def request_code(email):
 
     # Persist the code before the network send. This avoids an accepted
     # email arriving before its hash is stored. Keep the previous code so
-    # a definite SMTP rejection does not invalidate a still-live code.
+    # a definite provider rejection does not invalidate a still-live code.
     db=connect()
     previous_code=None
     try:
@@ -416,7 +416,7 @@ def request_code(email):
     # Unexpected errors after SMTP may be ambiguous (for example, activity
     # persistence failed after SMTP acceptance). Keep the saved code and
     # reservation so a possibly accepted message remains usable and counted.
-    record_event(email,"verification_code","sent","A one-time code was accepted by the SMTP server; expires in 10 minutes.")
+    record_event(email,"verification_code","sent","The email provider accepted the one-time code message for sending; inbox delivery is not confirmed. The code expires in 10 minutes.")
 
 def confirm_code(email,code):
     now=int(time.time())
