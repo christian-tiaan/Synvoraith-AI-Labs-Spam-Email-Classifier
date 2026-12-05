@@ -60,6 +60,9 @@ class ResendWebhookTests(unittest.TestCase):
         events = verification.get_activity("customer@example.com")
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["event"], "email_received")
+        overview = verification.get_admin_overview()
+        self.assertEqual(overview["totals"]["email_received"], 1)
+        self.assertEqual(overview["clients"][0]["email_received"], 1)
 
     def test_webhook_rejects_invalid_signature(self):
         with patch("app.main.Webhook") as webhook:
