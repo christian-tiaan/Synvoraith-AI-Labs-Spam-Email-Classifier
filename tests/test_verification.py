@@ -395,6 +395,66 @@ class VerificationActivityTests(unittest.TestCase):
             for item in events
         ))
 
+
+    def test_resend_timeout_keeps_pending_code_and_quota_reservation(self):
+        with patch.dict(os.environ, {
+            "RESEND_API_KEY": "re_test_secret",
+            "RESEND_FROM": "verify@example.com",
+        }), patch(
+            "app.verification.urllib.request.urlopen",
+            side_effect=TimeoutError("response timed out"),
+        ):
+            with self.assertRaises(HTTPException) as error:
+                verification.request_code("uncertain@example.com")
+        self.assertEqual(error.exception.status_code, 504)
+        db = verification.connect()
+        try:
+            code_row = verification.execute(
+                db, "SELECT digest FROM codes WHERE email=?",
+                ("uncertain@example.com",),
+            ).fetchone()
+            reservation = verification.execute(
+                db, "SELECT COUNT(*) FROM otp_send_reservations WHERE email=?",
+                ("uncertain@example.com",),
+            ).fetchone()[0]
+        finally:
+            db.close()
+        self.assertIsNotNone(code_row)
+        self.assertEqual(reservation, 1)
+        events = verification.get_activity("uncertain@example.com")
+        self.assertTrue(any(
+            item["status"] == "outcome_uncertain" for item in events
+        ))
+
+    def test_definitive_resend_rejection_releases_pending_code_and_quota(self):
+        error_response = verification.urllib.error.HTTPError(
+            "https://api.resend.com/emails", 400, "bad request", {}, None
+        )
+        with patch.dict(os.environ, {
+            "RESEND_API_KEY": "re_test_secret",
+            "RESEND_FROM": "verify@example.com",
+        }), patch(
+            "app.verification.urllib.request.urlopen",
+            side_effect=error_response,
+        ):
+            with self.assertRaises(HTTPException) as error:
+                verification.request_code("rejected@example.com")
+        self.assertEqual(error.exception.status_code, 502)
+        db = verification.connect()
+        try:
+            code_row = verification.execute(
+                db, "SELECT digest FROM codes WHERE email=?",
+                ("rejected@example.com",),
+            ).fetchone()
+            reservation = verification.execute(
+                db, "SELECT COUNT(*) FROM otp_send_reservations WHERE email=?",
+                ("rejected@example.com",),
+            ).fetchone()[0]
+        finally:
+            db.close()
+        self.assertIsNone(code_row)
+        self.assertEqual(reservation, 0)
+
     def test_resend_api_failure_is_recorded_without_exposing_api_key(self):
         with patch.dict(os.environ, {
             "RESEND_API_KEY": "re_sensitive_key",
