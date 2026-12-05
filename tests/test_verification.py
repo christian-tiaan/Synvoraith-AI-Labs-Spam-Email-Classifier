@@ -31,7 +31,8 @@ class VerificationActivityTests(unittest.TestCase):
 
         self.assertEqual(len(self.codes), 1)
         self.assertEqual(self.codes[0][0], "client@example.com")
-        self.assertFalse(verification.confirm_code("client@example.com", "000000"))
+        wrong_code = "000000" if self.codes[0][1] != "000000" else "000001"
+        self.assertFalse(verification.confirm_code("client@example.com", wrong_code))
         self.assertTrue(
             verification.confirm_code("client@example.com", self.codes[0][1])
         )
