@@ -69,11 +69,16 @@ async def resend_webhook(request:Request):
         return {"received":True,"recorded":False,"reason":"unsupported_event"}
     data=event["data"]
     recipients=data.get("to") or []
-    recipient=recipients[0] if isinstance(recipients,list) and recipients else ""
+    if isinstance(recipients,list):
+        recipient=recipients[0] if recipients else ""
+    elif isinstance(recipients,str):
+        recipient=recipients
+    else:
+        recipient=""
     sender=parseaddr(str(data.get("from","")))[1]
-    email=sender if status=="received" else recipient
-    if not email:
-        raise HTTPException(422,"Webhook event does not contain a usable email address.")
+    email=(sender if status=="received" else recipient).strip().lower()
+    if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}",email):
+        raise HTTPException(422,"Webhook event does not contain a valid email address.")
     event_id=headers["svix-id"]
     inserted=record_provider_event(
         "resend",event_id,email,"email_"+status,status,
