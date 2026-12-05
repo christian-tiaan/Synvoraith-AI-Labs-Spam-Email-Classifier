@@ -62,6 +62,14 @@ class AdminApiSecurityTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 401)
 
+    def test_otp_must_be_exactly_six_digits(self):
+        for invalid_code in ("12345", "1234567", "12ab56", "abcdef"):
+            response = self.client.post(
+                "/api/verification/confirm",
+                json={"email": "client@example.com", "code": invalid_code},
+            )
+            self.assertEqual(response.status_code, 422, invalid_code)
+
 
 if __name__ == "__main__":
     unittest.main()
