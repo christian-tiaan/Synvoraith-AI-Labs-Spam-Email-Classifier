@@ -14,6 +14,8 @@ class AdminApiSecurityTests(unittest.TestCase):
         os.environ["ADMIN_PASSWORD"] = "test-admin-password-long-enough"
         os.environ["ADMIN_SESSION_SECRET"] = "test-admin-session-secret-value-0123456789"
         self.client = TestClient(app)
+        import app.main as main
+        main.admin_failures.clear()
 
     def tearDown(self):
         self.client.close()
@@ -69,6 +71,23 @@ class AdminApiSecurityTests(unittest.TestCase):
                 json={"email": "client@example.com", "code": invalid_code},
             )
             self.assertEqual(response.status_code, 422, invalid_code)
+
+
+    def test_admin_login_throttle_blocks_after_five_failures(self):
+        import app.main as main
+        main.admin_failures.clear()
+        for _ in range(5):
+            response = self.client.post(
+                "/api/admin/login",
+                json={"password": "incorrect-admin-password"},
+            )
+            self.assertEqual(response.status_code, 401)
+        blocked = self.client.post(
+            "/api/admin/login",
+            json={"password": "incorrect-admin-password"},
+        )
+        self.assertEqual(blocked.status_code, 429)
+        main.admin_failures.clear()
 
 
 if __name__ == "__main__":
