@@ -102,6 +102,12 @@ Open `/admin` to access the private monitoring dashboard. Configure `ADMIN_PASSW
 
 This configuration is a zero-cost preview/test deployment, not a production hosting promise. Render states that Free instances are intended for testing and hobby projects rather than production. A Free web service spins down after 15 minutes without inbound traffic, and its next start can take about a minute. Its filesystem is ephemeral: local SQLite files and other local changes are lost on restart, redeploy, or spin-down. Use Neon PostgreSQL for persistent app data rather than the local SQLite fallback.
 
+### Zero-cost account safeguards
+
+Render's Hobby workspace currently includes 5 GB of outbound bandwidth per month across the workspace. Browser responses and service-initiated public traffic (including requests to Neon and Resend) count toward it. If the included amount or build-pipeline allowance is exceeded, Render can bill overages when a payment method is attached; without a payment method, it suspends Free services or pauses new builds instead. To preserve a strict ₹0 budget, do not add a payment method or enable paid usage, and verify the Billing page's Monthly Included Usage before and during testing. A Free service being marked "Free" does not by itself guarantee that all workspace usage is incapable of generating a charge.
+
+Neon's Free plan currently lists 100 CU-hours and 1 GB of Postgres storage per project, plus 5 GB of public network transfer per project per month. Its compute scales to zero after five minutes idle and suspends when monthly compute or transfer limits are reached; stored data is retained. Keep the app's event volume modest and monitor both providers' quotas. Resend's Free plan currently lists 3,000 emails per month and 100 per day; do not enable paid overages or upgrade. Provider quotas and prices can change, so recheck the linked official pricing/limits pages before enabling the integrations.
+
 Render Free also blocks outbound SMTP on ports 25, 465, and 587. That is why the hosted sender uses the Resend REST API over HTTPS; SMTP is retained for local development. Render includes 750 free instance hours per workspace per calendar month and can suspend Free services when usage limits are reached. Do not enable paid overages, add paid services, or upgrade while preserving the ₹0 budget. Review the current [Render Free limitations](https://render.com/docs/free) before deployment.
 
 ## Render deployment checklist
