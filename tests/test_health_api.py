@@ -47,6 +47,8 @@ class HealthCheckTests(unittest.TestCase):
             self.assertNotIn("unsafe-inline", policy.split("script-src", 1)[1].split(";", 1)[0])
             self.assertIn("object-src 'none'", policy)
             self.assertIn("frame-ancestors 'none'", policy)
+            self.assertIn("https://fonts.googleapis.com", policy)
+            self.assertIn("https://fonts.gstatic.com", policy)
 
     def test_api_docs_are_not_broken_by_frontend_content_security_policy(self):
         response = self.client.get("/docs")
