@@ -144,5 +144,42 @@ class PredictionApiTests(unittest.TestCase):
         self.assertIn(("shipping notification", "delivery_customs_and_order_scams", ("content",)), matches)
 
 
+    def test_legitimate_business_emails_do_not_highlight_generic_vocabulary(self):
+        examples = [
+            (
+                "Your account statement is ready",
+                "The monthly account summary is attached for your records.",
+            ),
+            (
+                "Community newsletter",
+                "You can unsubscribe at any time. The event details are on our website.",
+            ),
+            (
+                "Invoice available for download",
+                "Click to download the invoice. Payment was received successfully.",
+            ),
+            (
+                "A free workshop for members",
+                "Registration is free. We look forward to seeing you.",
+            ),
+        ]
+
+        for subject, body in examples:
+            with self.subTest(subject=subject), patch("app.main.model", FixedModel(0.01)):
+                response = self.client.post("/api/predict", json={
+                    "subject": subject,
+                    "body": body,
+                })
+
+                self.assertEqual(response.status_code, 200)
+                data = response.json()
+                self.assertFalse(data["is_spam"])
+                self.assertEqual(data["spam_word_matches"], [])
+                self.assertEqual(data["matched_terms"]["subject"], [])
+                self.assertEqual(data["matched_terms"]["content"], [])
+                self.assertEqual(data["risk_analysis"]["level"], "low")
+                self.assertLessEqual(data["risk_analysis"]["score"], 10)
+
+
 if __name__ == "__main__":
     unittest.main()
