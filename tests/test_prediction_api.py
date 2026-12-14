@@ -36,8 +36,8 @@ class PredictionApiTests(unittest.TestCase):
         matches = {item["term"]: item["locations"] for item in data["spam_word_matches"]}
         self.assertIn("urgent", matches)
         self.assertIn("subject", matches["urgent"])
-        self.assertIn("click", matches)
-        self.assertIn("content", matches["click"])
+        self.assertIn("click here", matches)
+        self.assertIn("content", matches["click here"])
         self.assertIn("prize", matches)
         self.assertIn("content", matches["prize"])
 
