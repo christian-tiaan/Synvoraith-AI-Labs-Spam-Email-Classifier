@@ -338,10 +338,10 @@ def predict(payload:EmailInput):
     # Contextual heuristic: supporting evidence only; it does not override the ML label.
     subject_norm=normalize_spam_text(payload.subject)
     body_norm=normalize_spam_text(payload.body)
-    subject_words=re.findall(r"\\b[\\w$%]+\\b", payload.subject)
+    subject_words=re.findall(r"\b[\w$%]+\b", payload.subject)
     all_caps_words=[word for word in subject_words if len(word)>1 and word.isalpha() and word.isupper()]
     caps_ratio=(len(all_caps_words)/len(subject_words)) if subject_words else 0.0
-    punctuation_bursts=len(re.findall(r"[!?]{3,}|\\${3,}", payload.subject+" "+payload.body))
+    punctuation_bursts=len(re.findall(r"[!?]{3,}|\${3,}", payload.subject+" "+payload.body))
     raw_subject_terms=[item["term"] for item in subject_raw_matches]
     raw_body_terms=[item["term"] for item in body_raw_matches]
     generic_hits=sum(1 for term in raw_subject_terms+raw_body_terms if term.casefold() in generic_terms)
