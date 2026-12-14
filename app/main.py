@@ -305,7 +305,7 @@ def predict(payload:EmailInput):
                     # Generic words are useful context, but should not be highlighted
                     # as standalone spam evidence when the ML model considers the email legitimate.
                     generic_terms={"free","urgent","urgently","offer","bonus","cash","winner","prize","account","verify","login","password","payment","gift","congratulations"}
-                    if term.casefold() in generic_terms and spam < 50:
+                    if term.casefold() in generic_terms and spam < 0.5:
                         continue
                     found.append({"term":term,"category":category})
         return found
