@@ -135,12 +135,17 @@ classifierForm.addEventListener("submit",async event=>{
     const matches=data.spam_word_matches||[];
     $("spam-word-count").textContent=matches.length+" FOUND";
     const categoryNames={
-      urgency:"Urgency / pressure",
-      money_and_prizes:"Money and prizes",
-      account_and_security:"Account and security",
-      click_and_links:"Links and click prompts",
-      deception_and_pressure:"Deception and manipulation",
-      adult_and_health_claims:"Claims and promotional offers"
+      urgency_and_threats:"Urgency and threats",
+      money_prizes_and_gifts:"Money, prizes and gifts",
+      banking_payments_and_investments:"Banking, payments and investments",
+      account_identity_and_credentials:"Accounts, identity and credentials",
+      links_downloads_and_attachments:"Links, downloads and attachments",
+      impersonation_and_deception:"Impersonation and deception",
+      delivery_customs_and_order_scams:"Delivery, customs and order scams",
+      employment_and_business_opportunities:"Employment and business offers",
+      health_adult_and_personal_claims:"Health and personal claims",
+      charity_emergency_and_emotional_pressure:"Charity and emotional pressure",
+      suspicious_sender_and_message_patterns:"Suspicious sender and message patterns"
     };
     if(!matches.length){
       const empty=document.createElement("p");
