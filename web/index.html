@@ -55,7 +55,14 @@
 <div id="verdict" class="verdict"><b id="icon">✓</b><div><small>MODEL CLASSIFICATION</small><h3 id="label">LEGITIMATE</h3></div></div>
 <div class="score"><span>Spam probability</span><b id="spam-score">0%</b></div><div class="meter"><span id="spam-meter"></span></div>
 <div class="score"><span>Legitimate probability</span><b id="ham-score">0%</b></div><div class="meter ham"><span id="ham-meter"></span></div>
-<h4>MESSAGE INDICATORS</h4><div id="indicators"></div><p class="note" id="note"></p>
+<h4>MESSAGE INDICATORS</h4><div id="indicators"></div>
+<div class="matched-terms">
+  <h4>SPAM-RELATED WORDS FOUND</h4>
+  <section class="term-group"><b>Subject line</b><div id="subject-terms" class="term-list"><span class="term-empty">No matching terms found.</span></div></section>
+  <section class="term-group"><b>Email content</b><div id="content-terms" class="term-list"><span class="term-empty">No matching terms found.</span></div></section>
+  <p class="term-disclaimer">These are wording signals only. Context matters; a matching word does not automatically make an email spam.</p>
+</div>
+<p class="note" id="note"></p>
 </div>
 <p id="error" class="error hide"></p>
 </article>
