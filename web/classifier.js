@@ -96,6 +96,38 @@ messageBody.addEventListener("input",()=>{
   $("chars").textContent=messageBody.value.length.toLocaleString()+" / 30,000 characters";
 });
 
+function renderHighlightedText(container, source, matches, location){
+  container.replaceChildren();
+  const relevant=matches.filter(item=>
+    item.term && (item.locations||[]).includes(location)
+  );
+  const uniqueTerms=new Map();
+  relevant.forEach(item=>{
+    const key=item.term.toLocaleLowerCase();
+    if(!uniqueTerms.has(key)) uniqueTerms.set(key,item);
+  });
+  const terms=[...uniqueTerms.values()].sort((a,b)=>b.term.length-a.term.length);
+  if(!terms.length){
+    container.textContent=source||"No text provided.";
+    return;
+  }
+  const escaped=terms.map(item=>item.term.replace(/[.*+?^${}()|[\\]\\]/g,"\\function view(which){"));
+  const pattern=new RegExp("("+escaped.join("|")+")","giu");
+  let cursor=0;
+  for(const found of source.matchAll(pattern)){
+    const start=found.index;
+    if(start>cursor) container.append(document.createTextNode(source.slice(cursor,start)));
+    const term=found[0].toLocaleLowerCase();
+    const item=uniqueTerms.get(term);
+    const mark=document.createElement("mark");
+    mark.className="email-highlight "+(item?.category||"");
+    mark.textContent=found[0];
+    container.append(mark);
+    cursor=start+found[0].length;
+  }
+  if(cursor<source.length) container.append(document.createTextNode(source.slice(cursor)));
+}
+
 function view(which){
   ["empty","loading","result","error"].forEach(id=>{
     $(id).classList.toggle("hide",id!==which);
@@ -144,6 +176,8 @@ classifierForm.addEventListener("submit",async event=>{
     const groups=$("spam-word-groups");
     groups.replaceChildren();
     const matches=data.spam_word_matches||[];
+    renderHighlightedText($("highlighted-subject"),$("subject").value||"No subject provided.",matches,"subject");
+    renderHighlightedText($("highlighted-content"),messageBody.value,matches,"content");
     $("spam-word-count").textContent=matches.length+" FOUND";
     const categoryNames={
       urgency_and_threats:"Urgency and threats",
