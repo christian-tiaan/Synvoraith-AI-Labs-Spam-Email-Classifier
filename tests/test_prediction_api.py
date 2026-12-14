@@ -119,5 +119,30 @@ class PredictionApiTests(unittest.TestCase):
         self.assertEqual(data["matched_terms"]["content"], [])
 
 
+    def test_reference_list_phrases_are_detected_in_both_email_fields(self):
+        with patch("app.main.model", FixedModel(0.99)):
+            response = self.client.post("/api/predict", json={
+                "subject": "FINAL CALL: Claim your discount — 50% off",
+                "body": (
+                    "Verify your account and download the invoice. "
+                    "Free consultation, work from home, shipping notification."
+                ),
+            })
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        matches = {
+            (item["term"].casefold(), item["category"], tuple(item["locations"]))
+            for item in data["spam_word_matches"]
+        }
+        self.assertIn(("final call", "urgency_and_threats", ("subject",)), matches)
+        self.assertIn(("claim your discount", "urgency_and_threats", ("subject",)), matches)
+        self.assertIn(("50% off", "money_prizes_and_gifts", ("subject",)), matches)
+        self.assertIn(("verify your account", "account_identity_and_credentials", ("content",)), matches)
+        self.assertIn(("free consultation", "money_prizes_and_gifts", ("content",)), matches)
+        self.assertIn(("work from home", "employment_and_business_opportunities", ("content",)), matches)
+        self.assertIn(("shipping notification", "delivery_customs_and_order_scams", ("content",)), matches)
+
+
 if __name__ == "__main__":
     unittest.main()
