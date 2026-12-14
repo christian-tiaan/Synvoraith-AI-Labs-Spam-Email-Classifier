@@ -305,7 +305,8 @@ def predict(payload:EmailInput):
         value=value.translate(str.maketrans({"0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","@":"a","$":"s"}))
         return value.casefold()
 
-    def matched_terms(text):
+    generic_terms={"free","urgent","urgently","offer","bonus","cash","winner","prize","account","verify","login","password","payment","gift","congratulations","guaranteed"}
+    def matched_terms(text, suppress_generic=True):
         found=[]
         normalized=normalize_spam_text(text)
         for category,terms in spam_lexicon.items():
@@ -315,11 +316,13 @@ def predict(payload:EmailInput):
                 if re.search(pattern,normalized):
                     # Generic words are useful context, but should not be highlighted
                     # as standalone spam evidence when the ML model considers the email legitimate.
-                    generic_terms={"free","urgent","urgently","offer","bonus","cash","winner","prize","account","verify","login","password","payment","gift","congratulations"}
-                    if term.casefold() in generic_terms and spam < 0.5:
+                    if suppress_generic and term.casefold() in generic_terms and spam < 0.5:
                         continue
                     found.append({"term":term,"category":category})
         return found
+    # Keep raw lexical matches for the separate risk score, while suppressing weak generic words in the display for likely legitimate messages.
+    subject_raw_matches=matched_terms(payload.subject, suppress_generic=False)
+    body_raw_matches=matched_terms(payload.body, suppress_generic=False)
     subject_matches=matched_terms(payload.subject)
     body_matches=matched_terms(payload.body)
     spam_word_matches=[]
@@ -331,6 +334,38 @@ def predict(payload:EmailInput):
             if locations: spam_word_matches.append({"term":item,"category":category,"locations":locations})
     subject_terms=[item["term"] for item in subject_matches]
     body_terms=[item["term"] for item in body_matches]
+    # Contextual heuristic: supporting evidence only; it does not override the ML label.
+    subject_norm=normalize_spam_text(payload.subject)
+    body_norm=normalize_spam_text(payload.body)
+    subject_words=re.findall(r"\\b[\\w$%]+\\b", payload.subject)
+    all_caps_words=[word for word in subject_words if len(word)>1 and word.isalpha() and word.isupper()]
+    caps_ratio=(len(all_caps_words)/len(subject_words)) if subject_words else 0.0
+    punctuation_bursts=len(re.findall(r"[!?]{3,}|\\${3,}", payload.subject+" "+payload.body))
+    raw_subject_terms=[item["term"] for item in subject_raw_matches]
+    raw_body_terms=[item["term"] for item in body_raw_matches]
+    generic_hits=sum(1 for term in raw_subject_terms+raw_body_terms if term.casefold() in generic_terms)
+    strong_subject=[term for term in raw_subject_terms if term.casefold() not in generic_terms]
+    strong_body=[term for term in raw_body_terms if term.casefold() not in generic_terms]
+    strong_total=len(strong_subject)+len(strong_body)
+    distinct_categories=len({item["category"] for item in subject_raw_matches+body_raw_matches})
+    repeated_terms=[term for term in set(strong_subject+strong_body) if (strong_subject+strong_body).count(term)>1]
+    score=min(100,
+        min(strong_total,6)*9 + min(generic_hits,3)*2 + min(distinct_categories,4)*4
+        + (8 if len(strong_subject)>=2 else 0)
+        + (7 if caps_ratio>=0.5 and len(subject_words)>=4 else 0)
+        + (6 if punctuation_bursts else 0)
+        + (7 if repeated_terms else 0)
+    )
+    risk_signals=[]
+    if strong_total>=2: risk_signals.append("Multiple spam-related phrases appear in the message.")
+    if len(strong_subject)>=2: risk_signals.append("Several spam indicators are concentrated in the subject line.")
+    if generic_hits: risk_signals.append("Generic promotional or urgency words appear; these are weak signals on their own.")
+    if caps_ratio>=0.5 and len(subject_words)>=4: risk_signals.append("The subject uses excessive ALL CAPS.")
+    if punctuation_bursts: risk_signals.append("The message contains repeated promotional punctuation.")
+    if repeated_terms: risk_signals.append("A spam-related phrase is repeated.")
+    if distinct_categories>=3: risk_signals.append("Indicators span several risk categories.")
+    risk_level="high" if score>=45 else "moderate" if score>=20 else "low"
+    risk_analysis={"score":score,"level":risk_level,"signals":risk_signals,"matched_phrase_count":strong_total,"generic_word_count":generic_hits,"subject_indicator_count":len(strong_subject),"all_caps_subject_ratio":round(caps_ratio,2),"repeated_punctuation":punctuation_bursts}
     with lock:
         counts["total"]+=1; counts["spam" if is_spam else "legitimate"]+=1
-    return {"label":"SPAM" if is_spam else "LEGITIMATE","is_spam":is_spam,"spam_probability":round(spam*100,2),"legitimate_probability":round(ham*100,2),"indicators":indicators,"matched_terms":{"subject":subject_terms,"content":body_terms},"spam_word_matches":spam_word_matches,"note":"Highlighted terms are common spam-related signals, not proof of spam. Model probabilities are estimates, not guarantees."}
+    return {"label":"SPAM" if is_spam else "LEGITIMATE","is_spam":is_spam,"spam_probability":round(spam*100,2),"legitimate_probability":round(ham*100,2),"indicators":indicators,"matched_terms":{"subject":subject_terms,"content":body_terms},"spam_word_matches":spam_word_matches,"risk_analysis":risk_analysis,"note":"Highlighted terms are common spam-related signals, not proof of spam. Model probabilities are estimates, not guarantees."}
