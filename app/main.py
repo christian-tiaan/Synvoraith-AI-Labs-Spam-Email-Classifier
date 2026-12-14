@@ -150,6 +150,25 @@ def predict(payload:EmailInput):
     spam=float(probs[classes.index(1)]); ham=float(probs[classes.index(0)]); is_spam=spam>=.5
     patterns=[(r"\b(urgent|immediately|act now|limited time)\b","Urgency-focused wording"),(r"\b(winner|won|prize|claim your)\b","Prize or reward language"),(r"\b(verify|password|account suspended|login)\b","Account or credential language"),(r"https?://|www\.","Contains a web link"),(r"\b(free|cash|bonus|offer)\b","Promotional wording")]
     indicators=[label for pattern,label in patterns if re.search(pattern,message,re.I)]
+    # Surface the exact matched terms and preserve which part of the email contained them.
+    term_patterns=[
+        r"\burgent\b", r"\bimmediately\b", r"\bact now\b", r"\blimited time\b",
+        r"\bwinner\b", r"\bwon\b", r"\bprize\b", r"\bclaim your\b",
+        r"\bverify\b", r"\bpassword\b", r"\baccount suspended\b", r"\blogin\b",
+        r"\bfree\b", r"\bcash\b", r"\bbonus\b", r"\boffer\b",
+        r"\bclick here\b", r"\bcongratulations\b", r"\bguaranteed\b",
+        r"\bgift card\b", r"\bwire transfer\b", r"\bbitcoin\b",
+    ]
+    def matched_terms(text):
+        found=[]
+        for pattern in term_patterns:
+            for match in re.finditer(pattern,text,re.I):
+                term=match.group(0)
+                if term.casefold() not in {item.casefold() for item in found}:
+                    found.append(term)
+        return found
+    subject_terms=matched_terms(payload.subject)
+    body_terms=matched_terms(payload.body)
     with lock:
         counts["total"]+=1; counts["spam" if is_spam else "legitimate"]+=1
-    return {"label":"SPAM" if is_spam else "LEGITIMATE","is_spam":is_spam,"spam_probability":round(spam*100,2),"legitimate_probability":round(ham*100,2),"indicators":indicators,"note":"Model probabilities are estimates, not guarantees."}
+    return {"label":"SPAM" if is_spam else "LEGITIMATE","is_spam":is_spam,"spam_probability":round(spam*100,2),"legitimate_probability":round(ham*100,2),"indicators":indicators,"matched_terms":{"subject":subject_terms,"content":body_terms},"note":"Highlighted terms are common spam-related signals, not proof of spam. Model probabilities are estimates, not guarantees."}
