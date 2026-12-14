@@ -29,3 +29,48 @@
 .email-risk-flags{padding:13px;margin-top:12px;border:1px solid #8b7441;border-radius:7px;background:#302a19;color:#f2cc76;font-size:11px}
 .email-risk-flags ul{margin:8px 0 0;padding-left:18px;color:#d6c49b;line-height:1.6}
 @media(max-width:560px){#email-check-form .actions{display:grid}.email-check-row{grid-template-columns:1fr}.email-check-state{justify-self:start}.email-check-row p{grid-column:1}}
+
+
+/* Synvoraith AI Labs homepage theme — shared dark, gold and orange visual system */
+:root{color-scheme:dark;--bg:#060b16;--panel:#0b1527;--line:rgba(255,177,38,.25);--muted:#a9b5c7;--text:#f4f7fb;--gold:#ffc928;--orange:#ff7a18;--red:#ff3b32;--green:#65e0b0}
+*{box-sizing:border-box}
+body{background:radial-gradient(ellipse at 78% 15%,#ff8b161c,transparent 34%),radial-gradient(ellipse at 10% 18%,#163d783c,transparent 40%),#060b16;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6}
+.topline{height:3px;background:linear-gradient(90deg,#ffd72d,#ff7a18,#ff3838,#ffd72d)}
+header,main,footer{max-width:1160px;padding-left:20px;padding-right:20px}
+header{height:78px;border-bottom:1px solid rgba(255,255,255,.07);background:rgba(6,11,22,.88);backdrop-filter:blur(14px)}
+.brand{gap:12px;font-weight:800;letter-spacing:-.04em;font-size:1.2rem}
+.brand-mark{width:42px;height:42px;object-fit:contain;display:block;filter:drop-shadow(0 0 9px #ff8a0030)}
+.brand b{font:800 1.05rem Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:-.04em;color:#f4f7fb}
+.brand small{font:800 .62rem Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.24em;line-height:1.1;margin-top:2px;color:var(--gold)}
+.back-link{color:#c7d0dd;font-size:.86rem;text-decoration:none}.back-link:hover{color:var(--gold)}
+.hero{padding-top:72px;padding-bottom:42px}
+.eyebrow{font:800 .78rem Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.2em;color:var(--gold)}
+h1{font:700 clamp(2.6rem,5.5vw,4.7rem)/1.02 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:-.065em;margin:20px 0}
+h1 em{font-style:normal;background:linear-gradient(100deg,#fff 5%,#ffe66d 42%,#ff8a18 72%,#ff4c45);-webkit-background-clip:text;background-clip:text;color:transparent}
+.intro{color:#b8c3d3;line-height:1.7;font-size:1rem}
+.chips span{font:700 .68rem Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.08em;color:#ffe08a;border:1px solid #ffb52b40;background:#ffb82b0d;padding:7px 11px;border-radius:999px}
+.workspace{gap:16px}
+.panel{background:linear-gradient(145deg,#101d31,#091322);border:1px solid #ffffff18;border-radius:18px;padding:24px;box-shadow:0 14px 38px #0002}
+.heading h2{font:700 1.15rem Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:-.02em}
+.heading small,label,h4,.stats small,footer{font-family:Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.12em}
+.heading small{color:var(--gold);font-size:.65rem;font-weight:800}
+label{font-size:.68rem;color:#c2ccda;font-weight:750}
+input,textarea{background:#07101f;border:1px solid #39465a;border-radius:9px;color:var(--text);font: .92rem Inter,ui-sans-serif,system-ui,sans-serif;padding:13px;margin-bottom:20px}
+input:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px #ffc9281c}
+.actions button,#email-check-form button{border:0;border-radius:999px;padding:12px 19px;background:linear-gradient(110deg,var(--gold),var(--orange),var(--red));color:#11111a;font-weight:800;cursor:pointer;box-shadow:0 8px 28px #ff7a1824}
+.actions button:hover,#email-check-form button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.actions small,.privacy,.note{font: .72rem Inter,ui-sans-serif,system-ui,sans-serif;color:#8f9db2}
+.empty h3{font:700 1.08rem Inter,ui-sans-serif,system-ui,sans-serif}
+.empty p{color:var(--muted)}
+.verdict{border-radius:12px;background:#102c25;border-color:#36715f}
+.verdict.spam{border-color:#804456;background:#321b2a}
+.verdict h3{font:800 1.1rem Inter,ui-sans-serif,system-ui,sans-serif}
+.stats div{background:linear-gradient(145deg,#101d31,#091322);border:1px solid #ffffff14;border-radius:14px}
+.stats small{font-size:.64rem;color:#a9b5c7}
+.stats b{font:800 1.45rem Inter,ui-sans-serif,system-ui,sans-serif;color:#ffe08a}
+.about{border-color:#ffffff16}
+.about h2{font:700 1.8rem Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:-.04em}
+.about>p{color:#a9b5c7}
+footer{font-size:.68rem;color:#8e9bb0}
+footer a{color:var(--gold)}
+@media(max-width:760px){header{height:70px}.hero{padding-top:48px}.panel{padding:19px}}
