@@ -27,6 +27,14 @@ class ClassifierInterfaceTests(unittest.TestCase):
         self.assertIn('view("empty")', JS)
         self.assertIn(".secondary-button", CSS)
 
+    def test_highlighter_normalizes_obfuscated_terms_without_replacing_source_text(self):
+        self.assertIn("function normalizeHighlightText", JS)
+        self.assertIn('"1":"i"', JS)
+        self.assertIn('"@":"a"', JS)
+        self.assertIn("normalizedSource.positions", JS)
+        self.assertIn("source.slice(candidate.start,candidate.end)", JS)
+        self.assertIn("document.createTextNode", JS)
+
     def test_spam_scanner_keeps_all_eleven_category_labels(self):
         categories = (
             "urgency_and_threats",
