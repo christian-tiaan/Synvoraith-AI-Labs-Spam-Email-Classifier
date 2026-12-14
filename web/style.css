@@ -88,3 +88,14 @@ header{min-height:92px;height:auto;padding-top:12px;padding-bottom:12px;display:
  .brand-mark{width:170px;height:54px;max-width:48vw}
  .back-link{font-size:.72rem;padding:7px 9px;white-space:nowrap}
 }
+
+
+/* Exact spam-related terms, separated by email subject and body */
+.matched-terms{margin-top:22px;padding:16px;border:1px solid #ffffff18;border-radius:12px;background:#070f1c}
+.matched-terms>h4{margin:0 0 15px;color:var(--gold)}
+.term-group{padding:12px 0;border-top:1px solid #ffffff12}
+.term-group>b{display:block;margin-bottom:9px;color:#dce5f2;font-size:.82rem}
+.term-list{display:flex;flex-wrap:wrap;gap:7px}
+.term-chip{display:inline-flex;padding:6px 10px;border:1px solid #ff8a1855;border-radius:999px;background:#ff8a1814;color:#ffd28a;font-size:.78rem;font-weight:650}
+.term-empty{color:#94a3b8;font-size:.78rem}
+.term-disclaimer{margin:13px 0 0;color:#91a0b5;font-size:.72rem;line-height:1.6}
