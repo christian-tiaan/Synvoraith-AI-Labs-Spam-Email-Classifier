@@ -13,7 +13,5 @@ services:
         sync: false
       - key: REQUIRE_DATABASE_URL
         value: "true"
-      - key: VERIFICATION_SECRET
-        generateValue: true
       - key: ADMIN_SESSION_SECRET
         generateValue: true
