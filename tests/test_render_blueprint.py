@@ -15,39 +15,25 @@ class RenderBlueprintBudgetTests(unittest.TestCase):
         cls.manifest = BLUEPRINT.read_text(encoding="utf-8")
 
     def test_blueprint_defines_exactly_one_free_web_service(self):
-        service_types = re.findall(r"(?m)^\s*- type: ([a-z_]+)\s*$", self.manifest)
-        self.assertEqual(
-            service_types,
-            ["web"],
-            "The zero-cost deployment must not add databases, workers, or paid services.",
-        )
-        self.assertRegex(self.manifest, r"(?m)^\s+plan: free\s*$")
-        self.assertRegex(self.manifest, r"(?m)^\s+runtime: python\s*$")
+        service_types = re.findall(r"(?m)^\\s*- type: ([a-z_]+)\\s*$", self.manifest)
+        self.assertEqual(service_types, ["web"])
+        self.assertRegex(self.manifest, r"(?m)^\\s+plan: free\\s*$")
+        self.assertRegex(self.manifest, r"(?m)^\\s+runtime: python\\s*$")
 
-    def test_hosted_service_requires_persistent_database_configuration(self):
+    def test_hosted_service_uses_existing_neon_database(self):
+        self.assertRegex(self.manifest, r"(?m)^\\s+- key: DATABASE_URL\\n\\s+sync: false\\s*$")
+        self.assertRegex(self.manifest, r'(?m)^\\s+- key: REQUIRE_DATABASE_URL\\n\\s+value: "true"\\s*$')
+
+    def test_only_admin_session_secret_is_generated(self):
         self.assertRegex(
             self.manifest,
-            r"(?m)^\s+- key: DATABASE_URL\n\s+sync: false\s*$",
+            r"(?m)^\\s+- key: ADMIN_SESSION_SECRET\\n\\s+generateValue: true\\s*$",
         )
-        self.assertRegex(
-            self.manifest,
-            r'(?m)^\s+- key: REQUIRE_DATABASE_URL\n\s+value: "true"\s*$',
-        )
-
-    def test_application_secrets_are_generated_not_committed(self):
-        for key in ("VERIFICATION_SECRET", "ADMIN_SESSION_SECRET"):
-            with self.subTest(key=key):
-                self.assertRegex(
-                    self.manifest,
-                    rf"(?m)^\s+- key: {key}\n\s+generateValue: true\s*$",
-                )
+        self.assertNotIn("VERIFICATION_SECRET", self.manifest)
 
     def test_model_is_built_and_health_check_is_configured(self):
         self.assertIn("python -m app.train", self.manifest)
-        self.assertRegex(
-            self.manifest,
-            r"(?m)^\s+healthCheckPath: /api/health\s*$",
-        )
+        self.assertRegex(self.manifest, r"(?m)^\\s+healthCheckPath: /api/health\\s*$")
 
 
 if __name__ == "__main__":
