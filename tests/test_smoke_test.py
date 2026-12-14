@@ -27,30 +27,30 @@ class DeploymentSmokeTestTests(unittest.TestCase):
             self.response(200, "text/html; charset=utf-8", b"<html>admin</html>", csp),
             self.response(200, "text/javascript", b"console.log('classifier')"),
             self.response(200, "text/javascript", b"console.log('admin')"),
-            self.response(200, "application/json", b'{"paths":{"/api/predict":{}}}'),
+            self.response(200, "application/json", b'{"paths":{"/api/email/validate":{},"/api/predict":{}}}'),
             self.response(200, "application/json", json.dumps({
                 "status": "ok", "model_loaded": True, "database": "ok"
             }).encode()),
-            self.response(401, "application/json", b'{"detail":"Verify first"}'),
-            self.response(401, "application/json", b'{"detail":"Admin login required"}'),
+            self.response(200, "application/json", b'{"total":0,"spam":0,"legitimate":0}'),
+            self.response(401, "application/json", b'{"detail":"Administrator login required"}'),
         ]
 
     def test_all_public_deployment_checks_pass(self):
         result, output, mocked_request = self.run_smoke_test(self.successful_responses())
         self.assertEqual(result, 0, output)
-        self.assertIn("Public deployment smoke checks passed.", output)
+        self.assertIn("Public deployment checks passed.", output)
         self.assertEqual(mocked_request.call_count, 8)
 
-    def test_smoke_test_fails_when_persistent_database_is_not_ready(self):
+    def test_deployment_check_fails_when_database_is_not_ready(self):
         responses = self.successful_responses()
         responses[5] = self.response(503, "application/json", json.dumps({
             "status": "not_ready", "model_loaded": True, "database": "not_configured"
         }).encode())
         result, output, _ = self.run_smoke_test(responses)
         self.assertEqual(result, 1)
-        self.assertIn("[FAIL] trained model ready", output)
+        self.assertIn("[FAIL] trained model and database ready", output)
 
-    def test_smoke_test_fails_when_frontend_csp_is_missing(self):
+    def test_deployment_check_fails_when_frontend_csp_is_missing(self):
         responses = self.successful_responses()
         responses[0] = self.response(
             200, "text/html", b"<html>home</html>",
@@ -60,7 +60,7 @@ class DeploymentSmokeTestTests(unittest.TestCase):
         self.assertEqual(result, 1)
         self.assertIn("[FAIL] homepage CSP blocks inline scripts", output)
 
-    def test_smoke_test_requires_https_without_network_requests(self):
+    def test_deployment_check_requires_https_without_network_requests(self):
         output = io.StringIO()
         with patch.object(sys, "argv", ["smoke_test.py", "http://classifier.example.com"]), patch.object(
             smoke_test, "request"
