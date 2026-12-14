@@ -61,6 +61,47 @@ class PredictionApiTests(unittest.TestCase):
         self.assertIn(("fat burner", "health_adult_and_personal_claims", ("content",)), matches)
         self.assertIn(("free spins", "suspicious_sender_and_message_patterns", ("content",)), matches)
 
+    def test_stacked_pressure_phrases_and_caps_raise_contextual_risk(self):
+        with patch("app.main.model", FixedModel(0.98)):
+            response = self.client.post("/api/predict", json={
+                "subject": "ACT NOW!!! CLAIM YOUR FREE PRIZE",
+                "body": "Limited time offer. Guaranteed reward. Click here now!!!",
+            })
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        risk = data["risk_analysis"]
+        self.assertGreaterEqual(risk["score"], 45)
+        self.assertEqual(risk["level"], "high")
+        self.assertGreaterEqual(risk["subject_indicator_count"], 2)
+        self.assertTrue(any("ALL CAPS" in signal for signal in risk["signals"]))
+        self.assertTrue(any("punctuation" in signal for signal in risk["signals"]))
+
+    def test_single_generic_word_is_a_weak_signal(self):
+        with patch("app.main.model", FixedModel(0.02)):
+            response = self.client.post("/api/predict", json={
+                "subject": "A free community workshop",
+                "body": "Registration is free for all local participants.",
+            })
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertFalse(data["is_spam"])
+        self.assertLessEqual(data["risk_analysis"]["score"], 10)
+        self.assertEqual(data["risk_analysis"]["level"], "low")
+        self.assertNotIn("free", {item["term"].casefold() for item in data["spam_word_matches"]})
+
+    def test_repeated_phrase_is_reported_as_a_contextual_signal(self):
+        with patch("app.main.model", FixedModel(0.85)):
+            response = self.client.post("/api/predict", json={
+                "subject": "Limited time offer",
+                "body": "This is a limited time offer. Act now before the limited time offer expires.",
+            })
+
+        self.assertEqual(response.status_code, 200)
+        risk = response.json()["risk_analysis"]
+        self.assertTrue(any("repeated" in signal for signal in risk["signals"]))
+
     def test_generic_words_are_not_highlighted_for_legitimate_prediction(self):
         with patch("app.main.model", FixedModel(0.02)):
             response = self.client.post("/api/predict", json={
