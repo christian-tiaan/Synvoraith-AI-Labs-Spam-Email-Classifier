@@ -1,7 +1,5 @@
 from __future__ import annotations
 import json, re, os, hmac, hashlib, time, secrets
-from email.utils import parseaddr
-from svix.webhooks import Webhook
 from pathlib import Path
 from threading import Lock
 import joblib
@@ -9,10 +7,11 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from app.verification import request_code, confirm_code, verified_email, set_session, clear_session, get_activity, get_admin_overview, record_provider_event, reserve_admin_login_attempt, clear_admin_login_failures, create_admin_session, admin_session_exists, revoke_admin_session, connect
+from app.verification import get_admin_overview, reserve_admin_login_attempt, clear_admin_login_failures, create_admin_session, admin_session_exists, revoke_admin_session, connect
+from app.email_validation import validate_address
 
 ROOT=Path(__file__).resolve().parents[1]; WEB=ROOT/"web"; MODELS=ROOT/"models"
-app=FastAPI(title="Synvoraith AI Labs — Spam Email Classifier",version="1.3.0")
+app=FastAPI(title="Synvoraith AI Labs — Spam Email Classifier",version="1.4.0")
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
@@ -39,10 +38,8 @@ model=None; metrics={}; counts={"total":0,"spam":0,"legitimate":0}; lock=Lock()
 class EmailInput(BaseModel):
     subject:str=Field(default="",max_length=500)
     body:str=Field(min_length=3,max_length=30000)
-class EmailRequest(BaseModel):
-    email:str=Field(min_length=5,max_length=254)
-class CodeRequest(EmailRequest):
-    code:str=Field(pattern=r"^\d{6}$")
+class EmailValidationRequest(BaseModel):
+    email:str=Field(min_length=1,max_length=254)
 class AdminLoginRequest(BaseModel):
     password:str=Field(min_length=1,max_length=256)
 @app.on_event("startup")
@@ -54,72 +51,6 @@ def startup():
 def home(): return FileResponse(WEB/"index.html")
 @app.get("/admin",include_in_schema=False)
 def admin_home(): return FileResponse(WEB/"admin.html")
-@app.post("/api/webhooks/resend")
-async def resend_webhook(request:Request):
-    webhook_secret=os.getenv("RESEND_WEBHOOK_SECRET","")
-    if not webhook_secret:
-        raise HTTPException(503,"Resend webhook signing secret is not configured.")
-    # Enforce the limit while streaming so oversized requests are not fully buffered.
-    chunks=[]
-    total=0
-    async for chunk in request.stream():
-        total+=len(chunk)
-        if total>1024*1024:
-            raise HTTPException(413,"Webhook payload is too large.")
-        chunks.append(chunk)
-    raw=b"".join(chunks)
-    headers={name:request.headers.get(name) for name in ("svix-id","svix-timestamp","svix-signature")}
-    if not all(headers.values()):
-        raise HTTPException(400,"Missing webhook signature headers.")
-    try:
-        event=Webhook(webhook_secret).verify(raw.decode("utf-8"),headers)
-    except Exception:
-        raise HTTPException(400,"Webhook signature verification failed.")
-    if not isinstance(event,dict) or not isinstance(event.get("data"),dict):
-        raise HTTPException(400,"Invalid webhook event payload.")
-    event_type=event.get("type","")
-    status_map={
-        "email.sent":"sent",
-        "email.delivered":"delivered",
-        "email.delivery_delayed":"delivery_delayed",
-        "email.bounced":"bounced",
-        "email.complained":"complained",
-        "email.opened":"opened",
-        "email.clicked":"clicked",
-        "email.failed":"failed",
-        "email.suppressed":"suppressed",
-        "email.received":"received",
-        "inbox.email.received":"received",
-    }
-    status=status_map.get(event_type)
-    if not status:
-        return {"received":True,"recorded":False,"reason":"unsupported_event"}
-    data=event["data"]
-    # Track inbound messages against the receiving mailbox (to), not the sender.
-    raw_addresses=data.get("to") or []
-    if isinstance(raw_addresses,str):
-        raw_addresses=[raw_addresses]
-    elif not isinstance(raw_addresses,list):
-        raw_addresses=[]
-    emails=set()
-    for raw_address in raw_addresses:
-        email=parseaddr(str(raw_address))[1].strip().lower()
-        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]{2,}",email):
-            raise HTTPException(422,"Webhook event does not contain valid email addresses.")
-        emails.add(email)
-    if not emails:
-        raise HTTPException(422,"Webhook event does not contain a valid email address.")
-    event_id=headers["svix-id"]
-    inserted_count=0
-    for email in sorted(emails):
-        inserted=record_provider_event(
-            "resend",f"{event_id}:{email}",email,"email_"+status,status,
-            "Resend provider event recorded; message content is not stored."
-        )
-        inserted_count+=int(inserted)
-    return {"received":True,"recorded":inserted_count>0,"recorded_recipients":inserted_count}
-
-
 @app.get("/api/health")
 def health():
     if model is None:
@@ -142,33 +73,10 @@ def health():
             content={"status":"not_ready","model_loaded":True,"database":"unavailable"},
         )
     return {"status":"ok","model_loaded":True,"database":"ok"}
-@app.get("/api/verification/status")
-def verification_status(request:Request):
-    email=verified_email(request); return {"verified":bool(email),"email":email}
-@app.post("/api/verification/request")
-def send_verification(payload:EmailRequest):
-    email=payload.email.strip().lower()
-    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]{2,}",email): raise HTTPException(422,"Enter a valid email address.")
-    request_code(email)
-    return {"message":"Verification code sent. Check your inbox and spam folder."}
-@app.post("/api/verification/confirm")
-def verify(payload:CodeRequest,request:Request):
-    email=payload.email.strip().lower()
-    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]{2,}",email): raise HTTPException(422,"Enter a valid email address.")
-    if not confirm_code(email,payload.code): raise HTTPException(400,"Code is invalid, expired, or has exceeded the retry limit.")
-    response=JSONResponse({"verified":True,"email":email})
-    set_session(response,email,secure=request.url.scheme=="https")
-    return response
-@app.post("/api/verification/logout")
-def logout(request:Request):
-    response=JSONResponse({"verified":False}); clear_session(response,request); return response
-def require_verified(request:Request):
-    email=verified_email(request)
-    if not email: raise HTTPException(401,"Verify your email address before using the classifier.")
-    return email
-@app.get("/api/verification/activity")
-def verification_activity(email:str=Depends(require_verified)):
-    return {"activity":get_activity(email)}
+@app.post("/api/email/validate")
+def email_validate(payload:EmailValidationRequest):
+    return validate_address(payload.email)
+
 
 ADMIN_COOKIE="synvoraith_admin"
 ADMIN_SESSION_TTL=28800
@@ -232,10 +140,10 @@ def admin_logout(request:Request):
 @app.get("/api/admin/overview")
 def admin_overview(_admin=Depends(require_admin)): return get_admin_overview()
 @app.get("/api/stats")
-def stats(_email:str=Depends(require_verified)):
+def stats():
     with lock: return {**counts,"training_emails":metrics.get("total_emails"),"holdout_accuracy":metrics.get("holdout_accuracy")}
 @app.post("/api/predict")
-def predict(payload:EmailInput,_email:str=Depends(require_verified)):
+def predict(payload:EmailInput):
     if model is None: raise HTTPException(503,"Model not trained. Run: python -m app.train")
     message=(payload.subject+"\n"+payload.body).strip()
     probs=model.predict_proba([message])[0]; classes=list(model.classes_)
