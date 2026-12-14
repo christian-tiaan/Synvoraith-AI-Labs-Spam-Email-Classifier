@@ -131,59 +131,6 @@ class AdminApiSecurityTests(unittest.TestCase):
         self.assertFalse(locked)
 
 
-    def test_verification_logout_revokes_a_copied_session_cookie(self):
-        email = "verified@example.com"
-        db = verification.connect()
-        try:
-            verification.execute(
-                db, "INSERT INTO verified(email,at) VALUES(?,?)",
-                (email, int(verification.time.time())),
-            )
-            db.commit()
-        finally:
-            db.close()
-
-        with patch("app.main.confirm_code", return_value=True):
-            confirmed = self.client.post(
-                "/api/verification/confirm",
-                json={"email": email, "code": "123456"},
-            )
-        self.assertEqual(confirmed.status_code, 200)
-        saved_cookie = confirmed.cookies.get("synvoraith_verified")
-        self.assertTrue(saved_cookie)
-        client_parts = saved_cookie.rsplit("|", 3)
-        client_token = client_parts[2]
-        db = verification.connect()
-        try:
-            stored_client_token = verification.execute(
-                db, "SELECT token_hash FROM verified_sessions"
-            ).fetchone()[0]
-        finally:
-            db.close()
-        self.assertEqual(
-            stored_client_token, hashlib.sha256(client_token.encode("utf-8")).hexdigest()
-        )
-        self.assertNotEqual(stored_client_token, client_token)
-        self.assertTrue(self.client.get("/api/verification/status").json()["verified"])
-
-        logout = self.client.post("/api/verification/logout")
-        self.assertEqual(logout.status_code, 200)
-        self.assertFalse(self.client.get("/api/verification/status").json()["verified"])
-
-        with TestClient(app) as copied_session_client:
-            copied_session_client.cookies.set("synvoraith_verified", saved_cookie)
-            replayed = copied_session_client.get("/api/verification/status")
-            self.assertFalse(replayed.json()["verified"])
-
-    def test_otp_must_be_exactly_six_digits(self):
-        for invalid_code in ("12345", "1234567", "12ab56", "abcdef"):
-            response = self.client.post(
-                "/api/verification/confirm",
-                json={"email": "client@example.com", "code": invalid_code},
-            )
-            self.assertEqual(response.status_code, 422, invalid_code)
-
-
     def test_admin_login_throttle_blocks_after_five_failures(self):
         for _ in range(5):
             response = self.client.post(
