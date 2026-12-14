@@ -1,14 +1,145 @@
-const $=id=>document.getElementById(id),body=$("body"),form=$("form");
-async function post(url,data){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.detail||"Request failed");return d}
-function msg(t,bad=false){$("verify-message").textContent=t;$("verify-message").style.color=bad?"#ff8585":"#9de2bd"}
-function reveal(){ $("verify-panel").classList.add("hide");$("classifier").classList.remove("hide");stats();loadActivity();if(!window.activityTimer)window.activityTimer=setInterval(loadActivity,15000) }
-$("send-form").addEventListener("submit",async e=>{e.preventDefault();$("send-btn").disabled=true;try{const d=await post("/api/verification/request",{email:$("email").value});$("confirm-form").classList.remove("hide");msg(d.message)}catch(x){msg(x.message,true)}finally{$("send-btn").disabled=false}});
-$("confirm-form").addEventListener("submit",async e=>{e.preventDefault();try{await post("/api/verification/confirm",{email:$("email").value,code:$("code").value});reveal()}catch(x){msg(x.message,true)}});
-async function loadActivity(){try{const r=await fetch("/api/verification/activity");if(r.status===401){if(window.activityTimer){clearInterval(window.activityTimer);window.activityTimer=null}$("classifier").classList.add("hide");$("verify-panel").classList.remove("hide");$("confirm-form").classList.add("hide");$("code").value="";msg("Your verification session expired. Verify your email again.",true);return}if(!r.ok)throw Error("Unable to load activity");const d=await r.json(),items=d.activity||[];const count=event=>items.filter(x=>x.event===event).length,codes=items.filter(x=>x.event==="verification_code"&&x.status==="sent").length,confirmed=items.filter(x=>x.event==="verification"&&x.status==="confirmed").length,sent=count("email_sent"),delivered=count("email_delivered"),bounced=count("email_bounced"),received=count("email_received"),delayed=count("email_delivery_delayed"),complained=count("email_complained"),opened=count("email_opened"),clicked=count("email_clicked"),failed=count("email_failed"),suppressed=count("email_suppressed"),uncertain=items.filter(x=>x.event==="verification_email"&&x.status==="outcome_uncertain").length;$("activity-summary").textContent=items.length+" recent events · "+codes+" verification code(s) sent · "+sent+" email(s) sent · "+delivered+" delivered · "+delayed+" delayed · "+bounced+" bounced · "+complained+" complaints · "+opened+" opened · "+clicked+" clicked · "+failed+" failed · "+suppressed+" suppressed · "+uncertain+" send outcome(s) uncertain · "+received+" received · "+confirmed+" mailbox verification(s)";const list=$("activity-list");list.replaceChildren();if(!items.length){list.textContent="No verification activity recorded yet.";return}items.forEach(item=>{const row=document.createElement("div");row.style.cssText="display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid #263047;flex-wrap:wrap";const left=document.createElement("div"),title=document.createElement("b"),detail=document.createElement("p"),right=document.createElement("small");title.textContent=item.event.replaceAll("_"," ").toUpperCase()+" — "+item.status.replaceAll("_"," ");detail.textContent=item.detail;detail.style.margin="5px 0 0";right.textContent=new Date(item.time).toLocaleString();left.append(title,detail);row.append(left,right);list.append(row)})}catch(e){$("activity-summary").textContent=e.message}}
-$("refresh-activity").addEventListener("click",loadActivity);
-$("end-session").addEventListener("click",async()=>{const button=$("end-session");button.disabled=true;try{await post("/api/verification/logout",{});if(window.activityTimer){clearInterval(window.activityTimer);window.activityTimer=null}$("classifier").classList.add("hide");$("verify-panel").classList.remove("hide");$("confirm-form").classList.add("hide");$("code").value="";msg("Your verified session has ended.")}catch(e){msg(e.message,true)}finally{button.disabled=false}});
-async function stats(){try{const d=await(await fetch("/api/stats")).json();$("total").textContent=d.total;$("spam").textContent=d.spam;$("ham").textContent=d.legitimate}catch(e){}}
-async function status(){try{const d=await(await fetch("/api/verification/status")).json();if(d.verified)reveal()}catch(e){}}status();
-body.addEventListener("input",()=> $("chars").textContent=body.value.length.toLocaleString()+" / 30,000 characters");
-function view(which){["empty","loading","result","error"].forEach(id=>$(id).classList.toggle("hide",id!==which))}
-form.addEventListener("submit",async e=>{e.preventDefault();view("loading");$("submit").disabled=true;try{const r=await fetch("/api/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subject:$("subject").value,body:body.value})});const d=await r.json();if(!r.ok)throw Error(d.detail||"Unable to classify.");$("verdict").className="verdict "+(d.is_spam?"spam":"");$("icon").textContent=d.is_spam?"!":"✓";$("label").textContent=d.label;$("spam-score").textContent=d.spam_probability.toFixed(1)+"%";$("ham-score").textContent=d.legitimate_probability.toFixed(1)+"%";$("spam-meter").style.width=d.spam_probability+"%";$("ham-meter").style.width=d.legitimate_probability+"%";$("indicators").replaceChildren();(d.indicators.length?d.indicators:["No common indicators detected"]).forEach(t=>{const s=document.createElement("span");s.className="indicator";s.textContent=t;$("indicators").append(s)});$("note").textContent=d.note;$("state").textContent="ANALYSIS COMPLETE";view("result");stats()}catch(x){$("error").textContent=x.message;view("error")}finally{$("submit").disabled=false}});
+const $=id=>document.getElementById(id);
+const classifierForm=$("form");
+const messageBody=$("body");
+const emailForm=$("email-check-form");
+
+async function post(url,data){
+  const response=await fetch(url,{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(data)
+  });
+  const payload=await response.json();
+  if(!response.ok) throw Error(payload.detail||"Request failed.");
+  return payload;
+}
+
+function showEmailResult(data){
+  const verdict=$("email-verdict");
+  const status=data.status||"unknown";
+  verdict.className="verdict "+status;
+  $("email-verdict-icon").textContent=status==="valid"?"✓":status==="invalid"?"!":status==="risky"?"⚠":"?";
+  $("email-verdict-label").textContent=status.toUpperCase();
+  $("email-summary").textContent=data.summary||"No summary is available.";
+  const container=$("email-checks");
+  container.replaceChildren();
+
+  const labels={
+    syntax:"Email format",
+    domain:"Domain and mail routing",
+    mailbox:"Specific mailbox",
+    recent_activity:"Recent send / receive activity"
+  };
+  Object.entries(labels).forEach(([key,label])=>{
+    const item=(data.checks||{})[key]||{status:"unknown",detail:"Not checked."};
+    const row=document.createElement("div");
+    row.className="email-check-row";
+    const name=document.createElement("b");
+    name.textContent=label;
+    const state=document.createElement("span");
+    state.className="email-check-state "+(item.status||"unknown");
+    state.textContent=(item.status||"unknown").replaceAll("_"," ").toUpperCase();
+    const detail=document.createElement("p");
+    detail.textContent=item.detail||"";
+    row.append(name,state,detail);
+    container.append(row);
+  });
+
+  const flags=(data.checks||{}).risk_flags||[];
+  if(flags.length){
+    const flagBox=document.createElement("div");
+    flagBox.className="email-risk-flags";
+    const heading=document.createElement("b");
+    heading.textContent="Risk indicators";
+    const list=document.createElement("ul");
+    flags.forEach(flag=>{
+      const li=document.createElement("li");
+      li.textContent=flag;
+      list.append(li);
+    });
+    flagBox.append(heading,list);
+    container.append(flagBox);
+  }
+  $("email-check-result").classList.remove("hide");
+}
+
+emailForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const button=$("email-check-button");
+  const error=$("email-check-error");
+  error.classList.add("hide");
+  $("email-check-result").classList.add("hide");
+  button.disabled=true;
+  button.textContent="Checking…";
+  try{
+    const result=await post("/api/email/validate",{email:$("email-address").value});
+    showEmailResult(result);
+  }catch(problem){
+    error.textContent=problem.message;
+    error.classList.remove("hide");
+  }finally{
+    button.disabled=false;
+    button.textContent="Check address ↗";
+  }
+});
+
+async function stats(){
+  try{
+    const response=await fetch("/api/stats");
+    if(!response.ok) return;
+    const data=await response.json();
+    $("total").textContent=data.total;
+    $("spam").textContent=data.spam;
+    $("ham").textContent=data.legitimate;
+  }catch(error){}
+}
+
+messageBody.addEventListener("input",()=>{
+  $("chars").textContent=messageBody.value.length.toLocaleString()+" / 30,000 characters";
+});
+
+function view(which){
+  ["empty","loading","result","error"].forEach(id=>{
+    $(id).classList.toggle("hide",id!==which);
+  });
+}
+
+classifierForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  view("loading");
+  $("submit").disabled=true;
+  try{
+    const response=await fetch("/api/predict",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({subject:$("subject").value,body:messageBody.value})
+    });
+    const data=await response.json();
+    if(!response.ok) throw Error(data.detail||"Unable to classify.");
+    $("verdict").className="verdict "+(data.is_spam?"spam":"");
+    $("icon").textContent=data.is_spam?"!":"✓";
+    $("label").textContent=data.label;
+    $("spam-score").textContent=data.spam_probability.toFixed(1)+"%";
+    $("ham-score").textContent=data.legitimate_probability.toFixed(1)+"%";
+    $("spam-meter").style.width=data.spam_probability+"%";
+    $("ham-meter").style.width=data.legitimate_probability+"%";
+    $("indicators").replaceChildren();
+    (data.indicators.length?data.indicators:["No common indicators detected"]).forEach(text=>{
+      const chip=document.createElement("span");
+      chip.className="indicator";
+      chip.textContent=text;
+      $("indicators").append(chip);
+    });
+    $("note").textContent=data.note;
+    $("state").textContent="ANALYSIS COMPLETE";
+    view("result");
+    stats();
+  }catch(problem){
+    $("error").textContent=problem.message;
+    view("error");
+  }finally{
+    $("submit").disabled=false;
+  }
+});
+
+stats();
