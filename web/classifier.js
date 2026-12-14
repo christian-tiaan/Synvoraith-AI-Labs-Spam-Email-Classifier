@@ -111,7 +111,7 @@ function renderHighlightedText(container, source, matches, location){
     container.textContent=source||"No text provided.";
     return;
   }
-  const escaped=terms.map(item=>item.term.replace(/[.*+?^${}()|[\\]\\]/g,"\\function view(which){"));
+  const escaped=terms.map(item=>item.term.split("").map(character=>"\\^$.*+?()[]{}|".includes(character)?"\\"+character:character).join(""));
   const pattern=new RegExp("("+escaped.join("|")+")","giu");
   let cursor=0;
   for(const found of source.matchAll(pattern)){
