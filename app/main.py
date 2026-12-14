@@ -207,7 +207,7 @@ def predict(payload:EmailInput):
             "account restricted","account compromised","account disabled",
             "account on hold","sign in","log in","re enter your password",
             "one time password","one-time password","otp","verification code",
-            "authentication code","security code","pin number"," Aadhaar",
+            "authentication code","security code","pin number","Aadhaar",
             "aadhaar","pan card","kyc update","complete your kyc","kyc pending",
             "update kyc","upi pin","upi account","net banking","internet banking",
             "social security number","date of birth","personal information",
