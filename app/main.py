@@ -159,8 +159,8 @@ def predict(payload:EmailInput):
         ],
         "money_and_prizes": [
             "winner","won","prize","claim your","free","cash","bonus","offer","gift card",
-            "lottery","jackpot","congratulations","reward","เงินฟรี","refund","tax refund",
-            "cash prize","เงินฟรี","investment opportunity","guaranteed income","make money",
+            "lottery","jackpot","congratulations","reward","refund","tax refund",
+            "cash prize","investment opportunity","guaranteed income","make money",
             "earn money","double your money","wire transfer","bitcoin","crypto payout",
             "no cost","100% free","risk free","unclaimed funds"
         ],
@@ -176,6 +176,7 @@ def predict(payload:EmailInput):
         ],
         "deception_and_pressure": [
             "confidential","keep this private","do not share","secret deal","you have been selected",
+            "phishing","scam","fraud","suspicious activity","impersonation","fake invoice","payment required",
             "selected beneficiary","act discreetly","immediate response required",
             "you are eligible","no questions asked","guaranteed approval","avoid suspension",
             "your account will be closed","claim now","exclusive deal","limited offer"
