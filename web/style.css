@@ -142,3 +142,20 @@ header{min-height:92px;height:auto;padding-top:12px;padding-bottom:12px;display:
 .spam-word-category.health_adult_and_personal_claims .spam-word-chip{color:#9be8d1;background:#32c99c1c;border-color:#52d6b270}
 .spam-word-category.charity_emergency_and_emotional_pressure .spam-word-chip{color:#ffc0a8;background:#ff80501c;border-color:#ff956d70}
 .spam-word-category.suspicious_sender_and_message_patterns .spam-word-chip{color:#d5c5ff;background:#8a6bdb1c;border-color:#a38ae970}
+
+
+/* Contextual spam risk analysis */
+.risk-panel{margin:22px 0;padding:16px;border:1px solid #ffffff20;border-radius:12px;background:#0a1424}
+.risk-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.risk-heading small{font:800 .62rem Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.13em;color:#a9b5c7}
+.risk-heading h4{margin:5px 0 0;font:800 1rem Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.04em;color:#a9d7ff}
+.risk-heading strong{font:800 1.25rem Inter,ui-sans-serif,system-ui,sans-serif;color:#dce8fa}
+.risk-meter{height:8px;margin:13px 0;background:#27364b;border-radius:20px;overflow:hidden}
+.risk-meter span{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#65e0b0,#ffc928,#ff3b32);transition:width .35s ease}
+.risk-panel.moderate{border-color:#ffc92866;background:#211d12}
+.risk-panel.moderate .risk-heading h4{color:#ffd36b}
+.risk-panel.high{border-color:#ff5a5a80;background:#26151b}
+.risk-panel.high .risk-heading h4{color:#ff8c91}
+.risk-panel ul{margin:10px 0 0;padding-left:19px;color:#c1ccda;font-size:.78rem;line-height:1.65}
+.risk-panel li+li{margin-top:4px}
+.risk-caption{margin:10px 0 0;color:#8796ad;font-size:.68rem;line-height:1.5}
