@@ -321,6 +321,28 @@ def predict(payload:EmailInput):
             if term and term.casefold() not in existing
         )
 
+    # Additional high-signal phrases from the supplied reference list.
+    # Common single words are deliberately not treated as decisive evidence.
+    additional_terms={
+        "urgency_and_threats": """apply now|buy today|call now|claim your discount|contact us immediately|deal ending soon|don't hesitate|don't miss out|expires today|final call|last chance|limited offer|limited time|new customers only|offer expires|order now|supplies are limited|take action now|urgent response needed|while supplies last""",
+        "money_prizes_and_gifts": """100% free|50% off|additional income|cash bonus|double your cash|double your income|earn extra cash|fast cash|financially independent|free consultation|free gift|free grant money|free hosting|free installation|free investment|free leads|free membership|free money|free offer|free preview|free quote|free sample|full refund|get out of debt|home based business|income from home|increase your sales|make money|money back|no credit check|no deposit required|no hidden costs|no obligation|no purchase necessary|one hundred percent guaranteed|potential earnings|pure profit|risk free|save big money|save up to|shopping spree|unsecured debt|weekend getaway|you have been selected""",
+        "banking_payments_and_investments": """accept credit cards|billing address|cash advance|credit card offers|eliminate debt|investment decision|lowest insurance rates|lowest price|mortgage rates|pre-approved|refinance home|stock disclaimer statement|stock pick|subject to credit|wire transfer fee""",
+        "account_identity_and_credentials": """account update|passwords|print form signature|social security number|verify your account|update your details|update your information|copy accurately""",
+        "links_downloads_and_attachments": """auto email removal|click to get|download attachment|email harvest|print out and fax|search engine listings|visit our website""",
+        "impersonation_and_deception": """according to laws|cannot be combined with any other offer|confidentially on all orders|dear somebody|dig up dirt on friends|if only it were that easy|important information regarding|info you requested|message contains disclaimer|online degree|print out and fax|promise you|satisfaction guaranteed|the following form|they keep your money — no refund!|they're just giving it away|this isn't a spam|what's keeping you?|who really wins?|why pay more?""",
+        "delivery_customs_and_order_scams": """order shipped by|order status|pay import duty|release your package|redelivery fee|shipping notification|shipment tracking|tracking update""",
+        "employment_and_business_opportunities": """be your own boss|earn per week|home employment|homebased business|online biz opportunity|work at home|work from home|no experience required""",
+        "health_adult_and_personal_claims": """all natural|lose weight|removes wrinkles|reversing aging|stop snoring|weight loss pills|miracle cure|no medical exams""",
+        "charity_emergency_and_emotional_pressure": """collect child support|emergency relief fund|help a family|orphanage donation|you are our only hope""",
+        "suspicious_sender_and_message_patterns": """bulk email|direct email|mass email|notspam|not junk|this isn't junk|this isn't spam|we hate spam|undisclosed recipient|unsubscribe|sent in compliance"""
+    }
+    for category, raw_terms in additional_terms.items():
+        existing={term.casefold() for term in spam_lexicon[category]}
+        spam_lexicon[category].extend(
+            term for term in raw_terms.split("|")
+            if term and term.casefold() not in existing
+        )
+
     def normalize_spam_text(value):
         # Normalize common visual obfuscation without changing the original email.
         value=re.sub(r"[\u200b-\u200f\ufeff]","",value or "")
