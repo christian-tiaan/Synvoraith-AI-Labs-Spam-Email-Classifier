@@ -302,6 +302,11 @@ def predict(payload:EmailInput):
                 normalized_term=normalize_spam_text(term)
                 pattern=(r"(?<![a-z0-9_])"+re.escape(normalized_term)+r"(?![a-z0-9_])") if term not in {"http://","https://","www."} else re.escape(normalized_term)
                 if re.search(pattern,normalized):
+                    # Generic words are useful context, but should not be highlighted
+                    # as standalone spam evidence when the ML model considers the email legitimate.
+                    generic_terms={"free","urgent","urgently","offer","bonus","cash","winner","prize","account","verify","login","password","payment","gift","congratulations"}
+                    if term.casefold() in generic_terms and spam < 50:
+                        continue
                     found.append({"term":term,"category":category})
         return found
     subject_matches=matched_terms(payload.subject)
