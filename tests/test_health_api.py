@@ -49,6 +49,7 @@ class HealthCheckTests(unittest.TestCase):
             self.assertIn("frame-ancestors 'none'", policy)
             self.assertIn("https://fonts.googleapis.com", policy)
             self.assertIn("https://fonts.gstatic.com", policy)
+            self.assertIn("img-src 'self' data: https://raw.githubusercontent.com", policy)
 
     def test_api_docs_are_not_broken_by_frontend_content_security_policy(self):
         response = self.client.get("/docs")
