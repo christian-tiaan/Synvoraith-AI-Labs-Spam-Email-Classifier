@@ -159,3 +159,36 @@ header{min-height:92px;height:auto;padding-top:12px;padding-bottom:12px;display:
 .risk-panel ul{margin:10px 0 0;padding-left:19px;color:#c1ccda;font-size:.78rem;line-height:1.65}
 .risk-panel li+li{margin-top:4px}
 .risk-caption{margin:10px 0 0;color:#8796ad;font-size:.68rem;line-height:1.5}
+
+
+/* Subject and body preview: category-colored highlights */
+.email-preview{margin:22px 0;padding:16px;border:1px solid #ffffff18;border-radius:12px;background:#070f1c}
+.email-preview .heading{margin-bottom:14px}
+.email-preview .heading h2{font-size:1rem}
+.preview-block{padding:12px 0;border-top:1px solid #ffffff14}
+.preview-block>b{display:block;margin-bottom:8px;color:#aebbd0;font:800 .62rem Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.12em}
+.highlighted-text{white-space:pre-wrap;overflow-wrap:anywhere;color:#dce5f2;font-size:.82rem;line-height:1.8}
+.email-highlight{padding:2px 4px;border:1px solid;border-radius:4px;font-weight:800;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.email-highlight.urgency_and_threats{color:#ffaaa8;background:#ff45451c;border-color:#ff5b5b75}
+.email-highlight.money_prizes_and_gifts{color:#ffd27e;background:#ffb52b18;border-color:#ffbd4c70}
+.email-highlight.banking_payments_and_investments{color:#ffe0a3;background:#8c6a271c;border-color:#d9a84e70}
+.email-highlight.account_identity_and_credentials{color:#b7c6ff;background:#617dff1c;border-color:#8197ff70}
+.email-highlight.links_downloads_and_attachments{color:#e1b5ff;background:#b56bff1c;border-color:#bd83ff70}
+.email-highlight.impersonation_and_deception{color:#ffb6d5;background:#ff5fa31c;border-color:#ff75b570}
+.email-highlight.delivery_customs_and_order_scams{color:#9bd8ff;background:#36a9e51c;border-color:#5cbbe970}
+.email-highlight.employment_and_business_opportunities{color:#b8ed9b;background:#72bf4a1c;border-color:#8bd56b70}
+.email-highlight.health_adult_and_personal_claims{color:#9be8d1;background:#32c99c1c;border-color:#52d6b270}
+.email-highlight.charity_emergency_and_emotional_pressure{color:#ffc0a8;background:#ff80501c;border-color:#ff956d70}
+.email-highlight.suspicious_sender_and_message_patterns{color:#d5c5ff;background:#8a6bdb1c;border-color:#a38ae970}
+.preview-note{margin:12px 0 0;color:#8796ad;font-size:.68rem;line-height:1.55}
+.sidebar-legend .legend-dot.urgency_and_threats{background:#ff6262}
+.sidebar-legend .legend-dot.money_prizes_and_gifts{background:#ffc35c}
+.sidebar-legend .legend-dot.banking_payments_and_investments{background:#d9a84e}
+.sidebar-legend .legend-dot.account_identity_and_credentials{background:#8197ff}
+.sidebar-legend .legend-dot.links_downloads_and_attachments{background:#bd83ff}
+.sidebar-legend .legend-dot.impersonation_and_deception{background:#ff75b5}
+.sidebar-legend .legend-dot.delivery_customs_and_order_scams{background:#5cbbe9}
+.sidebar-legend .legend-dot.employment_and_business_opportunities{background:#8bd56b}
+.sidebar-legend .legend-dot.health_adult_and_personal_claims{background:#52d6b2}
+.sidebar-legend .legend-dot.charity_emergency_and_emotional_pressure{background:#ff956d}
+.sidebar-legend .legend-dot.suspicious_sender_and_message_patterns{background:#a38ae9}
