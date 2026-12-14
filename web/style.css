@@ -192,3 +192,10 @@ header{min-height:92px;height:auto;padding-top:12px;padding-bottom:12px;display:
 .sidebar-legend .legend-dot.health_adult_and_personal_claims{background:#52d6b2}
 .sidebar-legend .legend-dot.charity_emergency_and_emotional_pressure{background:#ff956d}
 .sidebar-legend .legend-dot.suspicious_sender_and_message_patterns{background:#a38ae9}
+
+
+/* Secondary form action */
+.form-actions{display:flex;align-items:center;gap:9px}
+.actions .secondary-button{background:transparent;color:#f1d28a;border:1px solid #a77c35;box-shadow:none;padding:11px 16px}
+.actions .secondary-button:hover{background:#ffc92812;border-color:#ffc928;transform:translateY(-1px)}
+@media(max-width:480px){.form-actions{width:100%}.form-actions button{flex:1}.actions{align-items:flex-start;flex-wrap:wrap}}
