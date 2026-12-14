@@ -121,6 +121,19 @@ classifierForm.addEventListener("submit",async event=>{
     $("ham-score").textContent=data.legitimate_probability.toFixed(1)+"%";
     $("spam-meter").style.width=data.spam_probability+"%";
     $("ham-meter").style.width=data.legitimate_probability+"%";
+    const risk=data.risk_analysis||{score:0,level:"low",signals:[]};
+    const riskPanel=$("risk-panel");
+    riskPanel.className="risk-panel "+risk.level;
+    $("risk-level").textContent=(risk.level||"low").toUpperCase()+" RISK";
+    $("risk-score").textContent=(risk.score||0)+"/100";
+    $("risk-meter-fill").style.width=(risk.score||0)+"%";
+    const riskSignals=$("risk-signals");
+    riskSignals.replaceChildren();
+    (risk.signals&&risk.signals.length?risk.signals:["No additional risk patterns detected."]).forEach(signal=>{
+      const item=document.createElement("li");
+      item.textContent=signal;
+      riskSignals.append(item);
+    });
     $("indicators").replaceChildren();
     (data.indicators.length?data.indicators:["No common indicators detected"]).forEach(text=>{
       const chip=document.createElement("span");
