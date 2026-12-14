@@ -350,7 +350,7 @@ def predict(payload:EmailInput):
         value=value.translate(str.maketrans({"0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","@":"a","$":"s"}))
         return value.casefold()
 
-    generic_terms={"free","for free","urgent","urgently","offer","bonus","cash","winner","prize","account","verify","login","password","payment","gift","congratulations","guaranteed"}
+    generic_terms={"free","for free","urgent","urgently","offer","bonus","cash","winner","prize","account","verify","login","password","payment","gift","congratulations","guaranteed","click","now","download","trial","stop","remove","unsubscribe","hello","friend","phone","problem","legal","gold","medicine","request","respond","instant","expires","billing","credit","insurance","check","success","solution","never","price","prices","order today","special offer","great offer","best price","lowest price","visit our website","search engine","web traffic","terms and conditions"}
     def matched_terms(text, suppress_generic=True):
         found=[]
         normalized=normalize_spam_text(text)
