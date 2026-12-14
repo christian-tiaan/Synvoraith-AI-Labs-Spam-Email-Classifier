@@ -96,38 +96,67 @@ messageBody.addEventListener("input",()=>{
   $("chars").textContent=messageBody.value.length.toLocaleString()+" / 30,000 characters";
 });
 
+function normalizeHighlightText(value, trackPositions=false){
+  const normalized=[];
+  const positions=[];
+  const leet={ "0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","@":"a","$":"s" };
+  for(let index=0;index<value.length;index++){
+    const character=value[index];
+    if(/[\u200b-\u200f\ufeff]/.test(character)) continue;
+    if(/[._-]/.test(character)&&index>0&&index<value.length-1&&/[A-Za-z0-9]/.test(value[index-1])&&/[A-Za-z0-9]/.test(value[index+1])) continue;
+    const normalizedCharacter=(leet[character]||character).toLowerCase();
+    normalized.push(normalizedCharacter);
+    if(trackPositions) positions.push(index);
+  }
+  return trackPositions?{text:normalized.join(""),positions}:{text:normalized.join("")};
+}
+
 function renderHighlightedText(container, source, matches, location){
   container.replaceChildren();
-  const relevant=matches.filter(item=>
-    item.term && (item.locations||[]).includes(location)
-  );
-  const uniqueTerms=new Map();
-  relevant.forEach(item=>{
-    const key=item.term.toLocaleLowerCase();
-    if(!uniqueTerms.has(key)) uniqueTerms.set(key,item);
-  });
-  const terms=[...uniqueTerms.values()].sort((a,b)=>b.term.length-a.term.length);
-  if(!terms.length){
-    container.textContent=source||"No text provided.";
+  if(!source){
+    container.textContent="No text provided.";
     return;
   }
-  const escaped=terms.map(item=>item.term.split("").map(character=>"\\^$.*+?()[]{}|".includes(character)?"\\"+character:character).join(""));
-  const pattern=new RegExp("("+escaped.join("|")+")","giu");
+  const relevant=matches.filter(item=>item.term&&(item.locations||[]).includes(location));
+  const uniqueTerms=new Map();
+  relevant.forEach(item=>{
+    const key=normalizeHighlightText(item.term).text;
+    if(key&&!uniqueTerms.has(key)) uniqueTerms.set(key,item);
+  });
+  if(!uniqueTerms.size){
+    container.textContent=source;
+    return;
+  }
+
+  const normalizedSource=normalizeHighlightText(source,true);
+  const candidates=[];
+  for(const [term,item] of uniqueTerms){
+    let offset=0;
+    while((offset=normalizedSource.text.indexOf(term,offset))!==-1){
+      const before=normalizedSource.text[offset-1]||"";
+      const after=normalizedSource.text[offset+term.length]||"";
+      const isWordCharacter=character=>/[a-z0-9_]/.test(character);
+      if(!isWordCharacter(before)&&!isWordCharacter(after)){
+        const first=normalizedSource.positions[offset];
+        const last=normalizedSource.positions[offset+term.length-1]+1;
+        candidates.push({start:first,end:last,item});
+      }
+      offset+=Math.max(1,term.length);
+    }
+  }
+  candidates.sort((a,b)=>a.start-b.start||(b.end-b.start)-(a.end-a.start));
   let cursor=0;
-  for(const found of source.matchAll(pattern)){
-    const start=found.index;
-    if(start>cursor) container.append(document.createTextNode(source.slice(cursor,start)));
-    const term=found[0].toLocaleLowerCase();
-    const item=uniqueTerms.get(term);
+  for(const candidate of candidates){
+    if(candidate.start<cursor) continue;
+    if(candidate.start>cursor) container.append(document.createTextNode(source.slice(cursor,candidate.start)));
     const mark=document.createElement("mark");
-    mark.className="email-highlight "+(item?.category||"");
-    mark.textContent=found[0];
+    mark.className="email-highlight "+(candidate.item.category||"");
+    mark.textContent=source.slice(candidate.start,candidate.end);
     container.append(mark);
-    cursor=start+found[0].length;
+    cursor=candidate.end;
   }
   if(cursor<source.length) container.append(document.createTextNode(source.slice(cursor)));
 }
-
 function view(which){
   ["empty","loading","result","error"].forEach(id=>{
     $(id).classList.toggle("hide",id!==which);
