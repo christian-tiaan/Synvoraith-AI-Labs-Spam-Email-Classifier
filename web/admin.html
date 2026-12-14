@@ -1,13 +1,28 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d19"><title>Admin Monitoring | Synvoraith AI Labs</title><link rel="stylesheet" href="/assets/style.css"></head>
-<body><header><a class="brand" href="/"><span class="mark">S✦</span><span><b>SYNVORAITH</b><small>AI LABS</small></span></a><span class="tag">PRIVATE ADMIN CONSOLE</span></header>
-<main><section class="hero"><p class="eyebrow">OPERATIONS / EMAIL VERIFICATION</p><h1>Activity <em>Monitor</em></h1><p class="intro">Administrator-only overview of email verification, delivery, bounce, and inbound message events.</p></section>
-<section id="login-panel" class="panel" style="max-width:520px;margin:0 auto 35px"><div class="heading"><h2>Administrator sign in</h2><small>RESTRICTED</small></div><form id="login-form"><label for="password">ADMINISTRATOR PASSWORD</label><input id="password" type="password" required autocomplete="current-password" minlength="16" placeholder="Enter admin password"><button id="login-button">Sign in securely</button></form><p id="login-message" role="status" class="error hide"></p></section>
-<section id="dashboard" class="hide"><div class="heading"><h2>System activity overview</h2><div style="display:flex;gap:8px"><button id="refresh">Refresh now</button><button id="logout">Sign out</button></div></div><p id="dashboard-message" role="status" class="error hide"></p>
-<div class="admin-stats" id="totals">
-<div class="panel"><small>TOTAL EVENTS</small><b id="total-events">0</b></div><div class="panel"><small>CLIENT EMAILS</small><b id="clients-total">0</b></div><div class="panel"><small>OTP CODES SENT</small><b id="codes-sent">0</b></div><div class="panel"><small>SENDER ACCEPTED</small><b id="smtp-accepted">0</b></div><div class="panel"><small>SENDER FAILURES</small><b id="smtp-failures">0</b></div><div class="panel"><small>SEND OUTCOME UNCERTAIN</small><b id="sender-uncertain">0</b></div><div class="panel"><small>VERIFIED</small><b id="verified-total">0</b></div><div class="panel"><small>FAILED ATTEMPTS</small><b id="failed-total">0</b></div><div class="panel"><small>EMAIL SENT</small><b id="email-sent">0</b></div><div class="panel"><small>DELIVERED</small><b id="email-delivered">0</b></div><div class="panel"><small>BOUNCED</small><b id="email-bounced">0</b></div><div class="panel"><small>INBOUND RECEIVED</small><b id="email-received">0</b></div><div class="panel"><small>DELIVERY DELAYED</small><b id="email-delayed">0</b></div><div class="panel"><small>COMPLAINTS</small><b id="email-complained">0</b></div><div class="panel"><small>OPENED</small><b id="email-opened">0</b></div><div class="panel"><small>CLICKED</small><b id="email-clicked">0</b></div><div class="panel"><small>FAILED</small><b id="email-failed">0</b></div><div class="panel"><small>SUPPRESSED</small><b id="email-suppressed">0</b></div></div>
-<section class="panel admin-section"><div class="heading"><h2>Client verification summary</h2><small>LAST 100 CLIENTS WITH ACTIVITY</small></div><div class="table-wrap"><table><thead><tr><th>Client email</th><th>OTP sent</th><th>Sender accepted</th><th>Sender failed</th><th>Send outcome uncertain</th><th>Verified</th><th>Failed attempts</th><th>Email sent</th><th>Delivered</th><th>Bounced</th><th>Inbound received</th><th>Delayed</th><th>Complaints</th><th>Opened</th><th>Clicked</th><th>Failed</th><th>Suppressed</th><th>Last activity</th></tr></thead><tbody id="client-rows"></tbody></table></div></section>
-<section class="panel admin-section"><div class="heading"><h2>Recent activity feed</h2><small>LAST 100 EVENTS</small></div><div id="event-feed" aria-live="polite"></div></section>
-<p class="privacy">Sender acceptance confirms submission to the sending provider, not inbox delivery. Delivery, bounce, and inbound confirmation require the configured email provider. Inbound events only cover mail routed to the configured Resend receiving address/domain; this does not monitor arbitrary Gmail or Outlook inboxes. This dashboard does not display OTP values or email message contents.</p></section>
-</main><footer><span>© SYNVORAITH AI LABS</span><span>ADMINISTRATOR ACCESS ONLY</span><a href="/">BACK TO CLASSIFIER ↗</a></footer>
-<script src="/assets/admin.js" defer></script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d19"><title>Admin | Synvoraith AI Labs</title>
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header><a class="brand" href="/"><span class="mark">S✦</span><span><b>SYNVORAITH</b><small>AI LABS</small></span></a><span class="tag">PRIVATE ADMIN AREA</span></header>
+<main>
+<section class="hero"><p class="eyebrow">OPERATIONS / PRIVACY</p><h1>Administrator <em>Access</em></h1><p class="intro">Manage access to the service. Customer email-validation submissions are not stored, and this application does not access customer inboxes.</p></section>
+<section id="login-panel" class="panel" style="max-width:520px;margin:0 auto 35px">
+<div class="heading"><h2>Administrator sign in</h2><small>RESTRICTED</small></div>
+<form id="login-form"><label for="password">ADMINISTRATOR PASSWORD</label><input id="password" type="password" required autocomplete="current-password" minlength="16" placeholder="Enter admin password"><button id="login-button">Sign in securely</button></form>
+<p id="login-message" role="status" class="error hide"></p>
+</section>
+<section id="dashboard" class="panel hide" style="max-width:760px;margin:0 auto 35px">
+<div class="heading"><h2>Privacy-first validation</h2><button id="logout">Sign out</button></div>
+<div class="email-check-row"><b>Email validation history</b><span class="email-check-state unknown">NOT STORED</span><p>Validation results are returned to the customer and are not retained in a customer history database.</p></div>
+<div class="email-check-row"><b>Mailbox access</b><span class="email-check-state unknown">NOT CONNECTED</span><p>No Gmail, Outlook, or other customer mailbox is accessed by this application.</p></div>
+<div class="email-check-row"><b>Recent send / receive activity</b><span class="email-check-state unknown">NOT AVAILABLE</span><p>Activity monitoring would require a separate, customer-authorized provider integration. A public email address alone does not expose inbox activity.</p></div>
+<p id="dashboard-message" role="status" class="error hide"></p>
+</section>
+</main>
+<footer><span>© SYNVORAITH AI LABS</span><span>ADMINISTRATOR ACCESS ONLY</span><a href="/">BACK TO VALIDATOR ↗</a></footer>
+<script src="/assets/admin.js" defer></script>
+</body>
+</html>
