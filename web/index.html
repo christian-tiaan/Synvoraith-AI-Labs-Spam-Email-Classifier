@@ -36,6 +36,19 @@
 
 <section id="classifier">
 <section class="workspace">
+<aside class="panel spam-sidebar" aria-live="polite">
+<div class="heading"><h2>Spam word scanner</h2><small id="spam-word-count">0 FOUND</small></div>
+<p class="sidebar-intro">Matched words and phrases are listed here by category. Each color represents a different type of warning signal.</p>
+<div id="spam-word-groups" class="spam-word-groups"><p class="sidebar-empty">Detected terms will appear here after you analyze an email.</p></div>
+<div class="sidebar-legend">
+<span><i class="legend-dot urgency"></i>Urgency</span>
+<span><i class="legend-dot money_and_prizes"></i>Money / prizes</span>
+<span><i class="legend-dot account_and_security"></i>Account / security</span>
+<span><i class="legend-dot click_and_links"></i>Links</span>
+<span><i class="legend-dot deception_and_pressure"></i>Pressure / deception</span>
+<span><i class="legend-dot adult_and_health_claims"></i>Claims / offers</span>
+</div>
+</aside>
 <article class="panel">
 <div class="heading"><h2>Analyze an email</h2><small>SPAM DETECTION</small></div>
 <form id="form">
@@ -56,12 +69,7 @@
 <div class="score"><span>Spam probability</span><b id="spam-score">0%</b></div><div class="meter"><span id="spam-meter"></span></div>
 <div class="score"><span>Legitimate probability</span><b id="ham-score">0%</b></div><div class="meter ham"><span id="ham-meter"></span></div>
 <h4>MESSAGE INDICATORS</h4><div id="indicators"></div>
-<div class="matched-terms">
-  <h4>SPAM-RELATED WORDS FOUND</h4>
-  <section class="term-group"><b>Subject line</b><div id="subject-terms" class="term-list"><span class="term-empty">No matching terms found.</span></div></section>
-  <section class="term-group"><b>Email content</b><div id="content-terms" class="term-list"><span class="term-empty">No matching terms found.</span></div></section>
-  <p class="term-disclaimer">These are wording signals only. Context matters; a matching word does not automatically make an email spam.</p>
-</div>
+<p class="term-disclaimer">The left scanner shows matching words by category. A flagged word is a clue, not proof that a message is spam.</p>
 <p class="note" id="note"></p>
 </div>
 <p id="error" class="error hide"></p>
