@@ -130,26 +130,46 @@ classifierForm.addEventListener("submit",async event=>{
       chip.textContent=text;
       $("indicators").append(chip);
     });
-    function renderTerms(containerId,terms){
-      const container=$(containerId);
-      container.replaceChildren();
-      if(!terms||!terms.length){
-        const empty=document.createElement("span");
-        empty.className="term-empty";
-        empty.textContent="No matching terms found.";
-        container.append(empty);
-        return;
-      }
-      terms.forEach(term=>{
-        const chip=document.createElement("span");
-        chip.className="term-chip";
-        chip.textContent=term;
-        container.append(chip);
+    const groups=$("spam-word-groups");
+    groups.replaceChildren();
+    const matches=data.spam_word_matches||[];
+    $("spam-word-count").textContent=matches.length+" FOUND";
+    const categoryNames={
+      urgency:"Urgency / pressure",
+      money_and_prizes:"Money and prizes",
+      account_and_security:"Account and security",
+      click_and_links:"Links and click prompts",
+      deception_and_pressure:"Deception and manipulation",
+      adult_and_health_claims:"Claims and promotional offers"
+    };
+    if(!matches.length){
+      const empty=document.createElement("p");
+      empty.className="sidebar-empty";
+      empty.textContent="No words from the current spam indicator list were found.";
+      groups.append(empty);
+    }else{
+      Object.keys(categoryNames).forEach(category=>{
+        const items=matches.filter(item=>item.category===category);
+        if(!items.length)return;
+        const section=document.createElement("section");
+        section.className="spam-word-category "+category;
+        const heading=document.createElement("h3");
+        heading.textContent=categoryNames[category];
+        const chips=document.createElement("div");
+        chips.className="spam-word-chips";
+        items.forEach(item=>{
+          const chip=document.createElement("span");
+          chip.className="spam-word-chip";
+          chip.textContent=item.term;
+          const source=document.createElement("small");
+          source.textContent=(item.locations||[]).map(value=>value==="subject"?"Subject":"Content").join(" · ");
+          chip.append(source);
+          chips.append(chip);
+        });
+        section.append(heading,chips);
+        groups.append(section);
       });
     }
-    const matched=data.matched_terms||{};
-    renderTerms("subject-terms",matched.subject);
-    renderTerms("content-terms",matched.content);
     $("note").textContent=data.note;
     $("state").textContent="ANALYSIS COMPLETE";
     view("result");
