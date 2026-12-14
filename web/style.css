@@ -5,3 +5,27 @@
 
 .admin-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 24px}.admin-stats .panel{padding:17px}.admin-stats small{display:block;font:9px 'DM Mono';letter-spacing:1px;color:var(--muted)}.admin-stats b{display:block;font:600 27px 'Space Grotesk';margin-top:9px}.admin-section{margin:18px 0}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:780px;text-align:left}th,td{padding:12px 10px;border-bottom:1px solid #26364e;font-size:11px;white-space:nowrap}th{font:9px 'DM Mono';color:#91a3bb;letter-spacing:.6px}td{color:#d2dcec}.admin-event{padding:13px 0;border-bottom:1px solid #26364e}.admin-event>div{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}.admin-event b{font-size:11px;color:#dce8fa}.admin-event small{font:9px 'DM Mono';color:#8292aa}.admin-event p{font-size:11px;color:#94a4bb;margin:7px 0 0;line-height:1.5}#login-form button,#dashboard button{border:1px solid #3a5672;border-radius:6px;padding:10px 13px;background:#172940;color:#dceeff;font:11px 'DM Mono';cursor:pointer}#dashboard button:hover,#login-form button:hover{border-color:var(--cyan)}#login-message{margin-top:14px}
 @media(max-width:760px){.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-stats b{font-size:23px}.admin-section{padding:15px}}
+
+#email-check-form .actions{align-items:stretch}
+#email-check-form input{flex:1;min-width:0}
+#email-check-form button{flex:0 0 auto;border:0;border-radius:6px;padding:12px 15px;background:linear-gradient(100deg,#55d6e8,#a48bff);color:#09111e;font-weight:700;cursor:pointer}
+#email-check-form button:disabled{opacity:.55;cursor:wait}
+#email-verdict.risky{border-color:#8b7441;background:#302a19}
+#email-verdict.risky>b{background:#80632c;color:#fff1c9}
+#email-verdict.risky h3{color:#f2cc76}
+#email-verdict.unknown{border-color:#52617b;background:#1a2639}
+#email-verdict.unknown>b{background:#42516a;color:#e2eaff}
+#email-verdict.unknown h3{color:#c3d0e5}
+#email-verdict.invalid{border-color:#804456;background:#321b2a}
+#email-verdict.invalid>b{background:#823a50;color:#ffe0e6}
+#email-verdict.invalid h3{color:var(--red)}
+.email-check-row{display:grid;grid-template-columns:minmax(140px,1fr) auto;gap:6px 14px;padding:13px 0;border-top:1px solid #26364e;align-items:center}
+.email-check-row>b{font-size:12px;color:#dce8fa}
+.email-check-row p{grid-column:1/-1;margin:0;color:#94a4bb;font-size:11px;line-height:1.55}
+.email-check-state{font:9px 'DM Mono';letter-spacing:.5px;padding:5px 8px;border:1px solid #42516a;border-radius:20px;color:#c5d2e5}
+.email-check-state.valid{border-color:#36715f;color:#9de2bd}
+.email-check-state.invalid{border-color:#804456;color:#ff9cab}
+.email-check-state.unknown,.email-check-state.not_checked{color:#c3d0e5}
+.email-risk-flags{padding:13px;margin-top:12px;border:1px solid #8b7441;border-radius:7px;background:#302a19;color:#f2cc76;font-size:11px}
+.email-risk-flags ul{margin:8px 0 0;padding-left:18px;color:#d6c49b;line-height:1.6}
+@media(max-width:560px){#email-check-form .actions{display:grid}.email-check-row{grid-template-columns:1fr}.email-check-state{justify-self:start}.email-check-row p{grid-column:1}}
