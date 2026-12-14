@@ -152,38 +152,139 @@ def predict(payload:EmailInput):
     indicators=[label for pattern,label in patterns if re.search(pattern,message,re.I)]
     # Categorized spam-language lexicon. These are indicators, not a definitive spam verdict.
     spam_lexicon={
-        "urgency": [
-            "urgent","immediately","act now","limited time","expires today","last chance",
-            "final notice","instant action","don't delay","do not delay","within 24 hours",
-            "today only","hurry","time sensitive","respond now","once in a lifetime"
+        "urgency_and_threats": [
+            "urgent","urgently","immediately","act now","action required","action needed",
+            "response required","respond immediately","respond now","reply immediately",
+            "limited time","limited time offer","time is running out","expires today",
+            "offer expires","last chance","final chance","final notice","final warning",
+            "important notice","urgent notice","security alert","immediate action",
+            "within 24 hours","within 48 hours","today only","ends today","hurry",
+            "don't delay","do not delay","don't miss out","before it is too late",
+            "your account will be closed","account will be suspended","account will be terminated",
+            "service will be disconnected","legal action","arrest warrant","court case",
+            "penalty will apply","failure to respond","avoid suspension","avoid closure",
+            "your access will be blocked","final reminder","overdue notice"
         ],
-        "money_and_prizes": [
-            "winner","won","prize","claim your","free","cash","bonus","offer","gift card",
-            "lottery","jackpot","congratulations","reward","refund","tax refund",
-            "cash prize","investment opportunity","guaranteed income","make money",
-            "earn money","double your money","wire transfer","bitcoin","crypto payout",
-            "no cost","100% free","risk free","unclaimed funds"
+        "money_prizes_and_gifts": [
+            "winner","you won","you have won","congratulations","congratulations you won",
+            "prize","cash prize","grand prize","jackpot","lottery","lottery winner",
+            "lucky winner","selected winner","claim your prize","claim your reward",
+            "claim your gift","claim now","free gift","gift card","gift voucher",
+            "shopping voucher","cashback","cash back","bonus","welcome bonus",
+            "sign up bonus","reward","exclusive reward","free money","easy money",
+            "make money","earn money","earn extra income","guaranteed income",
+            "double your money","instant payout","instant cash","cash transfer",
+            "unclaimed money","unclaimed funds","unclaimed assets","inheritance",
+            "beneficiary","fund release","funds waiting","payment released",
+            "tax refund","government grant","grant approved","compensation payment",
+            "you are eligible","pre-approved","no purchase necessary","risk free",
+            "100% free","absolutely free","free of charge","free trial","special offer",
+            "exclusive offer","once in a lifetime","too good to be true"
         ],
-        "account_and_security": [
-            "verify","password","account suspended","login","confirm your account",
-            "update payment","billing problem","security alert","unusual activity",
-            "account locked","reset your password","validate your account","identity verification",
-            "bank account","credit card","social security","one time password","otp"
+        "banking_payments_and_investments": [
+            "bank account","credit card","debit card","card details","card number",
+            "cvv","security code","bank details","account number","routing number",
+            "wire transfer","bank transfer","international transfer","payment required",
+            "payment failed","payment declined","payment overdue","update payment",
+            "confirm payment","verify payment","refund pending","pending refund",
+            "invoice attached","overdue invoice","fake invoice","unpaid invoice",
+            "payment receipt","transaction failed","unauthorized transaction",
+            "suspicious transaction","investment opportunity","high returns",
+            "guaranteed returns","daily profit","profit guaranteed","double returns",
+            "crypto investment","bitcoin investment","cryptocurrency giveaway",
+            "forex signals","trading bot","passive income","no risk investment",
+            "limited investment slots","send funds","send money","western union",
+            "moneygram","gift cards payment","pay with gift cards"
         ],
-        "click_and_links": [
-            "click here","click below","open attachment","download now","visit this link",
-            "http://","https://","www.","bit.ly","tinyurl","shorturl"
+        "account_identity_and_credentials": [
+            "verify your account","verify account","confirm your account",
+            "validate your account","account verification","identity verification",
+            "confirm your identity","verify your identity","update your details",
+            "update your information","confirm your details","password expired",
+            "reset your password","change your password","password reset",
+            "login attempt","new login","unusual login","unusual activity",
+            "suspicious activity","account suspended","account locked",
+            "account restricted","account compromised","account disabled",
+            "account on hold","sign in","log in","re enter your password",
+            "one time password","one-time password","otp","verification code",
+            "authentication code","security code","pin number"," Aadhaar",
+            "aadhaar","pan card","kyc update","complete your kyc","kyc pending",
+            "update kyc","upi pin","upi account","net banking","internet banking",
+            "social security number","date of birth","personal information",
+            "confidential information","sensitive information","upload your id",
+            "identity document","passport details","tax identification"
         ],
-        "deception_and_pressure": [
-            "confidential","keep this private","do not share","secret deal","you have been selected",
-            "phishing","scam","fraud","suspicious activity","impersonation","fake invoice","payment required",
-            "selected beneficiary","act discreetly","immediate response required",
-            "you are eligible","no questions asked","guaranteed approval","avoid suspension",
-            "your account will be closed","claim now","exclusive deal","limited offer"
+        "links_downloads_and_attachments": [
+            "click here","click below","click the link","click this link",
+            "tap here","open this link","visit this link","follow this link",
+            "download now","download the attachment","open attachment",
+            "see attached file","enable macros","enable content","view document",
+            "view invoice","view statement","track your package","track shipment",
+            "confirm delivery","secure link","login link","redirect link",
+            "shortened link","bit.ly","tinyurl","t.co","http://","https://","www."
         ],
-        "adult_and_health_claims": [
-            "miracle cure","lose weight fast","pills","100% guaranteed","cure all",
-            "work from home","earn from home","no experience needed","get rich"
+        "impersonation_and_deception": [
+            "dear customer","dear user","dear account holder","dear beneficiary",
+            "dear valued customer","dear friend","undisclosed recipient",
+            "we noticed unusual activity","we detected unusual activity",
+            "your account needs attention","we have detected","verify immediately",
+            "on behalf of","official notification","government notice",
+            "tax department","income tax department","customs department",
+            "police department","law enforcement","court authority",
+            "bank security department","support team","technical support",
+            "customer care","help desk","microsoft support","apple support",
+            "amazon support","paypal support","netflix support","bank alert",
+            "impersonation","spoofed sender","fake support","fake website",
+            "phishing","scam","fraud","fraudulent","deceptive","confidential",
+            "keep this private","do not tell anyone","do not share",
+            "secret deal","no questions asked","act discreetly",
+            "you have been selected","selected beneficiary","randomly selected"
+        ],
+        "delivery_customs_and_order_scams": [
+            "package delivery failed","delivery attempt failed","parcel on hold",
+            "package on hold","customs fee","customs charge","delivery fee",
+            "redelivery fee","shipping fee","unpaid shipping","address incomplete",
+            "confirm delivery address","tracking number","shipment delayed",
+            "your parcel","your package","order confirmation","order cancelled",
+            "order on hold","payment for order","pay import duty","customs clearance",
+            "release your package","delivery notification"
+        ],
+        "employment_and_business_opportunities": [
+            "work from home","earn from home","no experience needed",
+            "no experience required","easy work","part time job","remote job offer",
+            "job offer","instant hiring","hiring immediately","work at home",
+            "make money online","earn from your phone","daily payment",
+            "weekly payout","typing job","data entry job","registration fee",
+            "pay to apply","processing fee","training fee","guaranteed placement",
+            "business opportunity","be your own boss","financial freedom",
+            "multi level marketing","mlm opportunity","investment required"
+        ],
+        "health_adult_and_personal_claims": [
+            "miracle cure","miracle treatment","cure all","instant weight loss",
+            "lose weight fast","burn fat fast","weight loss pills","anti aging",
+            "look younger","enhancement pills","doctor recommended",
+            "clinically proven","100% guaranteed","no side effects",
+            "limited medical offer","adult content","explicit photos",
+            "private photos","meet singles","dating opportunity"
+        ],
+        "charity_emergency_and_emotional_pressure": [
+            "urgent donation","donate now","help a family","humanitarian crisis",
+            "emergency relief fund","disaster relief donation","charity donation",
+            "support our cause","act of kindness","god bless you",
+            "you are our only hope","orphanage donation","medical emergency",
+            "hospital bill","help me transfer","stranded abroad",
+            "family emergency","send assistance","urgent help needed"
+        ],
+        "suspicious_sender_and_message_patterns": [
+            "reply with your details","send your details","send your password",
+            "share your otp","share the verification code","provide your pin",
+            "provide your bank details","confirm your card details",
+            "wire the money","pay the fee first","processing charge",
+            "advance fee","upfront fee","release fee","activation fee",
+            "account reactivation","claim within","limited slots available",
+            "act before midnight","you must respond","failure to comply",
+            "this is not a joke","you have been chosen","do not ignore",
+            "kindly respond","kindly verify","kindly click","dear sir or madam"
         ]
     }
     def matched_terms(text):
