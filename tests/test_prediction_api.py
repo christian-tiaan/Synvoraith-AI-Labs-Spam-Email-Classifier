@@ -1,0 +1,62 @@
+import unittest
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+
+class FixedModel:
+    classes_ = [0, 1]
+
+    def __init__(self, spam_probability):
+        self.spam_probability = spam_probability
+
+    def predict_proba(self, messages):
+        return [[1 - self.spam_probability, self.spam_probability]]
+
+
+class PredictionApiTests(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(app)
+
+    def tearDown(self):
+        self.client.close()
+
+    def test_spam_terms_are_separated_by_subject_and_content(self):
+        with patch("app.main.model", FixedModel(0.98)):
+            response = self.client.post("/api/predict", json={
+                "subject": "Urgent action required",
+                "body": "cl1ck here to claim your pr1ze",
+            })
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(data["is_spam"])
+        matches = {item["term"]: item["locations"] for item in data["spam_word_matches"]}
+        self.assertIn("urgent", matches)
+        self.assertIn("subject", matches["urgent"])
+        self.assertIn("click", matches)
+        self.assertIn("content", matches["click"])
+        self.assertIn("prize", matches)
+        self.assertIn("content", matches["prize"])
+
+    def test_generic_words_are_not_highlighted_for_legitimate_prediction(self):
+        with patch("app.main.model", FixedModel(0.02)):
+            response = self.client.post("/api/predict", json={
+                "subject": "Payment confirmation",
+                "body": "Your payment for free software was received successfully.",
+            })
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertFalse(data["is_spam"])
+        highlighted = {item["term"].casefold() for item in data["spam_word_matches"]}
+        self.assertNotIn("payment", highlighted)
+        self.assertNotIn("free", highlighted)
+        self.assertEqual(data["matched_terms"]["subject"], [])
+        self.assertEqual(data["matched_terms"]["content"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()
