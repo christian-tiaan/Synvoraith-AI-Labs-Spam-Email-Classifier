@@ -24,7 +24,7 @@ async def security_headers(request: Request, call_next):
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; script-src 'self'; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-            "img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; "
+            "img-src 'self' data: https://raw.githubusercontent.com; font-src 'self' https://fonts.gstatic.com; "
             "connect-src 'self'; object-src 'none'; "
             "base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
         )
