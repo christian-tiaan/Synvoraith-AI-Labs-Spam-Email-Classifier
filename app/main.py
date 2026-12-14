@@ -289,7 +289,7 @@ def predict(payload:EmailInput):
     }
     def normalize_spam_text(value):
         # Normalize common visual obfuscation without changing the original email.
-        value=re.sub(r"[\\u200b-\\u200f\\ufeff]","",value or "")
+        value=re.sub(r"[\u200b-\u200f\ufeff]","",value or "")
         value=re.sub(r"(?<=[A-Za-z0-9])[._-](?=[A-Za-z0-9])","",value)
         value=value.translate(str.maketrans({"0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","@":"a","$":"s"}))
         return value.casefold()
