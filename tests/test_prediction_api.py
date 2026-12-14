@@ -41,6 +41,26 @@ class PredictionApiTests(unittest.TestCase):
         self.assertIn("prize", matches)
         self.assertIn("content", matches["prize"])
 
+
+    def test_expanded_spam_phrases_are_categorized(self):
+        with patch("app.main.model", FixedModel(0.99)):
+            response = self.client.post("/api/predict", json={
+                "subject": "Act immediately: 50% off",
+                "body": "Access your account to download now. Try our fat burner and free spins.",
+            })
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        matches = {
+            (item["term"], item["category"], tuple(item["locations"]))
+            for item in data["spam_word_matches"]
+        }
+        self.assertIn(("act immediately", "urgency_and_threats", ("subject",)), matches)
+        self.assertIn(("50% off", "money_prizes_and_gifts", ("subject",)), matches)
+        self.assertIn(("access your account", "account_identity_and_credentials", ("content",)), matches)
+        self.assertIn(("fat burner", "health_adult_and_personal_claims", ("content",)), matches)
+        self.assertIn(("free spins", "suspicious_sender_and_message_patterns", ("content",)), matches)
+
     def test_generic_words_are_not_highlighted_for_legitimate_prediction(self):
         with patch("app.main.model", FixedModel(0.02)):
             response = self.client.post("/api/predict", json={
