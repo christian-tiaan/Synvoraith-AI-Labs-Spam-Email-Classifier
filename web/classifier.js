@@ -130,6 +130,26 @@ classifierForm.addEventListener("submit",async event=>{
       chip.textContent=text;
       $("indicators").append(chip);
     });
+    function renderTerms(containerId,terms){
+      const container=$(containerId);
+      container.replaceChildren();
+      if(!terms||!terms.length){
+        const empty=document.createElement("span");
+        empty.className="term-empty";
+        empty.textContent="No matching terms found.";
+        container.append(empty);
+        return;
+      }
+      terms.forEach(term=>{
+        const chip=document.createElement("span");
+        chip.className="term-chip";
+        chip.textContent=term;
+        container.append(chip);
+      });
+    }
+    const matched=data.matched_terms||{};
+    renderTerms("subject-terms",matched.subject);
+    renderTerms("content-terms",matched.content);
     $("note").textContent=data.note;
     $("state").textContent="ANALYSIS COMPLETE";
     view("result");
