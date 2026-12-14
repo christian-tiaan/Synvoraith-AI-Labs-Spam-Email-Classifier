@@ -287,12 +287,21 @@ def predict(payload:EmailInput):
             "kindly respond","kindly verify","kindly click","dear sir or madam"
         ]
     }
+    def normalize_spam_text(value):
+        # Normalize common visual obfuscation without changing the original email.
+        value=re.sub(r"[\\u200b-\\u200f\\ufeff]","",value or "")
+        value=re.sub(r"(?<=[A-Za-z0-9])[._-](?=[A-Za-z0-9])","",value)
+        value=value.translate(str.maketrans({"0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","@":"a","$":"s"}))
+        return value.casefold()
+
     def matched_terms(text):
         found=[]
+        normalized=normalize_spam_text(text)
         for category,terms in spam_lexicon.items():
             for term in terms:
-                pattern=(r"(?<![A-Za-z0-9_])"+re.escape(term)+r"(?![A-Za-z0-9_])") if term not in {"http://","https://","www."} else re.escape(term)
-                if re.search(pattern,text,re.I):
+                normalized_term=normalize_spam_text(term)
+                pattern=(r"(?<![a-z0-9_])"+re.escape(normalized_term)+r"(?![a-z0-9_])") if term not in {"http://","https://","www."} else re.escape(normalized_term)
+                if re.search(pattern,normalized):
                     found.append({"term":term,"category":category})
         return found
     subject_matches=matched_terms(payload.subject)
