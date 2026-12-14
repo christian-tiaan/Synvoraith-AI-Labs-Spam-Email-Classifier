@@ -40,13 +40,18 @@
 <div class="heading"><h2>Spam word scanner</h2><small id="spam-word-count">0 FOUND</small></div>
 <p class="sidebar-intro">Matched words and phrases are listed here by category. Each color represents a different type of warning signal.</p>
 <div id="spam-word-groups" class="spam-word-groups"><p class="sidebar-empty">Detected terms will appear here after you analyze an email.</p></div>
-<div class="sidebar-legend">
-<span><i class="legend-dot urgency"></i>Urgency</span>
-<span><i class="legend-dot money_and_prizes"></i>Money / prizes</span>
-<span><i class="legend-dot account_and_security"></i>Account / security</span>
-<span><i class="legend-dot click_and_links"></i>Links</span>
-<span><i class="legend-dot deception_and_pressure"></i>Pressure / deception</span>
-<span><i class="legend-dot adult_and_health_claims"></i>Claims / offers</span>
+<div class="sidebar-legend" aria-label="Spam indicator category colors">
+<span><i class="legend-dot urgency_and_threats"></i>Urgency / threats</span>
+<span><i class="legend-dot money_prizes_and_gifts"></i>Money / prizes</span>
+<span><i class="legend-dot banking_payments_and_investments"></i>Banking / payments</span>
+<span><i class="legend-dot account_identity_and_credentials"></i>Account / identity</span>
+<span><i class="legend-dot links_downloads_and_attachments"></i>Links / attachments</span>
+<span><i class="legend-dot impersonation_and_deception"></i>Impersonation</span>
+<span><i class="legend-dot delivery_customs_and_order_scams"></i>Delivery / orders</span>
+<span><i class="legend-dot employment_and_business_opportunities"></i>Jobs / business</span>
+<span><i class="legend-dot health_adult_and_personal_claims"></i>Health / personal claims</span>
+<span><i class="legend-dot charity_emergency_and_emotional_pressure"></i>Charity / pressure</span>
+<span><i class="legend-dot suspicious_sender_and_message_patterns"></i>Suspicious patterns</span>
 </div>
 </aside>
 <article class="panel">
@@ -69,6 +74,12 @@
 <div class="score"><span>Spam probability</span><b id="spam-score">0%</b></div><div class="meter"><span id="spam-meter"></span></div>
 <div class="score"><span>Legitimate probability</span><b id="ham-score">0%</b></div><div class="meter ham"><span id="ham-meter"></span></div>
 <section id="risk-panel" class="risk-panel low" aria-live="polite"><div class="risk-heading"><div><small>CONTEXTUAL RISK ANALYSIS</small><h4 id="risk-level">LOW RISK</h4></div><strong id="risk-score">0/100</strong></div><div class="risk-meter"><span id="risk-meter-fill"></span></div><ul id="risk-signals"><li>No additional risk patterns detected.</li></ul><p class="risk-caption">Supporting signals only. The machine-learning classification remains separate.</p></section>
+<section class="email-preview" aria-live="polite">
+<div class="heading"><h2>Highlighted email text</h2><small>SUBJECT & CONTENT</small></div>
+<div class="preview-block"><b>SUBJECT</b><div id="highlighted-subject" class="highlighted-text">No subject provided.</div></div>
+<div class="preview-block"><b>EMAIL CONTENT</b><div id="highlighted-content" class="highlighted-text"></div></div>
+<p class="preview-note">Each highlight uses the same category color as the scanner. The location labels in the left panel show where each term was found.</p>
+</section>
 <h4>MESSAGE INDICATORS</h4><div id="indicators"></div>
 <p class="term-disclaimer">The left scanner shows matching words by category. A flagged word is a clue, not proof that a message is spam.</p>
 <p class="note" id="note"></p>
