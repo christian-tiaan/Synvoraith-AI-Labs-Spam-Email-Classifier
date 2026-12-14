@@ -5,3 +5,4 @@ joblib==1.6.0
 psycopg[binary]==3.3.9
 httpx==0.29.0
 svix==2.11.1
+email-validator==2.3.0
