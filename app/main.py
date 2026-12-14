@@ -392,7 +392,8 @@ def predict(payload:EmailInput):
     strong_subject=[term for term in raw_subject_terms if term.casefold() not in generic_terms]
     strong_body=[term for term in raw_body_terms if term.casefold() not in generic_terms]
     strong_total=len(strong_subject)+len(strong_body)
-    distinct_categories=len({item["category"] for item in subject_raw_matches+body_raw_matches})
+    # Weak generic vocabulary must not inflate category diversity or contextual risk.
+    distinct_categories=len({item["category"] for item in subject_raw_matches+body_raw_matches if item["term"].casefold() not in generic_terms})
     repeated_terms=[]
     for term in set(strong_subject+strong_body):
         normalized_term=normalize_spam_text(term)
