@@ -190,7 +190,7 @@ def predict(payload:EmailInput):
         found=[]
         for category,terms in spam_lexicon.items():
             for term in terms:
-                pattern=(r"(?<![\\w])"+re.escape(term)+r"(?![\\w])") if term not in {"http://","https://","www."} else re.escape(term)
+                pattern=(r"(?<![A-Za-z0-9_])"+re.escape(term)+r"(?![A-Za-z0-9_])") if term not in {"http://","https://","www."} else re.escape(term)
                 if re.search(pattern,text,re.I):
                     found.append({"term":term,"category":category})
         return found
