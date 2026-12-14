@@ -74,3 +74,17 @@ input:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px #ffc928
 footer{font-size:.68rem;color:#8e9bb0}
 footer a{color:var(--gold)}
 @media(max-width:760px){header{height:70px}.hero{padding-top:48px}.panel{padding:19px}}
+
+
+/* Header and brand mark corrections */
+header{min-height:92px;height:auto;padding-top:12px;padding-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;flex:0 1 auto;min-width:0;height:66px;gap:0}
+.brand-mark{display:block;width:220px;height:66px;max-width:min(52vw,220px);object-fit:contain;object-position:left center;border:0;filter:drop-shadow(0 4px 14px #0005)}
+.back-link{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:40px;padding:8px 13px;border:1px solid #ffffff18;border-radius:999px;background:#ffffff08;color:#e1e7f0;font-weight:650;transition:all .2s ease}
+.back-link:hover{border-color:#ffc92870;background:#ffc92812;color:#ffd86b}
+@media(max-width:560px){
+ header{min-height:76px;padding-top:9px;padding-bottom:9px;gap:10px}
+ .brand{height:54px}
+ .brand-mark{width:170px;height:54px;max-width:48vw}
+ .back-link{font-size:.72rem;padding:7px 9px;white-space:nowrap}
+}
