@@ -130,3 +130,15 @@ header{min-height:92px;height:auto;padding-top:12px;padding-bottom:12px;display:
 .term-disclaimer{font-size:.72rem;color:#91a0b5;line-height:1.6;margin-top:15px}
 @media(max-width:1050px){.workspace{grid-template-columns:minmax(190px,.7fr) minmax(0,1fr)}.spam-sidebar{grid-row:1 / span 2}.workspace>article.panel{min-width:0}}
 @media(max-width:760px){.workspace{grid-template-columns:1fr}.spam-sidebar{position:static;grid-row:auto;max-height:none}.workspace>article.panel{grid-column:auto}.sidebar-legend{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.spam-word-category.urgency_and_threats .spam-word-chip{color:#ffaaa8;background:#ff45451c;border-color:#ff5b5b75}
+.spam-word-category.money_prizes_and_gifts .spam-word-chip{color:#ffd27e;background:#ffb52b18;border-color:#ffbd4c70}
+.spam-word-category.banking_payments_and_investments .spam-word-chip{color:#ffe0a3;background:#8c6a271c;border-color:#d9a84e70}
+.spam-word-category.account_identity_and_credentials .spam-word-chip{color:#b7c6ff;background:#617dff1c;border-color:#8197ff70}
+.spam-word-category.links_downloads_and_attachments .spam-word-chip{color:#e1b5ff;background:#b56bff1c;border-color:#bd83ff70}
+.spam-word-category.impersonation_and_deception .spam-word-chip{color:#ffb6d5;background:#ff5fa31c;border-color:#ff75b570}
+.spam-word-category.delivery_customs_and_order_scams .spam-word-chip{color:#9bd8ff;background:#36a9e51c;border-color:#5cbbe970}
+.spam-word-category.employment_and_business_opportunities .spam-word-chip{color:#b8ed9b;background:#72bf4a1c;border-color:#8bd56b70}
+.spam-word-category.health_adult_and_personal_claims .spam-word-chip{color:#9be8d1;background:#32c99c1c;border-color:#52d6b270}
+.spam-word-category.charity_emergency_and_emotional_pressure .spam-word-chip{color:#ffc0a8;background:#ff80501c;border-color:#ff956d70}
+.spam-word-category.suspicious_sender_and_message_patterns .spam-word-chip{color:#d5c5ff;background:#8a6bdb1c;border-color:#a38ae970}
