@@ -297,6 +297,7 @@ def predict(payload:EmailInput):
     spam_lexicon["employment_and_business_opportunities"].extend(["additional income","be your own boss","earn per day","earn weekly","easy money online","fast cash","get paid","join millions","work at home","work from home opportunity","no experience needed","no experience required","instant hiring","registration fee required","processing fee required","requires initial investment","business opportunity","multi-level marketing"])
     spam_lexicon["health_adult_and_personal_claims"].extend(["100% natural","all natural","certified organic","clinical trial","cure for","diet pill","doctor recommended","double blind study","fat burner","fast weight loss","get slim","guaranteed weight loss","hair growth","lose weight fast","medical breakthrough","natural remedy","no prescription needed","online pharmacy","over-the-counter","pain relief","prescription drugs","reverse aging","safe and effective","scientifically proven","secret formula","youthful skin","human growth hormone","weight loss","meet singles","viagra","valium","vicodin","xanax"])
     spam_lexicon["charity_emergency_and_emotional_pressure"].extend(["emergency relief fund","disaster relief donation","humanitarian crisis","you are our only hope","help a family","orphanage donation","hospital bill","stranded abroad","family emergency","urgent help needed","send assistance"])
+    spam_lexicon["money_prizes_and_gifts"].extend(["free","guaranteed"])
     spam_lexicon["suspicious_sender_and_message_patterns"].extend(["$$","€€€","£££","f r e e","f r e e trial","cashcashcash","can we have a minute of your time","kindly respond","kindly verify","kindly click","reply asap","answer asap","for your eyes only","guaranteed winner","winning numbers","casino bonus","free chips","free spins","gamble online","online betting","online casino","poker tournament","risk-free bet","slots jackpot","spin to win","bet now","big win","jackpot","vip offer","xxx","adult content","exclusive access"])
     def normalize_spam_text(value):
         # Normalize common visual obfuscation without changing the original email.
@@ -348,7 +349,12 @@ def predict(payload:EmailInput):
     strong_body=[term for term in raw_body_terms if term.casefold() not in generic_terms]
     strong_total=len(strong_subject)+len(strong_body)
     distinct_categories=len({item["category"] for item in subject_raw_matches+body_raw_matches})
-    repeated_terms=[term for term in set(strong_subject+strong_body) if (strong_subject+strong_body).count(term)>1]
+    repeated_terms=[]
+    for term in set(strong_subject+strong_body):
+        normalized_term=normalize_spam_text(term)
+        pattern=(r"(?<![a-z0-9_])"+re.escape(normalized_term)+r"(?![a-z0-9_])")
+        occurrences=len(re.findall(pattern,subject_norm))+len(re.findall(pattern,body_norm))
+        if occurrences>1: repeated_terms.append(term)
     score=min(100,
         min(strong_total,6)*9 + min(generic_hits,3)*2 + min(distinct_categories,4)*4
         + (8 if len(strong_subject)>=2 else 0)
