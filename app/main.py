@@ -150,25 +150,60 @@ def predict(payload:EmailInput):
     spam=float(probs[classes.index(1)]); ham=float(probs[classes.index(0)]); is_spam=spam>=.5
     patterns=[(r"\b(urgent|immediately|act now|limited time)\b","Urgency-focused wording"),(r"\b(winner|won|prize|claim your)\b","Prize or reward language"),(r"\b(verify|password|account suspended|login)\b","Account or credential language"),(r"https?://|www\.","Contains a web link"),(r"\b(free|cash|bonus|offer)\b","Promotional wording")]
     indicators=[label for pattern,label in patterns if re.search(pattern,message,re.I)]
-    # Surface the exact matched terms and preserve which part of the email contained them.
-    term_patterns=[
-        r"\burgent\b", r"\bimmediately\b", r"\bact now\b", r"\blimited time\b",
-        r"\bwinner\b", r"\bwon\b", r"\bprize\b", r"\bclaim your\b",
-        r"\bverify\b", r"\bpassword\b", r"\baccount suspended\b", r"\blogin\b",
-        r"\bfree\b", r"\bcash\b", r"\bbonus\b", r"\boffer\b",
-        r"\bclick here\b", r"\bcongratulations\b", r"\bguaranteed\b",
-        r"\bgift card\b", r"\bwire transfer\b", r"\bbitcoin\b",
-    ]
+    # Categorized spam-language lexicon. These are indicators, not a definitive spam verdict.
+    spam_lexicon={
+        "urgency": [
+            "urgent","immediately","act now","limited time","expires today","last chance",
+            "final notice","instant action","don't delay","do not delay","within 24 hours",
+            "today only","hurry","time sensitive","respond now","once in a lifetime"
+        ],
+        "money_and_prizes": [
+            "winner","won","prize","claim your","free","cash","bonus","offer","gift card",
+            "lottery","jackpot","congratulations","reward","เงินฟรี","refund","tax refund",
+            "cash prize","เงินฟรี","investment opportunity","guaranteed income","make money",
+            "earn money","double your money","wire transfer","bitcoin","crypto payout",
+            "no cost","100% free","risk free","unclaimed funds"
+        ],
+        "account_and_security": [
+            "verify","password","account suspended","login","confirm your account",
+            "update payment","billing problem","security alert","unusual activity",
+            "account locked","reset your password","validate your account","identity verification",
+            "bank account","credit card","social security","one time password","otp"
+        ],
+        "click_and_links": [
+            "click here","click below","open attachment","download now","visit this link",
+            "http://","https://","www.","bit.ly","tinyurl","shorturl"
+        ],
+        "deception_and_pressure": [
+            "confidential","keep this private","do not share","secret deal","you have been selected",
+            "selected beneficiary","act discreetly","immediate response required",
+            "you are eligible","no questions asked","guaranteed approval","avoid suspension",
+            "your account will be closed","claim now","exclusive deal","limited offer"
+        ],
+        "adult_and_health_claims": [
+            "miracle cure","lose weight fast","pills","100% guaranteed","cure all",
+            "work from home","earn from home","no experience needed","get rich"
+        ]
+    }
     def matched_terms(text):
         found=[]
-        for pattern in term_patterns:
-            for match in re.finditer(pattern,text,re.I):
-                term=match.group(0)
-                if term.casefold() not in {item.casefold() for item in found}:
-                    found.append(term)
+        for category,terms in spam_lexicon.items():
+            for term in terms:
+                pattern=(r"(?<![\\w])"+re.escape(term)+r"(?![\\w])") if term not in {"http://","https://","www."} else re.escape(term)
+                if re.search(pattern,text,re.I):
+                    found.append({"term":term,"category":category})
         return found
-    subject_terms=matched_terms(payload.subject)
-    body_terms=matched_terms(payload.body)
+    subject_matches=matched_terms(payload.subject)
+    body_matches=matched_terms(payload.body)
+    spam_word_matches=[]
+    for category in spam_lexicon:
+        for item in spam_lexicon[category]:
+            locations=[]
+            if any(match["term"].casefold()==item.casefold() for match in subject_matches): locations.append("subject")
+            if any(match["term"].casefold()==item.casefold() for match in body_matches): locations.append("content")
+            if locations: spam_word_matches.append({"term":item,"category":category,"locations":locations})
+    subject_terms=[item["term"] for item in subject_matches]
+    body_terms=[item["term"] for item in body_matches]
     with lock:
         counts["total"]+=1; counts["spam" if is_spam else "legitimate"]+=1
-    return {"label":"SPAM" if is_spam else "LEGITIMATE","is_spam":is_spam,"spam_probability":round(spam*100,2),"legitimate_probability":round(ham*100,2),"indicators":indicators,"matched_terms":{"subject":subject_terms,"content":body_terms},"note":"Highlighted terms are common spam-related signals, not proof of spam. Model probabilities are estimates, not guarantees."}
+    return {"label":"SPAM" if is_spam else "LEGITIMATE","is_spam":is_spam,"spam_probability":round(spam*100,2),"legitimate_probability":round(ham*100,2),"indicators":indicators,"matched_terms":{"subject":subject_terms,"content":body_terms},"spam_word_matches":spam_word_matches,"note":"Highlighted terms are common spam-related signals, not proof of spam. Model probabilities are estimates, not guarantees."}
