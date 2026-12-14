@@ -134,6 +134,25 @@ function view(which){
   });
 }
 
+$("reset-form").addEventListener("click",()=>{
+  classifierForm.reset();
+  $("chars").textContent="0 / 30,000 characters";
+  $("state").textContent="AWAITING INPUT";
+  $("spam-word-count").textContent="0 FOUND";
+  const groups=$("spam-word-groups");
+  groups.replaceChildren();
+  const emptyGroup=document.createElement("p");
+  emptyGroup.className="sidebar-empty";
+  emptyGroup.textContent="Detected terms will appear here after you analyze an email.";
+  groups.append(emptyGroup);
+  $("highlighted-subject").textContent="No subject provided.";
+  $("highlighted-content").textContent="";
+  $("indicators").replaceChildren();
+  $("note").textContent="";
+  view("empty");
+  $("subject").focus();
+});
+
 classifierForm.addEventListener("submit",async event=>{
   event.preventDefault();
   view("loading");
