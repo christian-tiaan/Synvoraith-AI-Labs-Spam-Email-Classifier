@@ -26,9 +26,7 @@ function showEmailResult(data){
 
   const labels={
     syntax:"Email format",
-    domain:"Domain and mail routing",
-    mailbox:"Specific mailbox",
-    recent_activity:"Recent send / receive activity"
+    domain:"Domain and mail routing"
   };
   Object.entries(labels).forEach(([key,label])=>{
     const item=(data.checks||{})[key]||{status:"unknown",detail:"Not checked."};
