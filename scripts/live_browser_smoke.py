@@ -25,7 +25,11 @@ def main() -> None:
         browser = playwright.chromium.launch()
         page = browser.new_page(viewport={"width": 1440, "height": 1000})
         errors: list[str] = []
+        api_responses: list[str] = []
         page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("response", lambda response: api_responses.append(
+            f"{response.status} {response.url} [{response.headers.get('content-type', '')}]"
+        ) if "/api/predict" in response.url else None)
 
         response = page.goto(BASE_URL, wait_until="networkidle", timeout=90000)
         assert response and response.status == 200, "Live homepage did not return HTTP 200."
@@ -48,7 +52,12 @@ def main() -> None:
             "tomorrow. Let me know if you have any questions. Thank you."
         )
         page.locator("#submit").click()
-        expect(page.locator("#result")).to_be_visible(timeout=60000)
+        try:
+            expect(page.locator("#result")).to_be_visible(timeout=60000)
+        except AssertionError:
+            print("Browser prediction API responses:", api_responses)
+            print("Visible classifier error:", page.locator("#error").inner_text())
+            raise
         expect(page.locator("#state")).to_contain_text("ANALYSIS COMPLETE")
         expect(page.locator("#spam-score")).to_contain_text("%")
         page.locator("#reset-form").click()
