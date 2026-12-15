@@ -300,3 +300,6 @@ body[data-page="attachments"] #result.hide{display:block}
 body[data-page="security"] #empty,body[data-page="dns"] #empty,
 body[data-page="authentication"] #empty,body[data-page="phishing"] #empty,
 body[data-page="attachments"] #empty{display:none}
+
+/* Sender and embedded-link findings belong alongside the URL risk report. */
+body[data-page="security"] #result .security-check-panel:first-of-type{display:block}
