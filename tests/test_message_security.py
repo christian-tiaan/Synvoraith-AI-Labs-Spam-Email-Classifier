@@ -148,6 +148,26 @@ class MessageSecurityTests(unittest.TestCase):
         self.assertNotIn("lookalike", flags)
         self.assertNotIn("trusted-brand", flags)
 
+    def test_url_risk_report_scores_structural_indicators_without_opening_urls(self):
+        result = analyze_message_security(
+            "", "Review", "Open https://paypa1.example/login and https://bit.ly/offer"
+        )
+        report = result["links"]["risk_analysis"]
+        self.assertEqual(report["high_count"], 1)
+        self.assertEqual(report["moderate_count"], 1)
+        self.assertEqual(report["overall"], "high")
+        by_host = {item["host"]: item for item in result["links"]["links"]}
+        self.assertEqual(by_host["paypa1.example"]["risk_level"], "high")
+        self.assertEqual(by_host["bit.ly"]["risk_level"], "moderate")
+        self.assertIn("not opened", report["disclaimer"].lower())
+
+    def test_clean_structural_url_is_low_not_a_safety_verdict(self):
+        result = analyze_message_security("", "", "See https://example.org/help")
+        report = result["links"]["risk_analysis"]
+        self.assertEqual(report["overall"], "low")
+        self.assertEqual(report["low_count"], 1)
+        self.assertIn("does not establish", report["disclaimer"])
+
     def test_invalid_sender_format_is_reported_without_blocking_analysis(self):
         result = analyze_message_security("not-an-email", "", "Normal message body.")
         self.assertEqual(result["sender"]["status"], "invalid")
