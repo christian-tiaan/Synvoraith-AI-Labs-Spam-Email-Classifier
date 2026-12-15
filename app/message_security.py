@@ -26,10 +26,9 @@ _BRAND_DOMAINS = {
 
 def _brand_domain_mismatches(value: str, domain: str) -> list[str]:
     """Return conservative brand/domain mismatch indicators, not authentication verdicts."""
-    labels = domain.rstrip(".").lower().split(".")
     mismatches = []
     for brand, legitimate_domains in _BRAND_DOMAINS.items():
-        if re.search(rf"\\b{re.escape(brand)}\\b", value, re.I) and not any(
+        if re.search(rf"\b{re.escape(brand)}\b", value, re.I) and not any(
             domain == allowed or domain.endswith("." + allowed)
             for allowed in legitimate_domains
         ):
