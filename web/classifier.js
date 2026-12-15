@@ -10,7 +10,22 @@
       link.classList.toggle("active",active);
       if(active) link.setAttribute("aria-current","page"); else link.removeAttribute("aria-current");
     });
-    const titles={dashboard:"Dashboard",email:"Email validation",classifier:"Spam email classifier",security:"Sender & link security",dns:"Domain DNS security",authentication:"Email authentication",phishing:"Phishing detection",attachments:"Attachment security",reports:"Scan reports"};
+    const titles={dashboard:"Email Intelligence Workspace",email:"Email validation",classifier:"Spam email classifier",security:"Sender & link security",dns:"Domain DNS security",authentication:"Email authentication",phishing:"Phishing detection",attachments:"Attachment security",reports:"Scan reports"};
+    const descriptions={
+      dashboard:"Choose a focused tool for email validation, spam classification and message security analysis.",
+      email:"Check address syntax and public domain mail-routing records. Individual mailbox existence and recent activity remain unverified.",
+      classifier:"Analyze a message with machine learning, review spam probabilities and inspect contextual phrase matches.",
+      security:"Inspect sender patterns, suspicious domains, embedded links and redirect destinations in one focused report.",
+      dns:"Review the sender domain's public MX, SPF and DMARC DNS configuration.",
+      authentication:"Parse the receiving mail server's reported SPF, DKIM and DMARC results from original message headers.",
+      phishing:"Review offline signals for credential requests, payment pressure, urgency and impersonation language.",
+      attachments:"Inspect attachment filenames and related message language without uploading or opening files.",
+      reports:"Review aggregate classification counters and model information. Individual scan history is not stored in this version."
+    };
+    const heading=document.querySelector(".hero h1");
+    const intro=document.querySelector(".hero .intro");
+    if(heading) heading.textContent=titles[page];
+    if(intro) intro.textContent=descriptions[page];
     document.title=titles[page]+" | Synvoraith AI Labs";
   }
   document.addEventListener("click",event=>{
