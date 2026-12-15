@@ -312,7 +312,7 @@ body[data-page="reports"] #classifier .stats{display:grid;margin-top:28px}
 #scan-history{display:none;max-width:1120px;margin:20px auto 38px}
 body[data-page="reports"] #scan-history{display:block}
 .history-list{display:grid;gap:10px}
-.history-row{display:grid;grid-template-columns:1.2fr repeat(4,minmax(90px,.7fr));gap:12px;align-items:center;padding:13px 14px;background:#0b1423;border:1px solid #ffffff12;border-radius:8px}
+.history-row{display:grid;grid-template-columns:1.3fr repeat(6,minmax(70px,.6fr));gap:12px;align-items:center;padding:13px 14px;background:#0b1423;border:1px solid #ffffff12;border-radius:8px}
 .history-row strong{display:block;font-size:12px;color:#e4edf9}
 .history-row small{display:block;font:9px 'DM Mono',monospace;color:#8292aa;margin-top:5px}
 .history-metric{font:11px 'DM Mono',monospace;color:#cbd7e8}
