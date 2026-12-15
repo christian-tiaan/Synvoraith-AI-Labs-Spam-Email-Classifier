@@ -196,6 +196,16 @@ $("reset-form").addEventListener("click",()=>{
   const phishingEmpty=document.createElement("li");
   phishingEmpty.textContent="Phishing indicators will appear after analysis.";
   phishingSignals.append(phishingEmpty);
+  $("attachment-level").textContent="NOT ANALYZED";
+  $("attachment-level").className="security-status unknown";
+  $("attachment-count").textContent="0";
+  $("attachment-summary").textContent="No attachment filenames supplied.";
+  $("attachment-results").replaceChildren();
+  const attachmentLanguage=$("attachment-language-signals");
+  attachmentLanguage.replaceChildren();
+  const attachmentEmpty=document.createElement("li");
+  attachmentEmpty.textContent="No attachment language analyzed yet.";
+  attachmentLanguage.append(attachmentEmpty);
 
   view("empty");
   $("subject").focus();
@@ -209,7 +219,7 @@ classifierForm.addEventListener("submit",async event=>{
     const response=await fetch("/api/predict",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({sender_email:$("sender-email").value,subject:$("subject").value,body:messageBody.value})
+      body:JSON.stringify({sender_email:$("sender-email").value,subject:$("subject").value,body:messageBody.value,attachment_names:$("attachment-names").value.split(/\r?\n/).map(name=>name.trim()).filter(Boolean)})
     });
     const data=await response.json();
     if(!response.ok) throw Error(data.detail||"Unable to classify.");
@@ -259,6 +269,26 @@ classifierForm.addEventListener("submit",async event=>{
       const item=document.createElement("li");
       item.textContent=signal;
       phishingSignals.append(item);
+    });
+    const attachment=data.attachment_analysis||{};
+    const attachmentLevel=$("attachment-level");
+    attachmentLevel.textContent=(attachment.level||"not analyzed").toUpperCase();
+    attachmentLevel.className="security-status "+(attachment.level||"unknown");
+    $("attachment-count").textContent=String(attachment.attachment_count||0);
+    $("attachment-summary").textContent=(attachment.high_risk_count||0)+" high-risk · "+(attachment.review_count||0)+" review-needed";
+    const attachmentResults=$("attachment-results");
+    attachmentResults.replaceChildren();
+    (attachment.attachments||[]).forEach(file=>{
+      const item=document.createElement("li");
+      item.textContent=file.filename+" ("+(file.extension||"no extension")+") — "+(file.risk||"unknown").replaceAll("_"," ")+((file.flags||[]).length?": "+file.flags.join(" "):" — no obvious filename flags");
+      attachmentResults.append(item);
+    });
+    const attachmentLanguage=$("attachment-language-signals");
+    attachmentLanguage.replaceChildren();
+    (attachment.social_engineering_signals&&attachment.social_engineering_signals.length?attachment.social_engineering_signals:["No attachment-related social engineering phrases detected."]).forEach(signal=>{
+      const item=document.createElement("li");
+      item.textContent=signal;
+      attachmentLanguage.append(item);
     });
     const linkHosts=$("link-host-list");
     linkHosts.replaceChildren();
