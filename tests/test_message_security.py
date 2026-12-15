@@ -126,6 +126,28 @@ class MessageSecurityTests(unittest.TestCase):
         flags = " ".join(result["links"]["links"][0]["flags"]).lower()
         self.assertNotIn("trusted-brand", flags)
 
+    def test_common_character_substitution_lookalike_is_flagged(self):
+        result = analyze_message_security(
+            "security@paypa1.com", "Account alert", "Please review your account."
+        )
+        flags = " ".join(result["sender"]["flags"]).lower()
+        self.assertIn("lookalike", flags)
+        self.assertEqual(result["sender"]["status"], "review")
+
+    def test_close_brand_typo_in_link_host_is_flagged(self):
+        result = analyze_message_security(
+            "", "Verify account", "Open https://paypaI.com/login"
+        )
+        flags = " ".join(result["links"]["links"][0]["flags"]).lower()
+        self.assertIn("lookalike", flags)
+        self.assertIn("paypal", flags)
+
+    def test_legitimate_google_co_in_is_not_flagged_as_lookalike(self):
+        result = analyze_message_security("", "", "Visit https://accounts.google.co.in/")
+        flags = " ".join(result["links"]["links"][0]["flags"]).lower()
+        self.assertNotIn("lookalike", flags)
+        self.assertNotIn("trusted-brand", flags)
+
     def test_invalid_sender_format_is_reported_without_blocking_analysis(self):
         result = analyze_message_security("not-an-email", "", "Normal message body.")
         self.assertEqual(result["sender"]["status"], "invalid")
