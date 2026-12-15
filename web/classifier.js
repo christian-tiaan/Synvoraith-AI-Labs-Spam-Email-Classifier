@@ -196,6 +196,17 @@ $("reset-form").addEventListener("click",()=>{
   const phishingEmpty=document.createElement("li");
   phishingEmpty.textContent="Phishing indicators will appear after analysis.";
   phishingSignals.append(phishingEmpty);
+  $("auth-overall").textContent="NOT PROVIDED";
+  $("auth-overall").className="security-status unknown";
+  $("auth-summary").textContent="Paste the original Authentication-Results header below to inspect the receiving mail server's reported authentication verdicts.";
+  ["spf","dkim","dmarc"].forEach(method=>{
+    const status=$("auth-"+method+"-status");
+    status.textContent="UNKNOWN";
+    status.className="security-status unknown";
+    $("auth-"+method+"-details").replaceChildren();
+  });
+  $("auth-signals").replaceChildren();
+  $("auth-disclaimer").textContent="No authentication results are inferred from the sender address alone. Pasted header text is not independently verified.";
   $("attachment-level").textContent="NOT ANALYZED";
   $("attachment-level").className="security-status unknown";
   $("attachment-count").textContent="0";
