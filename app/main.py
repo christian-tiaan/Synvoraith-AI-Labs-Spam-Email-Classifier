@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from app.verification import get_admin_overview, reserve_admin_login_attempt, clear_admin_login_failures, create_admin_session, admin_session_exists, revoke_admin_session, connect
 from app.email_validation import validate_address
+from app.message_security import analyze_message_security
 
 ROOT=Path(__file__).resolve().parents[1]; WEB=ROOT/"web"; MODELS=ROOT/"models"
 app=FastAPI(title="Synvoraith AI Labs — Spam Email Classifier",version="1.4.0")
@@ -36,6 +37,7 @@ async def security_headers(request: Request, call_next):
 app.mount("/assets",StaticFiles(directory=WEB),name="assets")
 model=None; metrics={}; counts={"total":0,"spam":0,"legitimate":0}; lock=Lock()
 class EmailInput(BaseModel):
+    sender_email:str=Field(default="",max_length=254)
     subject:str=Field(default="",max_length=500)
     body:str=Field(min_length=3,max_length=30000)
 class EmailValidationRequest(BaseModel):
@@ -419,4 +421,5 @@ def predict(payload:EmailInput):
     risk_analysis={"score":score,"level":risk_level,"signals":risk_signals,"matched_phrase_count":strong_total,"generic_word_count":generic_hits,"subject_indicator_count":len(strong_subject),"all_caps_subject_ratio":round(caps_ratio,2),"repeated_punctuation":punctuation_bursts}
     with lock:
         counts["total"]+=1; counts["spam" if is_spam else "legitimate"]+=1
-    return {"label":"SPAM" if is_spam else "LEGITIMATE","is_spam":is_spam,"spam_probability":round(spam*100,2),"legitimate_probability":round(ham*100,2),"indicators":indicators,"matched_terms":{"subject":subject_terms,"content":body_terms},"spam_word_matches":spam_word_matches,"risk_analysis":risk_analysis,"note":"Highlighted terms are common spam-related signals, not proof of spam. Model probabilities are estimates, not guarantees."}
+    security_checks=analyze_message_security(payload.sender_email,payload.subject,payload.body)
+    return {"label":"SPAM" if is_spam else "LEGITIMATE","is_spam":is_spam,"spam_probability":round(spam*100,2),"legitimate_probability":round(ham*100,2),"indicators":indicators,"matched_terms":{"subject":subject_terms,"content":body_terms},"spam_word_matches":spam_word_matches,"risk_analysis":risk_analysis,"security_checks":security_checks,"note":"Highlighted terms are common spam-related signals, not proof of spam. Sender and link checks are offline indicators, not authentication or reputation verification."}
