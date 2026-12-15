@@ -287,3 +287,8 @@ body[data-page="reports"] .about{display:block;margin-top:36px}
 body[data-page="reports"] .stats{margin-top:30px}
 @media(max-width:900px){body[data-page="classifier"] .workspace{grid-template-columns:1fr}}
 @media(max-width:760px){.app-nav{padding-left:16px;padding-right:16px}.app-nav a{font-size:9px}}
+
+/* Keep aggregate counters visible on the dashboard and statistics page. */
+body[data-page="dashboard"] #classifier,body[data-page="reports"] #classifier{display:block}
+body[data-page="dashboard"] #classifier .workspace,body[data-page="reports"] #classifier .workspace{display:none}
+body[data-page="dashboard"] #classifier .stats,body[data-page="reports"] #classifier .stats{display:flex}
