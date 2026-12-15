@@ -232,74 +232,79 @@ header{min-height:92px;height:auto;padding-top:12px;padding-bottom:12px;display:
 @media(max-width:560px){.url-risk-item-heading{align-items:flex-start;flex-direction:column}}
 
 
-/* Separate feature pages. Navigation changes the URL while preserving the current scan in memory. */
+
+/* Independent tool routes: shared input, one focused report per page. */
 .app-nav{max-width:1120px;margin:0 auto;padding:12px 24px 16px;display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #1c2a40}
 .app-nav a{font:10px 'DM Mono',monospace;color:#aab9ce;text-decoration:none;border:1px solid #2b3d56;border-radius:6px;padding:9px 11px}
 .app-nav a:hover,.app-nav a.active{color:#07111f;background:linear-gradient(100deg,#55d6e8,#a48bff);border-color:transparent}
-body[data-page="dashboard"] #email-check-panel,body[data-page="dashboard"] #classifier,
-body[data-page="dashboard"] .about{display:none}
-body[data-page="email"] #classifier,body[data-page="email"] .about,body[data-page="email"] .hero{display:none}
-body[data-page="email"] #email-check-panel{margin-top:36px!important}
-body[data-page="classifier"] #email-check-panel,body[data-page="classifier"] .about{display:none}
-body[data-page="classifier"] .security-check-panel{display:none}
-body[data-page="classifier"] .email-preview{display:none}
+#tool-directory{display:none;margin:30px 0 44px}
+body[data-page="dashboard"] #tool-directory{display:block}
+.directory-heading{margin-bottom:18px}
+.directory-heading h2{font:700 24px 'Space Grotesk';margin:8px 0}
+.directory-heading>p:last-child{color:#9eacc1;font-size:13px;line-height:1.7}
+.tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tool-card{display:flex;flex-direction:column;min-height:190px;padding:20px;text-decoration:none;color:inherit;background:linear-gradient(145deg,#121e32f5,#0e1727f5);border:1px solid #ffffff18;border-radius:12px;transition:border-color .2s,transform .2s}
+.tool-card:hover{border-color:#55d6e8;transform:translateY(-2px)}
+.tool-card>span{font:9px 'DM Mono',monospace;color:#e8bd6a;letter-spacing:.08em}
+.tool-card h3{font:650 17px 'Space Grotesk';margin:16px 0 7px}
+.tool-card p{font-size:12px;line-height:1.6;color:#9eacc1;margin:0 0 16px}
+.tool-card b{margin-top:auto;font:10px 'DM Mono',monospace;color:#65d7e7}
+body[data-page="dashboard"] #email-check-panel{display:none}
+body[data-page="dashboard"] #classifier{display:block}
+body[data-page="dashboard"] #classifier .workspace{display:none}
+body[data-page="dashboard"] #classifier .stats{display:grid}
+body[data-page="email"] #classifier,body[data-page="email"] .about,body[data-page="email"] #tool-directory{display:none}
+body[data-page="email"] #email-check-panel{margin:30px auto 44px!important}
+body[data-page="classifier"] #email-check-panel,body[data-page="classifier"] .about,body[data-page="classifier"] #tool-directory{display:none}
+body[data-page="classifier"] .security-check-panel,body[data-page="classifier"] .email-preview{display:none}
 body[data-page="classifier"] .workspace{grid-template-columns:minmax(220px,.7fr) minmax(280px,1fr) minmax(300px,1.1fr)}
-body[data-page="security"] #email-check-panel,body[data-page="security"] .about{display:none}
-body[data-page="security"] .spam-sidebar,body[data-page="security"] #form,body[data-page="security"] .email-preview,
-body[data-page="security"] #risk-panel,body[data-page="security"] .phishing-panel,body[data-page="security"] .domain-dns-panel,
-body[data-page="security"] .authentication-panel,body[data-page="security"] .attachment-panel,
-body[data-page="security"] #indicators,body[data-page="security"] .term-disclaimer,body[data-page="security"] #note,
-body[data-page="security"] #result>.verdict,body[data-page="security"] #result>.score,body[data-page="security"] #result>.meter{display:none}
-body[data-page="security"] .workspace{display:block;max-width:900px;margin:auto}
-body[data-page="security"] .workspace>article:nth-of-type(1){display:none}
+body[data-page="security"] #email-check-panel,body[data-page="security"] .about,body[data-page="security"] #tool-directory,
+body[data-page="dns"] #email-check-panel,body[data-page="dns"] .about,body[data-page="dns"] #tool-directory,
+body[data-page="authentication"] #email-check-panel,body[data-page="authentication"] .about,body[data-page="authentication"] #tool-directory,
+body[data-page="phishing"] #email-check-panel,body[data-page="phishing"] .about,body[data-page="phishing"] #tool-directory,
+body[data-page="attachments"] #email-check-panel,body[data-page="attachments"] .about,body[data-page="attachments"] #tool-directory{display:none}
+body[data-page="security"] .workspace,body[data-page="dns"] .workspace,body[data-page="authentication"] .workspace,
+body[data-page="phishing"] .workspace,body[data-page="attachments"] .workspace{
+ display:grid;grid-template-columns:minmax(280px,.85fr) minmax(0,1.15fr);align-items:start;max-width:1120px;margin:26px auto 0;gap:16px
+}
+body[data-page="security"] .spam-sidebar,body[data-page="dns"] .spam-sidebar,body[data-page="authentication"] .spam-sidebar,
+body[data-page="phishing"] .spam-sidebar,body[data-page="attachments"] .spam-sidebar{display:none}
+body[data-page="security"] #result,body[data-page="dns"] #result,body[data-page="authentication"] #result,
+body[data-page="phishing"] #result,body[data-page="attachments"] #result{display:block}
+body[data-page="security"] #empty,body[data-page="dns"] #empty,body[data-page="authentication"] #empty,
+body[data-page="phishing"] #empty,body[data-page="attachments"] #empty{display:none}
+body[data-page="security"] #result>.verdict,body[data-page="dns"] #result>.verdict,body[data-page="authentication"] #result>.verdict,
+body[data-page="phishing"] #result>.verdict,body[data-page="attachments"] #result>.verdict,
+body[data-page="security"] #result>.score,body[data-page="dns"] #result>.score,body[data-page="authentication"] #result>.score,
+body[data-page="phishing"] #result>.score,body[data-page="attachments"] #result>.score,
+body[data-page="security"] #result>.meter,body[data-page="dns"] #result>.meter,body[data-page="authentication"] #result>.meter,
+body[data-page="phishing"] #result>.meter,body[data-page="attachments"] #result>.meter,
+body[data-page="security"] #risk-panel,body[data-page="dns"] #risk-panel,body[data-page="authentication"] #risk-panel,
+body[data-page="phishing"] #risk-panel,body[data-page="attachments"] #risk-panel,
+body[data-page="security"] .email-preview,body[data-page="dns"] .email-preview,body[data-page="authentication"] .email-preview,
+body[data-page="phishing"] .email-preview,body[data-page="attachments"] .email-preview,
+body[data-page="security"] #indicators,body[data-page="dns"] #indicators,body[data-page="authentication"] #indicators,
+body[data-page="phishing"] #indicators,body[data-page="attachments"] #indicators,
+body[data-page="security"] .term-disclaimer,body[data-page="dns"] .term-disclaimer,body[data-page="authentication"] .term-disclaimer,
+body[data-page="phishing"] .term-disclaimer,body[data-page="attachments"] .term-disclaimer,
+body[data-page="security"] #note,body[data-page="dns"] #note,body[data-page="authentication"] #note,
+body[data-page="phishing"] #note,body[data-page="attachments"] #note{display:none}
+body[data-page="security"] .security-check-panel:not(.url-risk-panel),
+body[data-page="dns"] .security-check-panel:not(.domain-dns-panel),
+body[data-page="authentication"] .security-check-panel:not(.authentication-panel),
+body[data-page="phishing"] .security-check-panel:not(.phishing-panel),
+body[data-page="attachments"] .security-check-panel:not(.attachment-panel){display:none}
+body[data-page="security"] #result .security-check-panel:first-of-type{display:block!important}
 body[data-page="security"] .url-risk-panel{display:block}
-body[data-page="security"] .security-check-panel:not(.url-risk-panel){display:none}
-body[data-page="dns"] #email-check-panel,body[data-page="dns"] .about,body[data-page="dns"] .spam-sidebar,
-body[data-page="dns"] #form,body[data-page="dns"] .email-preview,body[data-page="dns"] #risk-panel,
-body[data-page="dns"] .security-check-panel:not(.domain-dns-panel),body[data-page="dns"] #indicators,
-body[data-page="dns"] .term-disclaimer,body[data-page="dns"] #note,body[data-page="dns"] #result>.verdict,
-body[data-page="dns"] #result>.score,body[data-page="dns"] #result>.meter{display:none}
-body[data-page="dns"] .workspace{display:block;max-width:900px;margin:auto}
-body[data-page="dns"] .workspace>article:first-of-type{display:none}
-body[data-page="authentication"] #email-check-panel,body[data-page="authentication"] .about,body[data-page="authentication"] .spam-sidebar,
-body[data-page="authentication"] #form,body[data-page="authentication"] .email-preview,body[data-page="authentication"] #risk-panel,
-body[data-page="authentication"] .security-check-panel:not(.authentication-panel),body[data-page="authentication"] #indicators,
-body[data-page="authentication"] .term-disclaimer,body[data-page="authentication"] #note,body[data-page="authentication"] #result>.verdict,
-body[data-page="authentication"] #result>.score,body[data-page="authentication"] #result>.meter{display:none}
-body[data-page="authentication"] .workspace{display:block;max-width:900px;margin:auto}
-body[data-page="authentication"] .workspace>article:first-of-type{display:none}
-body[data-page="phishing"] #email-check-panel,body[data-page="phishing"] .about,body[data-page="phishing"] .spam-sidebar,
-body[data-page="phishing"] #form,body[data-page="phishing"] .email-preview,body[data-page="phishing"] #risk-panel,
-body[data-page="phishing"] .security-check-panel:not(.phishing-panel),body[data-page="phishing"] #indicators,
-body[data-page="phishing"] .term-disclaimer,body[data-page="phishing"] #note,body[data-page="phishing"] #result>.verdict,
-body[data-page="phishing"] #result>.score,body[data-page="phishing"] #result>.meter{display:none}
-body[data-page="phishing"] .workspace{display:block;max-width:900px;margin:auto}
-body[data-page="phishing"] .workspace>article:first-of-type{display:none}
-body[data-page="attachments"] #email-check-panel,body[data-page="attachments"] .about,body[data-page="attachments"] .spam-sidebar,
-body[data-page="attachments"] #form,body[data-page="attachments"] .email-preview,body[data-page="attachments"] #risk-panel,
-body[data-page="attachments"] .security-check-panel:not(.attachment-panel),body[data-page="attachments"] #indicators,
-body[data-page="attachments"] .term-disclaimer,body[data-page="attachments"] #note,body[data-page="attachments"] #result>.verdict,
-body[data-page="attachments"] #result>.score,body[data-page="attachments"] #result>.meter{display:none}
-body[data-page="attachments"] .workspace{display:block;max-width:900px;margin:auto}
-body[data-page="attachments"] .workspace>article:first-of-type{display:none}
-body[data-page="reports"] #email-check-panel,body[data-page="reports"] #classifier,body[data-page="reports"] .hero{display:none}
-body[data-page="reports"] .about{display:block;margin-top:36px}
-body[data-page="reports"] .stats{margin-top:30px}
-@media(max-width:900px){body[data-page="classifier"] .workspace{grid-template-columns:1fr}}
-@media(max-width:760px){.app-nav{padding-left:16px;padding-right:16px}.app-nav a{font-size:9px}}
-
-/* Keep aggregate counters visible on the dashboard and statistics page. */
-body[data-page="dashboard"] #classifier,body[data-page="reports"] #classifier{display:block}
-body[data-page="dashboard"] #classifier .workspace,body[data-page="reports"] #classifier .workspace{display:none}
-body[data-page="dashboard"] #classifier .stats,body[data-page="reports"] #classifier .stats{display:flex}
-
-/* Detail routes show their report shell even before the first scan, with explicit not-analyzed states. */
-body[data-page="security"] #result.hide,body[data-page="dns"] #result.hide,
-body[data-page="authentication"] #result.hide,body[data-page="phishing"] #result.hide,
-body[data-page="attachments"] #result.hide{display:block}
-body[data-page="security"] #empty,body[data-page="dns"] #empty,
-body[data-page="authentication"] #empty,body[data-page="phishing"] #empty,
-body[data-page="attachments"] #empty{display:none}
-
-/* Sender and embedded-link findings belong alongside the URL risk report. */
-body[data-page="security"] #result .security-check-panel:first-of-type{display:block}
+body[data-page="reports"] #email-check-panel,body[data-page="reports"] #tool-directory{display:none}
+body[data-page="reports"] .about{display:grid;margin-top:30px}
+body[data-page="reports"] #classifier{display:block}
+body[data-page="reports"] #classifier .workspace{display:none}
+body[data-page="reports"] #classifier .stats{display:grid;margin-top:28px}
+@media(max-width:980px){.tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-page="classifier"] .workspace{grid-template-columns:1fr}}
+@media(max-width:760px){
+ .app-nav{padding-left:16px;padding-right:16px}.app-nav a{font-size:9px}
+ .tool-grid{grid-template-columns:1fr}
+ body[data-page="security"] .workspace,body[data-page="dns"] .workspace,body[data-page="authentication"] .workspace,
+ body[data-page="phishing"] .workspace,body[data-page="attachments"] .workspace{grid-template-columns:1fr}
+}
