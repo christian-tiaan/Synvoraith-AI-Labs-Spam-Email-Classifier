@@ -324,3 +324,52 @@ body[data-page="reports"] #scan-history{display:block}
 #clear-history{border:1px solid #42536b;border-radius:6px;padding:9px 12px;background:#172940;color:#dceeff;font:10px 'DM Mono',monospace;cursor:pointer}
 #clear-history:hover{border-color:#e5a25d}
 @media(max-width:760px){.history-row{grid-template-columns:1fr 1fr}.history-row>div:first-child{grid-column:1/-1}}
+
+/* Compact, wide email-analysis workspace (CSS-only layout update) */
+@media (min-width: 1100px) {
+  body[data-page="classifier"] main { max-width: 1480px; }
+  body[data-page="classifier"] .workspace {
+    grid-template-columns: minmax(210px,.72fr) minmax(500px,1.55fr) minmax(340px,1.05fr);
+    gap: 14px;
+  }
+  body[data-page="classifier"] .workspace > article.panel { padding: 18px; }
+  body[data-page="classifier"] .workspace > article.panel:first-of-type #form {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    column-gap: 14px;
+    row-gap: 3px;
+    align-items: start;
+  }
+  body[data-page="classifier"] #form > :nth-child(1),
+  body[data-page="classifier"] #form > :nth-child(2) { grid-column: 1; }
+  body[data-page="classifier"] #form > :nth-child(3),
+  body[data-page="classifier"] #form > :nth-child(4) { grid-column: 2; }
+  body[data-page="classifier"] #form > :nth-child(5),
+  body[data-page="classifier"] #form > :nth-child(6),
+  body[data-page="classifier"] #form > :nth-child(7) { grid-column: 1; }
+  body[data-page="classifier"] #form > :nth-child(8),
+  body[data-page="classifier"] #form > :nth-child(9),
+  body[data-page="classifier"] #form > :nth-child(10) { grid-column: 2; }
+  body[data-page="classifier"] #form > :nth-child(11),
+  body[data-page="classifier"] #form > :nth-child(12),
+  body[data-page="classifier"] #form > :nth-child(13) { grid-column: 1 / -1; }
+  body[data-page="classifier"] #form input { margin-bottom: 8px; padding: 10px 11px; }
+  body[data-page="classifier"] #form textarea { margin-bottom: 7px; padding: 9px 11px; line-height: 1.4; }
+  body[data-page="classifier"] #authentication-headers,
+  body[data-page="classifier"] #attachment-names { height: 66px; min-height: 66px; }
+  body[data-page="classifier"] #body { height: 142px; min-height: 142px; }
+  body[data-page="classifier"] #form label { margin: 4px 0 5px; }
+  body[data-page="classifier"] #form .privacy { margin: 0 0 7px; font-size: .66rem; line-height: 1.35; }
+  body[data-page="classifier"] #form .actions { margin-top: 4px; }
+  body[data-page="classifier"] .workspace > article.panel:first-of-type > .privacy { margin-top: 8px; }
+  body[data-page="classifier"] .spam-sidebar { padding: 14px; }
+}
+@media (min-width: 761px) and (max-width: 1099px) {
+  body[data-page="classifier"] .workspace {
+    grid-template-columns: minmax(190px,.65fr) minmax(0,1.35fr);
+  }
+  body[data-page="classifier"] .workspace > article.panel:first-of-type { grid-column: 2; }
+  body[data-page="classifier"] .workspace > article.panel:last-of-type { grid-column: 2; }
+  body[data-page="classifier"] #form input { margin-bottom: 10px; }
+  body[data-page="classifier"] #form textarea { margin-bottom: 9px; }
+}
