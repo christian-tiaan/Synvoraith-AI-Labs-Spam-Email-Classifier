@@ -214,7 +214,7 @@ def analyze_links(message: str, sender_domain: str | None = None) -> dict:
                     redirect_targets.append(target_host)
         if redirect_targets:
             flags.append(
-                "URL contains an external destination (possibly encoded) in a redirect parameter; "
+                "URL contains an external redirect destination (possibly encoded) in a redirect parameter; "
                 "the eventual destination has not been checked."
             )
         # A transparent, rule-based URL risk summary. It does not query reputation
