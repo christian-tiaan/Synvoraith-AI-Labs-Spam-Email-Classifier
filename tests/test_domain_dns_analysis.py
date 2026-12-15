@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import patch
 from app.domain_dns_analysis import analyze_domain_dns
+from app.email_validation import DNSLookupUnavailable
 
 
 def txt_result(*values):
@@ -59,12 +60,12 @@ class DomainDnsAnalysisTests(unittest.TestCase):
         self.assertEqual(analyze_domain_dns("")["status"], "not_provided")
         self.assertEqual(analyze_domain_dns("not-an-email")["status"], "invalid_sender")
 
-    @patch("app.domain_dns_analysis._dns_query", side_effect=Exception("unexpected"))
-    def test_no_reputation_claim_is_made(self, query):
-        # Unexpected resolver exceptions are deliberately surfaced to test callers;
-        # expected network failures are handled by DNSLookupUnavailable.
-        with self.assertRaises(Exception):
-            analyze_domain_dns("user@example.com")
+    @patch("app.domain_dns_analysis._dns_query", side_effect=DNSLookupUnavailable("offline"))
+    def test_dns_outage_is_reported_as_incomplete(self, query):
+        result = analyze_domain_dns("user@example.com")
+        self.assertEqual(result["overall"], "incomplete")
+        self.assertTrue(all(item["status"] == "unknown" for item in result["checks"].values()))
+        self.assertIn("not a domain reputation", result["disclaimer"].lower())
 
 
 if __name__ == "__main__":
