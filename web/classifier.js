@@ -295,7 +295,43 @@ classifierForm.addEventListener("submit",async event=>{
     $("url-risk-high").textContent=String(urlRisk.high_count||0);
     $("url-risk-moderate").textContent=String(urlRisk.moderate_count||0);
     $("url-risk-low").textContent=String(urlRisk.low_count||0);
-    $("url-risk-disclaimer").textContent=urlRisk.disclaimer||"Offline structural analysis only; not a safety verdict.";
+    const urlRiskDetails=$("url-risk-details");
+    urlRiskDetails.replaceChildren();
+    const urlItems=(links.links||[]);
+    if(!urlItems.length){
+      const empty=document.createElement("p");
+      empty.className="sidebar-empty";
+      empty.textContent="No URLs were detected in the subject or message.";
+      urlRiskDetails.append(empty);
+    }
+    urlItems.forEach((link,index)=>{
+      const card=document.createElement("article");
+      card.className="url-risk-item "+(link.risk_level||"unknown");
+      const top=document.createElement("div");
+      top.className="url-risk-item-heading";
+      const host=document.createElement("strong");
+      host.textContent=link.host||("URL "+(index+1));
+      const status=document.createElement("span");
+      status.className="security-status "+(link.risk_level||"unknown");
+      status.textContent=(link.risk_level||"unknown").toUpperCase()+" · "+String(link.risk_score??0)+"/100";
+      top.append(host,status);
+      card.append(top);
+      const scheme=document.createElement("p");
+      scheme.className="url-risk-scheme";
+      scheme.textContent="Scheme: "+(link.scheme||"unknown");
+      card.append(scheme);
+      const reasons=document.createElement("ul");
+      reasons.className="url-risk-reasons";
+      const entries=(link.risk_reasons&&link.risk_reasons.length)?link.risk_reasons:(link.flags||[]);
+      (entries.length?entries:["No structural warning indicators were detected."]).forEach(reason=>{
+        const li=document.createElement("li");
+        li.textContent=reason;
+        reasons.append(li);
+      });
+      card.append(reasons);
+      urlRiskDetails.append(card);
+    });
+        $("url-risk-disclaimer").textContent=urlRisk.disclaimer||"Offline structural analysis only; not a safety verdict.";
     const phishing=data.phishing_analysis||{};
     const phishingLevel=$("phishing-level");
     phishingLevel.textContent=(phishing.level||"not analyzed").replaceAll("_"," ").toUpperCase();
