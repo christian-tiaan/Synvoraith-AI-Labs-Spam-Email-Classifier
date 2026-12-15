@@ -115,9 +115,22 @@ class MessageSecurityTests(unittest.TestCase):
         result = analyze_message_security(
             "", "", "Visit https://trusted.example/continue?next=https%3A%2F%2Fevil.example%2Flogin"
         )
-        flags = " ".join(result["links"]["links"][0]["flags"]).lower()
+        link = result["links"]["links"][0]
+        flags = " ".join(link["flags"]).lower()
         self.assertIn("external destination", flags)
         self.assertIn("not been checked", flags)
+        self.assertEqual(link["redirect_targets"], ["evil.example"])
+
+    def test_double_encoded_and_protocol_relative_redirects_are_detected(self):
+        samples = [
+            "https://trusted.example/go?url=https%253A%252F%252Fevil.example%252Flogin",
+            "https://trusted.example/go?next=%252F%252Fevil.example%252Flogin",
+        ]
+        for sample in samples:
+            with self.subTest(sample=sample):
+                link = analyze_message_security("", "", sample)["links"]["links"][0]
+                self.assertIn("evil.example", link["redirect_targets"])
+                self.assertTrue(any("redirect destination" in flag.lower() for flag in link["flags"]))
 
     def test_legitimate_brand_subdomain_is_not_flagged(self):
         result = analyze_message_security(
