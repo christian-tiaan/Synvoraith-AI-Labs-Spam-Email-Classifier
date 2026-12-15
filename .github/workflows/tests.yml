@@ -76,8 +76,8 @@ jobs:
                       result = json.loads(response.read().decode("utf-8"))
                   attachment = result.get("attachment_analysis", {})
                   files = attachment.get("attachments", [])
-                  if len(files) != 2:
-                      raise RuntimeError(f"Expected 2 attachment results, received {len(files)}")
+                  if len(files) != 3:
+                      raise RuntimeError(f"Expected 3 attachment results, received {len(files)}")
                   first_flags = " ".join(files[0].get("flags", [])).lower()
                   second_flags = " ".join(files[1].get("flags", [])).lower()
                   if "extension mismatch" not in first_flags:
