@@ -121,6 +121,82 @@ emailForm.addEventListener("submit",async event=>{
   }
 });
 
+const HISTORY_KEY="synvoraith.scanHistory.v1";
+
+function readScanHistory(){
+  try{
+    const value=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");
+    return Array.isArray(value)?value.filter(item=>item&&typeof item==="object"):[];
+  }catch(_error){return [];}
+}
+
+function saveScanSummary(data){
+  const history=readScanHistory();
+  const record={
+    createdAt:new Date().toISOString(),
+    label:String(data.label||"UNKNOWN"),
+    spamProbability:Number(data.spam_probability||0),
+    riskScore:Number((data.risk_analysis||{}).score||0),
+    riskLevel:String((data.risk_analysis||{}).level||"unknown"),
+    phishingLevel:String((data.phishing_analysis||{}).level||"unknown"),
+    urlCount:Number((((data.security_checks||{}).links)||{}).count||0),
+    attachmentCount:Number(((data.attachment_analysis||{}).attachment_count)||0)
+  };
+  try{localStorage.setItem(HISTORY_KEY,JSON.stringify([record,...history].slice(0,30)));}
+  catch(_error){/* Private browsing or storage limits may disable local history. */}
+}
+
+function renderScanHistory(){
+  const container=$("history-list");
+  if(!container)return;
+  container.replaceChildren();
+  const history=readScanHistory();
+  if(!history.length){
+    const empty=document.createElement("p");
+    empty.className="history-empty";
+    empty.textContent="No saved scan summaries yet. Run a classification to create your first report entry.";
+    container.append(empty);
+    return;
+  }
+  history.forEach(record=>{
+    const row=document.createElement("article");
+    row.className="history-row";
+    const date=document.createElement("div");
+    const dateStrong=document.createElement("strong");
+    const parsedDate=new Date(record.createdAt);
+    dateStrong.textContent=Number.isNaN(parsedDate.getTime())?"Saved scan":parsedDate.toLocaleString();
+    const dateSmall=document.createElement("small");
+    dateSmall.textContent="LOCAL BROWSER RECORD";
+    date.append(dateStrong,dateSmall);
+    row.append(date);
+    const addMetric=(label,value)=>{
+      const cell=document.createElement("div");
+      cell.className="history-metric";
+      const name=document.createElement("small");
+      name.textContent=label.toUpperCase();
+      const result=document.createElement("strong");
+      result.textContent=String(value);
+      cell.append(name,result);
+      row.append(cell);
+    };
+    addMetric("Classification",record.label||"UNKNOWN");
+    addMetric("Spam probability",Number(record.spamProbability||0).toFixed(1)+"%");
+    addMetric("Context risk",String(record.riskLevel||"unknown").toUpperCase()+" · "+Number(record.riskScore||0)+"/100");
+    addMetric("Phishing",String(record.phishingLevel||"unknown").toUpperCase());
+    addMetric("URLs",Number(record.urlCount||0));
+    addMetric("Attachments",Number(record.attachmentCount||0));
+    container.append(row);
+  });
+}
+
+const clearHistoryButton=$("clear-history");
+if(clearHistoryButton){
+  clearHistoryButton.addEventListener("click",()=>{
+    try{localStorage.removeItem(HISTORY_KEY);}catch(_error){}
+    renderScanHistory();
+  });
+}
+
 async function stats(){
   try{
     const response=await fetch("/api/stats");
@@ -536,6 +612,8 @@ classifierForm.addEventListener("submit",async event=>{
     $("note").textContent=data.note;
     $("state").textContent="ANALYSIS COMPLETE";
     view("result");
+    saveScanSummary(data);
+    renderScanHistory();
     stats();
   }catch(problem){
     $("error").textContent=problem.message;
@@ -546,3 +624,4 @@ classifierForm.addEventListener("submit",async event=>{
 });
 
 stats();
+renderScanHistory();
