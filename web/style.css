@@ -217,3 +217,16 @@ header{min-height:92px;height:auto;padding-top:12px;padding-bottom:12px;display:
 #link-count{display:inline-block;margin-left:5px;padding:2px 7px;border-radius:20px;background:#ffc92818;color:#ffd36b}
 .security-disclaimer{margin:12px 0 0;color:#8292a9;font-size:.66rem;line-height:1.55}
 @media(max-width:600px){.security-grid{grid-template-columns:1fr}}
+
+/* Individual URL structural risk findings */
+.url-risk-details{display:grid;gap:10px;margin:16px 0}
+.url-risk-item{padding:14px;border:1px solid rgba(255,255,255,.12);border-left:3px solid #8292aa;border-radius:8px;background:rgba(255,255,255,.025);min-width:0}
+.url-risk-item.high{border-left-color:#ff596d}
+.url-risk-item.moderate{border-left-color:#f0b64d}
+.url-risk-item.low{border-left-color:#65e0b0}
+.url-risk-item-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.url-risk-item-heading strong{font:600 13px ui-monospace,monospace;overflow-wrap:anywhere;color:#f4f7fb}
+.url-risk-scheme{font-size:10px;color:#93a2b8;margin:6px 0}
+.url-risk-reasons{margin:8px 0 0;padding-left:18px;color:#c4cfdf;font-size:11px;line-height:1.65;overflow-wrap:anywhere}
+.url-risk-item .security-status{font:9px ui-monospace,monospace;letter-spacing:.5px}
+@media(max-width:560px){.url-risk-item-heading{align-items:flex-start;flex-direction:column}}
