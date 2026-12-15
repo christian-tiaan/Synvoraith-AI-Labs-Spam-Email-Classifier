@@ -6,7 +6,7 @@ import joblib
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from app.verification import get_admin_overview, reserve_admin_login_attempt, clear_admin_login_failures, create_admin_session, admin_session_exists, revoke_admin_session, connect
 from app.email_validation import validate_address
 from app.message_security import analyze_message_security
@@ -40,6 +40,18 @@ class EmailInput(BaseModel):
     sender_email:str=Field(default="",max_length=254)
     subject:str=Field(default="",max_length=500)
     body:str=Field(min_length=3,max_length=30000)
+
+    @field_validator("sender_email", "subject", "body", mode="before")
+    @classmethod
+    def trim_text_fields(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("body")
+    @classmethod
+    def require_non_whitespace_body(cls, value):
+        if not value:
+            raise ValueError("Email content must contain at least one non-whitespace character.")
+        return value
 class EmailValidationRequest(BaseModel):
     email:str=Field(min_length=1,max_length=254)
 class AdminLoginRequest(BaseModel):
