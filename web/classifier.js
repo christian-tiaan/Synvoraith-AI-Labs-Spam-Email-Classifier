@@ -239,6 +239,18 @@ classifierForm.addEventListener("submit",async event=>{
     const linkFlags=$("link-check-flags");
     linkFlags.replaceChildren();
     (links.flags||[]).forEach(flag=>{const item=document.createElement("li");item.textContent=flag;linkFlags.append(item);});
+    const phishing=data.phishing_analysis||{};
+    const phishingLevel=$("phishing-level");
+    phishingLevel.textContent=(phishing.level||"not analyzed").replaceAll("_"," ").toUpperCase();
+    phishingLevel.className="security-status "+(phishing.level||"unknown");
+    $("phishing-score").textContent=String(phishing.score||0)+"/100";
+    const phishingSignals=$("phishing-signals");
+    phishingSignals.replaceChildren();
+    (phishing.signals&&phishing.signals.length?phishing.signals:["No phishing text patterns detected."]).forEach(signal=>{
+      const item=document.createElement("li");
+      item.textContent=signal;
+      phishingSignals.append(item);
+    });
     const linkHosts=$("link-host-list");
     linkHosts.replaceChildren();
     (links.links||[]).forEach(link=>{
