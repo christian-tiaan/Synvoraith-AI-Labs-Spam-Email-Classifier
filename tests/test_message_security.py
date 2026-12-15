@@ -61,6 +61,39 @@ class MessageSecurityTests(unittest.TestCase):
         flags = " ".join(result["links"]["links"][0]["flags"]).lower()
         self.assertNotIn("trusted-brand", flags)
 
+
+    def test_brand_display_name_on_unrelated_sender_domain_is_flagged(self):
+        result = analyze_message_security(
+            '"PayPal Security" <alerts@mailer-example.test>',
+            "Account notice",
+            "Please review the notice.",
+        )
+        self.assertEqual(result["sender"]["status"], "review")
+        flags = " ".join(result["sender"]["flags"]).lower()
+        self.assertIn("display name", flags)
+        self.assertIn("paypal", flags)
+        self.assertIn("third-party sending", flags)
+
+    def test_brand_word_in_sender_domain_is_flagged(self):
+        result = analyze_message_security(
+            "alerts@paypal-security.example",
+            "Account notice",
+            "Please review the notice.",
+        )
+        self.assertEqual(result["sender"]["status"], "review")
+        flags = " ".join(result["sender"]["flags"]).lower()
+        self.assertIn("trusted-brand", flags)
+        self.assertIn("paypal", flags)
+
+    def test_brand_display_name_with_matching_brand_domain_is_not_flagged(self):
+        result = analyze_message_security(
+            '"PayPal Security" <alerts@paypal.com>',
+            "Account notice",
+            "Please review the notice.",
+        )
+        self.assertEqual(result["sender"]["status"], "no_obvious_flags")
+        self.assertEqual(result["sender"]["flags"], [])
+
     def test_invalid_sender_format_is_reported_without_blocking_analysis(self):
         result = analyze_message_security("not-an-email", "", "Normal message body.")
         self.assertEqual(result["sender"]["status"], "invalid")
