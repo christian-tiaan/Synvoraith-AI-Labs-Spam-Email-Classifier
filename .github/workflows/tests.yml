@@ -166,3 +166,17 @@ jobs:
                       raise SystemExit(f"Live API smoke test failed: {last_error}")
                   time.sleep(10)
           PY
+      - name: Install Chromium browser test dependencies
+        run: |
+          python -m pip install --disable-pip-version-check playwright
+          python -m playwright install --with-deps chromium
+      - name: Test live website in desktop, tablet and mobile browsers
+        run: python scripts/live_browser_smoke.py
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: synvoraith-live-browser-screenshots
+          path: browser-artifacts/
+          if-no-files-found: ignore
+          retention-days: 7
