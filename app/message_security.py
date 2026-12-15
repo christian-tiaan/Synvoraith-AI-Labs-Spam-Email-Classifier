@@ -125,9 +125,13 @@ def analyze_links(message: str, sender_domain: str | None = None) -> dict:
             continue
         seen.add(candidate.lower())
         parsed = urlsplit(candidate if "://" in candidate else "https://" + candidate)
-        host = (parsed.hostname or "").lower().rstrip(".")
-        if not host:
+        raw_host = (parsed.hostname or "").lower().rstrip(".")
+        if not raw_host:
             continue
+        try:
+            host = raw_host.encode("idna").decode("ascii").lower()
+        except UnicodeError:
+            host = raw_host
         flags = _host_flags(host)
         if parsed.username is not None or parsed.password is not None:
             flags.append("URL contains user-information before the hostname; this can disguise the actual destination.")
