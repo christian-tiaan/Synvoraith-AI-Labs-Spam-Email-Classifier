@@ -90,6 +90,11 @@ jobs:
                   third_flags = " ".join(files[2].get("flags", [])).lower()
                   if files[2].get("risk") != "review" or "macro-enabled" not in third_flags:
                       raise RuntimeError(f"Macro-enabled Office document review warning missing: {files[2]}")
+                  domain_dns = result.get("domain_dns_analysis", {})
+                  if domain_dns.get("domain") != "example.com":
+                      raise RuntimeError(f"Sender-domain DNS analysis missing or incorrect: {domain_dns}")
+                  if not all(key in domain_dns.get("checks", {}) for key in ("mx", "spf", "dmarc")):
+                      raise RuntimeError(f"MX/SPF/DMARC checks missing from live response: {domain_dns}")
                   auth = result.get("authentication_analysis", {})
                   if auth.get("overall") != "pass":
                       raise RuntimeError(f"SPF/DKIM/DMARC header analysis did not report all three passes: {auth}")
