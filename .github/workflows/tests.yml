@@ -1,4 +1,4 @@
-name: Python tests
+name: Python tests and live API smoke test
 
 on:
   push:
@@ -37,3 +37,60 @@ jobs:
         run: python -m scripts.check_frontend
       - name: Run application checks
         run: python -m unittest discover -s tests -v
+
+  live-api-smoke-test:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: application-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for Render deployment and test the live prediction API
+        run: |
+          python - <<'PY'
+          import json
+          import time
+          import urllib.error
+          import urllib.request
+
+          base = "https://synvoraith-ai-labs-spam-classifier-e1vn.onrender.com"
+          payload = {
+              "sender_email": "security@example.com",
+              "subject": "Attachment inspection smoke test",
+              "body": "Please review this sample message.",
+              "attachment_names": ["invoice.exe.pdf", "backup.tar.gz"],
+          }
+          last_error = "No successful response received."
+          for attempt in range(1, 41):
+              try:
+                  health_req = urllib.request.Request(base + "/api/health", headers={"User-Agent": "Synvoraith-Live-Smoke-Test"})
+                  with urllib.request.urlopen(health_req, timeout=20) as response:
+                      health = json.loads(response.read().decode("utf-8"))
+                  if health.get("status") != "ok":
+                      raise RuntimeError(f"Health endpoint not ready: {health}")
+                  request = urllib.request.Request(
+                      base + "/api/predict",
+                      data=json.dumps(payload).encode("utf-8"),
+                      headers={"Content-Type": "application/json", "User-Agent": "Synvoraith-Live-Smoke-Test"},
+                      method="POST",
+                  )
+                  with urllib.request.urlopen(request, timeout=30) as response:
+                      result = json.loads(response.read().decode("utf-8"))
+                  attachment = result.get("attachment_analysis", {})
+                  files = attachment.get("attachments", [])
+                  if len(files) != 2:
+                      raise RuntimeError(f"Expected 2 attachment results, received {len(files)}")
+                  first_flags = " ".join(files[0].get("flags", [])).lower()
+                  second_flags = " ".join(files[1].get("flags", [])).lower()
+                  if "extension mismatch" not in first_flags:
+                      raise RuntimeError(f"Executable/document extension mismatch was not detected: {files[0]}")
+                  if "archive contents were not inspected" not in second_flags:
+                      raise RuntimeError(f"Archive limitation warning missing: {files[1]}")
+                  print("Live /api/health and /api/predict checks passed.")
+                  print(f"Attachment risk level: {attachment.get('level')}; files checked: {len(files)}.")
+                  break
+              except Exception as exc:
+                  last_error = str(exc)
+                  print(f"Attempt {attempt}/40: {last_error}")
+                  if attempt == 40:
+                      raise SystemExit(f"Live API smoke test failed: {last_error}")
+                  time.sleep(10)
+          PY
