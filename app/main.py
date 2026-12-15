@@ -11,6 +11,7 @@ from app.verification import get_admin_overview, reserve_admin_login_attempt, cl
 from app.email_validation import validate_address
 from app.message_security import analyze_message_security
 from app.phishing_analysis import analyze_phishing_risk
+from app.attachment_analysis import analyze_attachments
 
 ROOT=Path(__file__).resolve().parents[1]; WEB=ROOT/"web"; MODELS=ROOT/"models"
 app=FastAPI(title="Synvoraith AI Labs — Spam Email Classifier",version="1.4.0")
@@ -41,6 +42,7 @@ class EmailInput(BaseModel):
     sender_email:str=Field(default="",max_length=254)
     subject:str=Field(default="",max_length=500)
     body:str=Field(min_length=3,max_length=30000)
+    attachment_names:list[str]=Field(default_factory=list,max_length=20)
 
     @field_validator("sender_email", "subject", "body", mode="before")
     @classmethod
@@ -53,6 +55,26 @@ class EmailInput(BaseModel):
         if not value:
             raise ValueError("Email content must contain at least one non-whitespace character.")
         return value
+
+    @field_validator("attachment_names", mode="before")
+    @classmethod
+    def clean_attachment_names(cls, value):
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            raise ValueError("Attachment names must be supplied as a list.")
+        if len(value) > 20:
+            raise ValueError("A maximum of 20 attachment names can be checked at once.")
+        cleaned = []
+        for name in value:
+            if not isinstance(name, str):
+                raise ValueError("Each attachment name must be text.")
+            name = name.strip()
+            if len(name) > 255:
+                raise ValueError("Attachment filenames must be 255 characters or fewer.")
+            if name:
+                cleaned.append(name)
+        return cleaned
 class EmailValidationRequest(BaseModel):
     email:str=Field(min_length=1,max_length=254)
 class AdminLoginRequest(BaseModel):
@@ -436,4 +458,5 @@ def predict(payload:EmailInput):
         counts["total"]+=1; counts["spam" if is_spam else "legitimate"]+=1
     security_checks=analyze_message_security(payload.sender_email,payload.subject,payload.body)
     phishing_analysis=analyze_phishing_risk(payload.sender_email,payload.subject,payload.body)
-    return {"label":"SPAM" if is_spam else "LEGITIMATE","is_spam":is_spam,"spam_probability":round(spam*100,2),"legitimate_probability":round(ham*100,2),"indicators":indicators,"matched_terms":{"subject":subject_terms,"content":body_terms},"spam_word_matches":spam_word_matches,"risk_analysis":risk_analysis,"security_checks":security_checks,"phishing_analysis":phishing_analysis,"note":"Highlighted terms are common spam-related signals, not proof of spam. Sender and link checks are offline indicators, not authentication or reputation verification."}
+    attachment_analysis=analyze_attachments(payload.attachment_names,payload.subject,payload.body)
+    return {"label":"SPAM" if is_spam else "LEGITIMATE","is_spam":is_spam,"spam_probability":round(spam*100,2),"legitimate_probability":round(ham*100,2),"indicators":indicators,"matched_terms":{"subject":subject_terms,"content":body_terms},"spam_word_matches":spam_word_matches,"risk_analysis":risk_analysis,"security_checks":security_checks,"phishing_analysis":phishing_analysis,"attachment_analysis":attachment_analysis,"note":"Highlighted terms are common spam-related signals, not proof of spam. Sender and link checks are offline indicators, not authentication or reputation verification."}
