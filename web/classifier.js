@@ -20,7 +20,7 @@
       authentication:"Parse the receiving mail server's reported SPF, DKIM and DMARC results from original message headers.",
       phishing:"Review offline signals for credential requests, payment pressure, urgency and impersonation language.",
       attachments:"Inspect attachment filenames and related message language without uploading or opening files.",
-      reports:"Review aggregate classification counters and model information. Individual scan history is not stored in this version."
+      reports:"Review aggregate classification counters and recent privacy-minimized scan summaries stored only in this browser."
     };
     const heading=document.querySelector(".hero h1");
     const intro=document.querySelector(".hero .intro");
