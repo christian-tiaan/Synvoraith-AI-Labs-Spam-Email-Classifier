@@ -159,7 +159,7 @@ class MessageSecurityTests(unittest.TestCase):
         by_host = {item["host"]: item for item in result["links"]["links"]}
         self.assertEqual(by_host["paypa1.example"]["risk_level"], "high")
         self.assertEqual(by_host["bit.ly"]["risk_level"], "moderate")
-        self.assertIn("not opened", report["disclaimer"].lower())
+        self.assertIn("links are never opened", report["disclaimer"].lower())
 
     def test_clean_structural_url_is_low_not_a_safety_verdict(self):
         result = analyze_message_security("", "", "See https://example.org/help")
