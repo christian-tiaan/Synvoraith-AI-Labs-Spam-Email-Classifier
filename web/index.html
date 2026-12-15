@@ -57,6 +57,8 @@
 <article class="panel">
 <div class="heading"><h2>Analyze an email</h2><small>SPAM DETECTION</small></div>
 <form id="form">
+<label for="sender-email">SENDER EMAIL <small>OPTIONAL</small></label>
+<input id="sender-email" type="text" maxlength="254" autocomplete="off" placeholder="sender@example.com">
 <label for="subject">EMAIL SUBJECT <small>OPTIONAL</small></label>
 <input id="subject" maxlength="500" placeholder="Enter the email subject">
 <label for="body">EMAIL CONTENT</label>
@@ -74,6 +76,7 @@
 <div class="score"><span>Spam probability</span><b id="spam-score">0%</b></div><div class="meter"><span id="spam-meter"></span></div>
 <div class="score"><span>Legitimate probability</span><b id="ham-score">0%</b></div><div class="meter ham"><span id="ham-meter"></span></div>
 <section id="risk-panel" class="risk-panel low" aria-live="polite"><div class="risk-heading"><div><small>CONTEXTUAL RISK ANALYSIS</small><h4 id="risk-level">LOW RISK</h4></div><strong id="risk-score">0/100</strong></div><div class="risk-meter"><span id="risk-meter-fill"></span></div><ul id="risk-signals"><li>No additional risk patterns detected.</li></ul><p class="risk-caption">Supporting signals only. The machine-learning classification remains separate.</p></section>
+<section class="security-check-panel" aria-live="polite"><div class="security-check-heading"><small>SENDER &amp; LINK INSPECTION</small><span id="sender-check-status">NOT CHECKED</span></div><div class="security-grid"><div><h5>Sender address</h5><p id="sender-check-summary">No sender address supplied.</p><ul id="sender-check-flags"></ul></div><div><h5>Embedded links <span id="link-count">0</span></h5><p id="link-check-summary">No links checked yet.</p><ul id="link-check-flags"></ul><ul id="link-host-list"></ul></div></div><p class="security-disclaimer">Offline pattern checks only. They do not verify sender ownership, domain reputation, website safety, or the final destination of shortened links.</p></section>
 <section class="email-preview" aria-live="polite">
 <div class="heading"><h2>Highlighted email text</h2><small>SUBJECT & CONTENT</small></div>
 <div class="preview-block"><b>SUBJECT</b><div id="highlighted-subject" class="highlighted-text">No subject provided.</div></div>
