@@ -57,6 +57,7 @@ jobs:
               "subject": "Attachment inspection smoke test",
               "body": "Please review this sample message.",
               "attachment_names": ["invoice.exe.pdf", "backup.tar.gz", "proposal.docm"],
+              "authentication_headers": "Authentication-Results: mx.example.net; spf=pass smtp.mailfrom=example.com; dkim=pass header.d=example.com; dmarc=pass header.from=example.com",
           }
           last_error = "No successful response received."
           for attempt in range(1, 41):
@@ -89,6 +90,9 @@ jobs:
                   third_flags = " ".join(files[2].get("flags", [])).lower()
                   if files[2].get("risk") != "review" or "macro-enabled" not in third_flags:
                       raise RuntimeError(f"Macro-enabled Office document review warning missing: {files[2]}")
+                  auth = result.get("authentication_analysis", {})
+                  if auth.get("overall") != "pass":
+                      raise RuntimeError(f"SPF/DKIM/DMARC header analysis did not report all three passes: {auth}")
                   print("Live /api/health and /api/predict checks passed.")
                   print(f"Attachment risk level: {attachment.get('level')}; files checked: {len(files)}.")
                   break
