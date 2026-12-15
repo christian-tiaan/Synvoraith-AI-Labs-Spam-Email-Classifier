@@ -230,3 +230,60 @@ header{min-height:92px;height:auto;padding-top:12px;padding-bottom:12px;display:
 .url-risk-reasons{margin:8px 0 0;padding-left:18px;color:#c4cfdf;font-size:11px;line-height:1.65;overflow-wrap:anywhere}
 .url-risk-item .security-status{font:9px ui-monospace,monospace;letter-spacing:.5px}
 @media(max-width:560px){.url-risk-item-heading{align-items:flex-start;flex-direction:column}}
+
+
+/* Separate feature pages. Navigation changes the URL while preserving the current scan in memory. */
+.app-nav{max-width:1120px;margin:0 auto;padding:12px 24px 16px;display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #1c2a40}
+.app-nav a{font:10px 'DM Mono',monospace;color:#aab9ce;text-decoration:none;border:1px solid #2b3d56;border-radius:6px;padding:9px 11px}
+.app-nav a:hover,.app-nav a.active{color:#07111f;background:linear-gradient(100deg,#55d6e8,#a48bff);border-color:transparent}
+body[data-page="dashboard"] #email-check-panel,body[data-page="dashboard"] #classifier,
+body[data-page="dashboard"] .about{display:none}
+body[data-page="email"] #classifier,body[data-page="email"] .about,body[data-page="email"] .hero{display:none}
+body[data-page="email"] #email-check-panel{margin-top:36px!important}
+body[data-page="classifier"] #email-check-panel,body[data-page="classifier"] .about{display:none}
+body[data-page="classifier"] .security-check-panel{display:none}
+body[data-page="classifier"] .email-preview{display:none}
+body[data-page="classifier"] .workspace{grid-template-columns:minmax(220px,.7fr) minmax(280px,1fr) minmax(300px,1.1fr)}
+body[data-page="security"] #email-check-panel,body[data-page="security"] .about{display:none}
+body[data-page="security"] .spam-sidebar,body[data-page="security"] #form,body[data-page="security"] .email-preview,
+body[data-page="security"] #risk-panel,body[data-page="security"] .phishing-panel,body[data-page="security"] .domain-dns-panel,
+body[data-page="security"] .authentication-panel,body[data-page="security"] .attachment-panel,
+body[data-page="security"] #indicators,body[data-page="security"] .term-disclaimer,body[data-page="security"] #note,
+body[data-page="security"] #result>.verdict,body[data-page="security"] #result>.score,body[data-page="security"] #result>.meter{display:none}
+body[data-page="security"] .workspace{display:block;max-width:900px;margin:auto}
+body[data-page="security"] .workspace>article:nth-of-type(1){display:none}
+body[data-page="security"] .url-risk-panel{display:block}
+body[data-page="security"] .security-check-panel:not(.url-risk-panel){display:none}
+body[data-page="dns"] #email-check-panel,body[data-page="dns"] .about,body[data-page="dns"] .spam-sidebar,
+body[data-page="dns"] #form,body[data-page="dns"] .email-preview,body[data-page="dns"] #risk-panel,
+body[data-page="dns"] .security-check-panel:not(.domain-dns-panel),body[data-page="dns"] #indicators,
+body[data-page="dns"] .term-disclaimer,body[data-page="dns"] #note,body[data-page="dns"] #result>.verdict,
+body[data-page="dns"] #result>.score,body[data-page="dns"] #result>.meter{display:none}
+body[data-page="dns"] .workspace{display:block;max-width:900px;margin:auto}
+body[data-page="dns"] .workspace>article:first-of-type{display:none}
+body[data-page="authentication"] #email-check-panel,body[data-page="authentication"] .about,body[data-page="authentication"] .spam-sidebar,
+body[data-page="authentication"] #form,body[data-page="authentication"] .email-preview,body[data-page="authentication"] #risk-panel,
+body[data-page="authentication"] .security-check-panel:not(.authentication-panel),body[data-page="authentication"] #indicators,
+body[data-page="authentication"] .term-disclaimer,body[data-page="authentication"] #note,body[data-page="authentication"] #result>.verdict,
+body[data-page="authentication"] #result>.score,body[data-page="authentication"] #result>.meter{display:none}
+body[data-page="authentication"] .workspace{display:block;max-width:900px;margin:auto}
+body[data-page="authentication"] .workspace>article:first-of-type{display:none}
+body[data-page="phishing"] #email-check-panel,body[data-page="phishing"] .about,body[data-page="phishing"] .spam-sidebar,
+body[data-page="phishing"] #form,body[data-page="phishing"] .email-preview,body[data-page="phishing"] #risk-panel,
+body[data-page="phishing"] .security-check-panel:not(.phishing-panel),body[data-page="phishing"] #indicators,
+body[data-page="phishing"] .term-disclaimer,body[data-page="phishing"] #note,body[data-page="phishing"] #result>.verdict,
+body[data-page="phishing"] #result>.score,body[data-page="phishing"] #result>.meter{display:none}
+body[data-page="phishing"] .workspace{display:block;max-width:900px;margin:auto}
+body[data-page="phishing"] .workspace>article:first-of-type{display:none}
+body[data-page="attachments"] #email-check-panel,body[data-page="attachments"] .about,body[data-page="attachments"] .spam-sidebar,
+body[data-page="attachments"] #form,body[data-page="attachments"] .email-preview,body[data-page="attachments"] #risk-panel,
+body[data-page="attachments"] .security-check-panel:not(.attachment-panel),body[data-page="attachments"] #indicators,
+body[data-page="attachments"] .term-disclaimer,body[data-page="attachments"] #note,body[data-page="attachments"] #result>.verdict,
+body[data-page="attachments"] #result>.score,body[data-page="attachments"] #result>.meter{display:none}
+body[data-page="attachments"] .workspace{display:block;max-width:900px;margin:auto}
+body[data-page="attachments"] .workspace>article:first-of-type{display:none}
+body[data-page="reports"] #email-check-panel,body[data-page="reports"] #classifier,body[data-page="reports"] .hero{display:none}
+body[data-page="reports"] .about{display:block;margin-top:36px}
+body[data-page="reports"] .stats{margin-top:30px}
+@media(max-width:900px){body[data-page="classifier"] .workspace{grid-template-columns:1fr}}
+@media(max-width:760px){.app-nav{padding-left:16px;padding-right:16px}.app-nav a{font-size:9px}}
