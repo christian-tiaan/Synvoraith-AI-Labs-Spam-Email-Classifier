@@ -25,6 +25,10 @@ The DNS request sends only the domain name to Cloudflare's public DNS-over-HTTPS
 
 The separate classifier analyzes a pasted email subject and body using TF-IDF features and a Naive Bayes model trained on a public spam corpus. Its probabilities are estimates, not guarantees. Do not submit confidential email content.
 
+## Scan summary history
+
+After a successful classification, the browser can save a short report summary locally: timestamp, model label, spam probability, contextual risk score/level, phishing level, and counts of URLs and attachment filenames. The browser stores at most 30 entries in local storage. Message body, subject, sender address, URL values, and attachment filenames are not stored in scan history or sent to a history endpoint. History stays in that browser and can be cleared from the Reports page; clearing browser site data also removes it. The server's aggregate `/api/stats` counters remain in-memory and are not a durable audit log.
+
 ## API
 
 - `POST /api/email/validate` — `{"email":"person@example.com"}`; returns syntax, domain/mail-routing, mailbox certainty, recent-activity certainty, risk flags, and an overall status.
