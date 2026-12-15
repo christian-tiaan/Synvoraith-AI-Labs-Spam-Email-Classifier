@@ -93,11 +93,10 @@ def analyze_sender(sender: str | None) -> dict:
             "this may be legitimate third-party sending, so verify independently."
         )
     for brand in _brand_domain_mismatches(domain, domain):
-        if brand in domain.split("."):
-            flags.append(
-                f"Sender domain contains the trusted-brand name '{brand}' on a different domain; "
-                "check for impersonation."
-            )
+        flags.append(
+            f"Sender domain contains the trusted-brand name '{brand}' on a different domain; "
+            "check for impersonation."
+        )
 
     return {
         "status": "review" if flags else "no_obvious_flags",
