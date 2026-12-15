@@ -29,6 +29,20 @@
 <div class="chips"><span>EMAIL SYNTAX</span><span>DNS / MX LOOKUP</span><span>TF-IDF</span><span>NAIVE BAYES</span><span>FASTAPI</span></div>
 </section>
 
+<section id="tool-directory" aria-labelledby="directory-title">
+  <div class="directory-heading"><p class="eyebrow">WORKSPACE</p><h2 id="directory-title">Choose an analysis tool</h2><p>Each tool opens on its own page. Run an analysis there and review only the selected report.</p></div>
+  <div class="tool-grid">
+    <a class="tool-card" href="/?page=email" data-page-link="email"><span>01 · VALIDATION</span><h3>Email validation</h3><p>Check address syntax and public mail-routing records.</p><b>Open tool ↗</b></a>
+    <a class="tool-card" href="/?page=classifier" data-page-link="classifier"><span>02 · MACHINE LEARNING</span><h3>Spam classifier</h3><p>Classify message content and review probability scores.</p><b>Open tool ↗</b></a>
+    <a class="tool-card" href="/?page=security" data-page-link="security"><span>03 · LINK SECURITY</span><h3>Sender &amp; link security</h3><p>Inspect sender patterns, embedded links and URL risk.</p><b>Open tool ↗</b></a>
+    <a class="tool-card" href="/?page=dns" data-page-link="dns"><span>04 · DOMAIN POSTURE</span><h3>Domain DNS</h3><p>Review public MX, SPF and DMARC DNS configuration.</p><b>Open tool ↗</b></a>
+    <a class="tool-card" href="/?page=authentication" data-page-link="authentication"><span>05 · MESSAGE AUTH</span><h3>Email authentication</h3><p>Parse pasted SPF, DKIM and DMARC authentication results.</p><b>Open tool ↗</b></a>
+    <a class="tool-card" href="/?page=phishing" data-page-link="phishing"><span>06 · THREAT SIGNALS</span><h3>Phishing detection</h3><p>Review credential, payment, urgency and impersonation signals.</p><b>Open tool ↗</b></a>
+    <a class="tool-card" href="/?page=attachments" data-page-link="attachments"><span>07 · FILE REVIEW</span><h3>Attachment security</h3><p>Inspect filenames and attachment-related message language.</p><b>Open tool ↗</b></a>
+    <a class="tool-card" href="/?page=reports" data-page-link="reports"><span>08 · OVERVIEW</span><h3>Scan reports</h3><p>View aggregate classifier counters and model information.</p><b>Open overview ↗</b></a>
+  </div>
+</section>
+
 <section id="email-check-panel" class="panel" style="max-width:760px;margin:0 auto 28px">
 <div class="heading"><h2>Check an email address</h2><small>NO OTP REQUIRED</small></div>
 <p>Enter an address to check its format and public domain mail-routing records. This check does not confirm an individual inbox exists or whether it has recently sent or received messages; it does not access the inbox or send an email.</p>
