@@ -8,6 +8,11 @@ CSS = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
 
 
 class ClassifierInterfaceTests(unittest.TestCase):
+    def test_email_validation_explains_mailbox_and_activity_limits(self):
+        self.assertIn("does not confirm an individual inbox exists", HTML)
+        self.assertIn("recently sent or received messages", HTML)
+        self.assertIn("does not access the inbox or send an email", HTML)
+
     def test_classifier_has_accessible_subject_and_body_inputs(self):
         self.assertIn('id="subject"', HTML)
         self.assertIn('id="body"', HTML)
