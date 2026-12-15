@@ -12,6 +12,7 @@ from app.email_validation import validate_address
 from app.message_security import analyze_message_security
 from app.phishing_analysis import analyze_phishing_risk
 from app.attachment_analysis import analyze_attachments
+from app.authentication_analysis import analyze_authentication_results
 
 ROOT=Path(__file__).resolve().parents[1]; WEB=ROOT/"web"; MODELS=ROOT/"models"
 app=FastAPI(title="Synvoraith AI Labs — Spam Email Classifier",version="1.4.0")
@@ -43,6 +44,7 @@ class EmailInput(BaseModel):
     subject:str=Field(default="",max_length=500)
     body:str=Field(min_length=3,max_length=30000)
     attachment_names:list[str]=Field(default_factory=list,max_length=20)
+    authentication_headers:str=Field(default="",max_length=12000)
 
     @field_validator("sender_email", "subject", "body", mode="before")
     @classmethod
@@ -55,6 +57,11 @@ class EmailInput(BaseModel):
         if not value:
             raise ValueError("Email content must contain at least one non-whitespace character.")
         return value
+
+    @field_validator("authentication_headers", mode="before")
+    @classmethod
+    def trim_authentication_headers(cls, value):
+        return value.strip() if isinstance(value, str) else value
 
     @field_validator("attachment_names", mode="before")
     @classmethod
@@ -459,4 +466,5 @@ def predict(payload:EmailInput):
     security_checks=analyze_message_security(payload.sender_email,payload.subject,payload.body)
     phishing_analysis=analyze_phishing_risk(payload.sender_email,payload.subject,payload.body)
     attachment_analysis=analyze_attachments(payload.attachment_names,payload.subject,payload.body)
-    return {"label":"SPAM" if is_spam else "LEGITIMATE","is_spam":is_spam,"spam_probability":round(spam*100,2),"legitimate_probability":round(ham*100,2),"indicators":indicators,"matched_terms":{"subject":subject_terms,"content":body_terms},"spam_word_matches":spam_word_matches,"risk_analysis":risk_analysis,"security_checks":security_checks,"phishing_analysis":phishing_analysis,"attachment_analysis":attachment_analysis,"note":"Highlighted terms are common spam-related signals, not proof of spam. Sender and link checks are offline indicators, not authentication or reputation verification."}
+    authentication_analysis=analyze_authentication_results(payload.authentication_headers)
+    return {"label":"SPAM" if is_spam else "LEGITIMATE","is_spam":is_spam,"spam_probability":round(spam*100,2),"legitimate_probability":round(ham*100,2),"indicators":indicators,"matched_terms":{"subject":subject_terms,"content":body_terms},"spam_word_matches":spam_word_matches,"risk_analysis":risk_analysis,"security_checks":security_checks,"phishing_analysis":phishing_analysis,"attachment_analysis":attachment_analysis,"authentication_analysis":authentication_analysis,"note":"Highlighted terms are common spam-related signals, not proof of spam. Sender and link checks are offline indicators, not authentication or reputation verification."}
