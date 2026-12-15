@@ -44,7 +44,7 @@ class AttachmentAnalysisTests(unittest.TestCase):
         self.assertEqual(result["attachments"][0]["risk"], "no_obvious_flags")
 
     def test_bidirectional_controls_are_flagged(self):
-        result = analyze_attachments(["invoice\\u202egpj.exe"])
+        result = analyze_attachments(["invoice\u202egpj.exe"])
         self.assertEqual(result["attachments"][0]["risk"], "high")
         self.assertTrue(any("bidirectional" in flag.lower() for flag in result["attachments"][0]["flags"]))
 
