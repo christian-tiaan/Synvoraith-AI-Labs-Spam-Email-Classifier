@@ -43,5 +43,27 @@ class PhishingAnalysisTests(unittest.TestCase):
         self.assertIn("cannot confirm who sent", result["disclaimer"])
 
 
+    def test_prediction_api_exposes_phishing_analysis_separately(self):
+        from unittest.mock import patch
+        from fastapi.testclient import TestClient
+        from app.main import app
+
+        with TestClient(app) as client, patch("app.main.model", type("FixedModel", (), {
+            "classes_": [0, 1],
+            "predict_proba": lambda self, messages: [[0.9, 0.1]],
+        })()):
+            response = client.post("/api/predict", json={
+                "sender_email": "notice@example.test",
+                "subject": "Microsoft 365 account suspended",
+                "body": "Act now and reply with your password and one-time code.",
+            })
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertFalse(data["is_spam"])
+        self.assertEqual(data["phishing_analysis"]["level"], "high")
+        self.assertTrue(data["phishing_analysis"]["credential_request"])
+
+
 if __name__ == "__main__":
     unittest.main()
