@@ -36,6 +36,46 @@ def _brand_domain_mismatches(value: str, domain: str) -> list[str]:
     return mismatches
 
 
+_LOOKALIKE_TRANSLATION = str.maketrans({
+    "0": "o", "1": "l", "3": "e", "5": "s", "7": "t", "8": "b",
+})
+
+
+def _brand_lookalike_flags(host: str) -> list[str]:
+    """Conservative offline typo/confusable checks for a small set of well-known brands."""
+    flags = []
+    normalized_host = host.rstrip(".").lower()
+    for brand, legitimate_domains in _BRAND_DOMAINS.items():
+        if any(normalized_host == allowed or normalized_host.endswith("." + allowed)
+               for allowed in legitimate_domains):
+            continue
+        labels = normalized_host.split(".")
+        for label in labels:
+            skeleton = label.translate(_LOOKALIKE_TRANSLATION).replace("-", "")
+            if skeleton == brand:
+                flags.append(
+                    f"Hostname label '{label}' resembles the trusted brand '{brand}' after common character substitutions; verify the exact domain."
+                )
+                break
+            # Permit a single insertion, deletion or substitution for brands of this size.
+            if len(brand) >= 5 and abs(len(skeleton) - len(brand)) <= 1:
+                previous = list(range(len(brand) + 1))
+                for row, char in enumerate(skeleton, 1):
+                    current = [row]
+                    for col, expected in enumerate(brand, 1):
+                        current.append(min(
+                            current[-1] + 1,
+                            previous[col] + 1,
+                            previous[col - 1] + (char != expected),
+                        ))
+                    previous = current
+                if previous[-1] <= 1:
+                    flags.append(
+                        f"Hostname label '{label}' is a close spelling of the trusted brand '{brand}'; it may be a lookalike domain."
+                    )
+                    break
+    return flags
+
 def _host_flags(host: str) -> list[str]:
     flags: list[str] = []
     unicode_host = host.rstrip(".").lower()
@@ -59,6 +99,7 @@ def _host_flags(host: str) -> list[str]:
             f"Hostname contains the trusted-brand name '{brand}' but is not an approved domain; "
             "check for impersonation or a misleading subdomain."
         )
+    flags.extend(_brand_lookalike_flags(normalized))
     return flags
 
 
@@ -104,6 +145,7 @@ def analyze_sender(sender: str | None) -> dict:
             f"Sender domain contains the trusted-brand name '{brand}' on a different domain; "
             "check for impersonation."
         )
+    flags.extend(_brand_lookalike_flags(domain))
 
     return {
         "status": "review" if flags else "no_obvious_flags",
