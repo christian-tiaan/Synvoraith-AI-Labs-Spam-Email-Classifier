@@ -214,14 +214,13 @@ def analyze_links(message: str, sender_domain: str | None = None) -> dict:
                     redirect_targets.append(target_host)
         if redirect_targets:
             flags.append(
-                "URL contains an external or encoded redirect destination in a redirect parameter; "
+                "URL contains an external destination (possibly encoded) in a redirect parameter; "
                 "the eventual destination has not been checked."
             )
         # A transparent, rule-based URL risk summary. It does not query reputation
         # services or visit the destination; severity reflects structural indicators only.
         high_markers = ("lookalike", "trusted-brand", "raw ip address", "user-information")
         moderate_markers = ("punycode", "shortening service", "non-standard port", "unencrypted http", "external destination", "invalid or malformed port")
-        lowered_flags = [flag.lower() for flag in flags]
         high_reasons = [flag for flag in flags if any(marker in flag.lower() for marker in high_markers)]
         moderate_reasons = [flag for flag in flags if any(marker in flag.lower() for marker in moderate_markers)]
         score = min(100, len(high_reasons) * 40 + len(moderate_reasons) * 18)
