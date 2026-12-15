@@ -219,7 +219,7 @@ classifierForm.addEventListener("submit",async event=>{
     const response=await fetch("/api/predict",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({sender_email:$("sender-email").value,subject:$("subject").value,body:messageBody.value,attachment_names:$("attachment-names").value.split(/\r?\n/).map(name=>name.trim()).filter(Boolean)})
+      body:JSON.stringify({sender_email:$("sender-email").value,subject:$("subject").value,body:messageBody.value,authentication_headers:$("authentication-headers").value,attachment_names:$("attachment-names").value.split(/\r?\n/).map(name=>name.trim()).filter(Boolean)})
     });
     const data=await response.json();
     if(!response.ok) throw Error(data.detail||"Unable to classify.");
@@ -270,6 +270,40 @@ classifierForm.addEventListener("submit",async event=>{
       item.textContent=signal;
       phishingSignals.append(item);
     });
+    const authentication=data.authentication_analysis||{};
+    const authOverall=$("auth-overall");
+    authOverall.textContent=(authentication.overall||"unknown").replaceAll("_"," ").toUpperCase();
+    authOverall.className="security-status "+(authentication.overall||"unknown");
+    $("auth-summary").textContent=authentication.status==="not_provided"
+      ?"No original authentication headers supplied. SPF, DKIM and DMARC cannot be determined from the sender address."
+      :"Parsed "+(authentication.authentication_results_headers_found||0)+" Authentication-Results header(s) and "+(authentication.received_spf_headers_found||0)+" Received-SPF header(s).";
+    ["spf","dkim","dmarc"].forEach(method=>{
+      const check=(authentication.checks||{})[method]||{status:"unknown",details:[]};
+      const status=$("auth-"+method+"-status");
+      status.textContent=(check.status||"unknown").toUpperCase();
+      status.className="security-status "+(check.status||"unknown");
+      const details=$("auth-"+method+"-details");
+      details.replaceChildren();
+      (check.details||[]).forEach(detail=>{
+        const item=document.createElement("li");
+        const properties=Object.entries(detail.properties||{}).map(([key,value])=>key+"="+value).join(" · ");
+        item.textContent=(detail.source||detail.authserv_id||"Header result")+": "+detail.status+(properties?" · "+properties:"");
+        details.append(item);
+      });
+      if(!details.childNodes.length){
+        const item=document.createElement("li");
+        item.textContent="No reported verdict supplied.";
+        details.append(item);
+      }
+    });
+    const authSignals=$("auth-signals");
+    authSignals.replaceChildren();
+    (authentication.signals&&authentication.signals.length?authentication.signals:["No authentication failure indicators were reported."]).forEach(signal=>{
+      const item=document.createElement("li");
+      item.textContent=signal;
+      authSignals.append(item);
+    });
+    $("auth-disclaimer").textContent=authentication.disclaimer||"Pasted authentication headers are not independently verified.";
     const attachment=data.attachment_analysis||{};
     const attachmentLevel=$("attachment-level");
     attachmentLevel.textContent=(attachment.level||"not analyzed").toUpperCase();
