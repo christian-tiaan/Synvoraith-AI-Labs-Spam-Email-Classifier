@@ -1,0 +1,120 @@
+from __future__ import annotations
+
+import ipaddress
+import re
+from email.utils import parseaddr
+from urllib.parse import urlsplit
+
+
+_URL_RE = re.compile(r"https?://[^\s<>\"']+|www\.[^\s<>\"']+", re.IGNORECASE)
+_EMAIL_RE = re.compile(r"^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$")
+_SHORTENERS = {
+    "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd",
+    "buff.ly", "cutt.ly", "rebrand.ly", "shorturl.at", "rb.gy",
+}
+
+
+def _host_flags(host: str) -> list[str]:
+    flags: list[str] = []
+    normalized = host.rstrip(".").lower()
+    if normalized.startswith("xn--") or ".xn--" in normalized:
+        flags.append("Internationalized/punycode domain; inspect the spelling carefully.")
+    try:
+        ipaddress.ip_address(normalized.strip("[]"))
+    except ValueError:
+        pass
+    else:
+        flags.append("Link uses a raw IP address instead of a domain name.")
+    if normalized in _SHORTENERS:
+        flags.append("URL uses a known link-shortening service; the final destination is not visible here.")
+    return flags
+
+
+def analyze_sender(sender: str | None) -> dict:
+    supplied = (sender or "").strip()
+    if not supplied:
+        return {
+            "status": "not_provided",
+            "domain": None,
+            "flags": [],
+            "summary": "Sender address not provided; sender checks were skipped.",
+        }
+
+    _display_name, address = parseaddr(supplied)
+    address = address.strip()
+    if not _EMAIL_RE.fullmatch(address):
+        return {
+            "status": "invalid",
+            "domain": None,
+            "flags": ["Sender address does not match a basic email-address format."],
+            "summary": "The supplied sender text is not a recognizable email address.",
+        }
+
+    domain = address.rsplit("@", 1)[1].lower().rstrip(".")
+    flags: list[str] = []
+    try:
+        ipaddress.ip_address(domain.strip("[]"))
+    except ValueError:
+        pass
+    else:
+        flags.append("Sender uses an IP-literal domain rather than a regular domain name.")
+
+    if domain.startswith("xn--") or ".xn--" in domain:
+        flags.append("Sender domain contains a punycode label; inspect for lookalike characters.")
+
+    return {
+        "status": "review" if flags else "no_obvious_flags",
+        "domain": domain,
+        "flags": flags,
+        "summary": (
+            "Review the sender-domain flags below." if flags
+            else "No obvious formatting or punycode flags found. This does not authenticate the sender."
+        ),
+    }
+
+
+def analyze_links(message: str, sender_domain: str | None = None) -> dict:
+    links: list[dict] = []
+    seen: set[str] = set()
+    for raw in _URL_RE.findall(message or ""):
+        candidate = raw.rstrip(".,;:!?)]}")
+        if candidate.lower() in seen:
+            continue
+        seen.add(candidate.lower())
+        parsed = urlsplit(candidate if "://" in candidate else "https://" + candidate)
+        host = (parsed.hostname or "").lower().rstrip(".")
+        if not host:
+            continue
+        flags = _host_flags(host)
+        if parsed.scheme.lower() == "http":
+            flags.append("Link uses unencrypted HTTP.")
+        links.append({"host": host, "scheme": parsed.scheme.lower(), "flags": flags})
+
+    all_flags = sorted({flag for link in links for flag in link["flags"]})
+    if links and sender_domain:
+        sender_root = ".".join(sender_domain.split(".")[-2:])
+        unrelated = [
+            link["host"] for link in links
+            if not (link["host"] == sender_domain or link["host"].endswith("." + sender_domain)
+                    or sender_domain.endswith("." + link["host"])
+                    or ".".join(link["host"].split(".")[-2:]) == sender_root)
+        ]
+        if unrelated:
+            all_flags.append("Some links use domains different from the sender domain; this can be normal for external services.")
+
+    return {
+        "count": len(links),
+        "links": links,
+        "flags": all_flags,
+        "summary": (
+            f"Found {len(links)} distinct link(s). Review destinations before opening."
+            if links else "No web links detected in the supplied subject or message."
+        ),
+    }
+
+
+def analyze_message_security(sender: str | None, subject: str, body: str) -> dict:
+    sender_result = analyze_sender(sender)
+    sender_domain = sender_result.get("domain")
+    links_result = analyze_links(f"{subject or ''}\n{body or ''}", sender_domain)
+    return {"sender": sender_result, "links": links_result}
