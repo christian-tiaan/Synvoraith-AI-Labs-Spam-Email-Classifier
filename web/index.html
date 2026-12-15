@@ -163,6 +163,12 @@
 <section class="stats"><div><small>CLASSIFICATIONS</small><b id="total">0</b></div><div><small>SPAM DETECTED</small><b id="spam">0</b></div><div><small>LEGITIMATE</small><b id="ham">0</b></div></section>
 </section>
 
+<section id="scan-history" class="panel" aria-labelledby="history-title">
+  <div class="heading"><h2 id="history-title">Recent scan summaries</h2><button id="clear-history" class="secondary-button" type="button">Clear local history</button></div>
+  <div id="history-list" class="history-list" aria-live="polite"><p class="sidebar-empty">No saved scan summaries yet. Run a classification to create your first report entry.</p></div>
+  <p class="privacy">Up to 30 summary records are stored only in this browser. Message content, subject lines, sender addresses, URLs and attachment names are not saved or uploaded as history. Clearing browser site data also clears this history.</p>
+</section>
+
 <section class="about"><div><p class="eyebrow">HOW IT WORKS</p><h2>From address to intelligence.</h2></div><p>Email validation checks syntax and public DNS mail-routing records. The spam classifier converts message text into numerical features using TF-IDF, then uses a Naive Bayes model to estimate whether a message resembles spam or legitimate email.</p></section>
 </main>
 <footer><span>© SYNVORAITH AI LABS</span><span>RESEARCH · BUILD · INNOVATE · SCALE</span><a href="/docs">API DOCUMENTATION ↗</a></footer>
