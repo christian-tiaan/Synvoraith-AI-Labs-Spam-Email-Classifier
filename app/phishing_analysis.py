@@ -4,21 +4,21 @@ import re
 
 
 _CREDENTIAL_PATTERNS = (
-    r"\\b(?:send|share|reply with|provide|confirm|verify|enter)\\b.{0,45}\\b(?:password|passcode|otp|one[- ]time password|verification code|pin|cvv|card details)\\b",
-    r"\\b(?:password|otp|one[- ]time password|verification code|pin|cvv)\\b.{0,35}\\b(?:send|share|reply|provide|confirm|verify|enter)\\b",
+    r"\b(?:send|share|reply with|provide|confirm|verify|enter)\b.{0,45}\b(?:password|passcode|otp|one[- ]time password|verification code|pin|cvv|card details)\b",
+    r"\b(?:password|otp|one[- ]time password|verification code|pin|cvv)\b.{0,35}\b(?:send|share|reply|provide|confirm|verify|enter)\b",
 )
 _PAYMENT_PATTERNS = (
-    r"\\b(?:pay|transfer|wire|send)\\b.{0,35}\\b(?:fee|money|funds|payment|gift cards?)\\b",
-    r"\\b(?:gift cards?|wire transfer|crypto(?:currency)?)\\b.{0,35}\\b(?:pay|send|purchase|transfer)\\b",
+    r"\b(?:pay|transfer|wire|send)\b.{0,35}\b(?:fee|money|funds|payment|gift cards?)\b",
+    r"\b(?:gift cards?|wire transfer|crypto(?:currency)?)\b.{0,35}\b(?:pay|send|purchase|transfer)\b",
 )
-_URGENCY = re.compile(r"\\b(?:immediately|urgent|within 24 hours|act now|final warning|account (?:will be|is) (?:suspended|closed|locked))\\b", re.I)
-_IMPERSONATION = re.compile(r"\\b(?:bank security team|IT helpdesk|technical support|account verification team|payroll department|CEO|chief executive)\\b", re.I)
-_BRAND_BAIT = re.compile(r"\\b(?:microsoft 365|office 365|google workspace|paypal|amazon|netflix|your bank)\\b", re.I)
+_URGENCY = re.compile(r"\b(?:immediately|urgent|within 24 hours|act now|final warning|account (?:will be|is) (?:suspended|closed|locked))\b", re.I)
+_IMPERSONATION = re.compile(r"\b(?:bank security team|IT helpdesk|technical support|account verification team|payroll department|CEO|chief executive)\b", re.I)
+_BRAND_BAIT = re.compile(r"\b(?:microsoft 365|office 365|google workspace|paypal|amazon|netflix|your bank)\b", re.I)
 
 
 def analyze_phishing_risk(sender: str | None, subject: str, body: str) -> dict:
     """Offline phishing indicators. This is a review aid, not sender authentication."""
-    text = f"{subject or ''}\\n{body or ''}"
+    text = f"{subject or ''}\n{body or ''}"
     signals: list[str] = []
     credential_request = any(re.search(pattern, text, re.I | re.S) for pattern in _CREDENTIAL_PATTERNS)
     payment_request = any(re.search(pattern, text, re.I | re.S) for pattern in _PAYMENT_PATTERNS)
