@@ -61,6 +61,9 @@
 <input id="sender-email" type="text" maxlength="254" autocomplete="off" placeholder="sender@example.com">
 <label for="subject">EMAIL SUBJECT <small>OPTIONAL</small></label>
 <input id="subject" maxlength="500" placeholder="Enter the email subject">
+<label for="authentication-headers">ORIGINAL EMAIL AUTHENTICATION HEADERS <small>OPTIONAL · MAX 12,000 CHARACTERS</small></label>
+<textarea id="authentication-headers" maxlength="12000" rows="4" placeholder="Authentication-Results: mx.example.com; spf=pass; dkim=pass; dmarc=pass"></textarea>
+<p class="privacy">In your email app, open “Show original” or “View message source” and paste the Authentication-Results and Received-SPF header lines. Remove private message content before pasting.</p>
 <label for="attachment-names">ATTACHMENT FILENAMES <small>OPTIONAL · ONE PER LINE · MAX 20</small></label>
 <textarea id="attachment-names" maxlength="5200" rows="3" placeholder="invoice.pdf&#10;report.docx&#10;document.pdf.exe"></textarea>
 <p class="privacy">Enter filenames only. Do not upload files or include confidential file contents.</p>
@@ -81,6 +84,17 @@
 <section id="risk-panel" class="risk-panel low" aria-live="polite"><div class="risk-heading"><div><small>CONTEXTUAL RISK ANALYSIS</small><h4 id="risk-level">LOW RISK</h4></div><strong id="risk-score">0/100</strong></div><div class="risk-meter"><span id="risk-meter-fill"></span></div><ul id="risk-signals"><li>No additional risk patterns detected.</li></ul><p class="risk-caption">Supporting signals only. The machine-learning classification remains separate.</p></section>
 <section class="security-check-panel" aria-live="polite"><div class="security-check-heading"><small>SENDER &amp; URL STRUCTURE INSPECTION</small><span id="sender-check-status">NOT CHECKED</span></div><div class="security-grid"><div><h5>Sender address</h5><p id="sender-check-summary">No sender address supplied.</p><ul id="sender-check-flags"></ul></div><div><h5>Embedded links <span id="link-count">0</span></h5><p id="link-check-summary">No links checked yet.</p><ul id="link-check-flags"></ul><ul id="link-host-list"></ul></div></div><p class="security-disclaimer">Offline structural checks only. They flag URL patterns such as IP hosts, punycode, deceptive brand wording, embedded user-info and unusual ports. They do not open links, follow redirects, verify domain ownership, or check live reputation.</p></section>
 <section class="security-check-panel phishing-panel" aria-live="polite"><div class="security-check-heading"><small>PHISHING & IMPERSONATION ANALYSIS</small><span id="phishing-level">NOT ANALYZED</span></div><strong id="phishing-score">0/100</strong><ul id="phishing-signals"><li>Phishing indicators will appear after analysis.</li></ul><p class="security-disclaimer">Separate offline text-pattern assessment. It does not authenticate the sender or prove a message is malicious.</p></section>
+<section class="security-check-panel authentication-panel" aria-live="polite">
+<div class="security-check-heading"><small>EMAIL AUTHENTICATION · SPF / DKIM / DMARC</small><span id="auth-overall">NOT PROVIDED</span></div>
+<p id="auth-summary">Paste the original Authentication-Results header below to inspect the receiving mail server's reported authentication verdicts.</p>
+<div class="security-grid">
+<div><h5>SPF <span id="auth-spf-status">UNKNOWN</span></h5><ul id="auth-spf-details"></ul></div>
+<div><h5>DKIM <span id="auth-dkim-status">UNKNOWN</span></h5><ul id="auth-dkim-details"></ul></div>
+<div><h5>DMARC <span id="auth-dmarc-status">UNKNOWN</span></h5><ul id="auth-dmarc-details"></ul></div>
+</div>
+<ul id="auth-signals"></ul>
+<p id="auth-disclaimer" class="security-disclaimer">No authentication results are inferred from the sender address alone. Pasted header text is not independently verified.</p>
+</section>
 <section class="security-check-panel attachment-panel" aria-live="polite">
 <div class="security-check-heading"><small>ATTACHMENT & FILE-NAME INSPECTION</small><span id="attachment-level">NOT ANALYZED</span></div>
 <div class="security-grid"><div><h5>Files supplied <span id="attachment-count">0</span></h5><p id="attachment-summary">No attachment filenames supplied.</p><ul id="attachment-results"></ul></div><div><h5>Attachment-related language</h5><ul id="attachment-language-signals"><li>No attachment language analyzed yet.</li></ul></div></div>
