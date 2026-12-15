@@ -27,6 +27,21 @@ def _host_flags(host: str) -> list[str]:
         flags.append("Link uses a raw IP address instead of a domain name.")
     if normalized in _SHORTENERS:
         flags.append("URL uses a known link-shortening service; the final destination is not visible here.")
+    brand_domains = {
+        "amazon": ("amazon.com",),
+        "apple": ("apple.com",),
+        "google": ("google.com", "google.co.in"),
+        "microsoft": ("microsoft.com", "live.com", "office.com"),
+        "paypal": ("paypal.com",),
+        "netflix": ("netflix.com",),
+    }
+    labels = normalized.split(".")
+    for brand, legitimate_domains in brand_domains.items():
+        if brand in labels and not any(
+            normalized == domain or normalized.endswith("." + domain)
+            for domain in legitimate_domains
+        ):
+            flags.append(f"Hostname contains the trusted-brand name '{brand}' on a different domain; check for impersonation.")
     return flags
 
 
@@ -86,6 +101,15 @@ def analyze_links(message: str, sender_domain: str | None = None) -> dict:
         if not host:
             continue
         flags = _host_flags(host)
+        if parsed.username is not None or parsed.password is not None:
+            flags.append("URL contains user-information before the hostname; this can disguise the actual destination.")
+        try:
+            port = parsed.port
+        except ValueError:
+            port = None
+            flags.append("URL contains an invalid or malformed port number.")
+        if port is not None and port not in {80, 443, 8080, 8443}:
+            flags.append(f"URL uses a non-standard port ({port}); review the destination carefully.")
         if parsed.scheme.lower() == "http":
             flags.append("Link uses unencrypted HTTP.")
         links.append({"host": host, "scheme": parsed.scheme.lower(), "flags": flags})
