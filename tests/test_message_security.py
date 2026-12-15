@@ -94,6 +94,38 @@ class MessageSecurityTests(unittest.TestCase):
         self.assertEqual(result["sender"]["status"], "no_obvious_flags")
         self.assertEqual(result["sender"]["flags"], [])
 
+
+    def test_misleading_trusted_brand_subdomain_is_flagged(self):
+        result = analyze_message_security(
+            "", "", "Visit https://paypal.com.login.evil.example/signin"
+        )
+        flags = " ".join(result["links"]["links"][0]["flags"]).lower()
+        self.assertIn("trusted-brand", flags)
+        self.assertIn("misleading subdomain", flags)
+
+    def test_unicode_lookalike_hostname_is_normalized_and_flagged(self):
+        result = analyze_message_security(
+            "", "", "Visit https://раypal.example/login"
+        )
+        flags = " ".join(result["links"]["links"][0]["flags"]).lower()
+        self.assertIn("punycode", flags)
+        self.assertIn("xn--", result["links"]["links"][0]["host"])
+
+    def test_external_redirect_parameter_is_flagged_without_following_it(self):
+        result = analyze_message_security(
+            "", "", "Visit https://trusted.example/continue?next=https%3A%2F%2Fevil.example%2Flogin"
+        )
+        flags = " ".join(result["links"]["links"][0]["flags"]).lower()
+        self.assertIn("external destination", flags)
+        self.assertIn("not been checked", flags)
+
+    def test_legitimate_brand_subdomain_is_not_flagged(self):
+        result = analyze_message_security(
+            "", "", "Visit https://login.paypal.com/signin"
+        )
+        flags = " ".join(result["links"]["links"][0]["flags"]).lower()
+        self.assertNotIn("trusted-brand", flags)
+
     def test_invalid_sender_format_is_reported_without_blocking_analysis(self):
         result = analyze_message_security("not-an-email", "", "Normal message body.")
         self.assertEqual(result["sender"]["status"], "invalid")
