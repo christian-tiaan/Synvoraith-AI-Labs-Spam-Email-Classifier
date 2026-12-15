@@ -36,6 +36,31 @@ class MessageSecurityTests(unittest.TestCase):
         self.assertIn("shortening", all_link_flags)
         self.assertIn("http", all_link_flags)
 
+    def test_url_userinfo_and_nonstandard_port_are_flagged(self):
+        result = analyze_message_security(
+            "",
+            "Review",
+            "Open https://trusted.example@evil.example:4443/login",
+        )
+        flags = " ".join(result["links"]["links"][0]["flags"]).lower()
+        self.assertIn("user-information", flags)
+        self.assertIn("non-standard port", flags)
+
+    def test_brand_word_on_unrelated_domain_is_flagged(self):
+        result = analyze_message_security(
+            "",
+            "Account",
+            "Visit https://paypal.security-check.example/login",
+        )
+        flags = " ".join(result["links"]["links"][0]["flags"]).lower()
+        self.assertIn("trusted-brand", flags)
+        self.assertIn("paypal", flags)
+
+    def test_legitimate_brand_domain_is_not_flagged_as_lookalike(self):
+        result = analyze_message_security("", "", "Visit https://www.paypal.com/signin")
+        flags = " ".join(result["links"]["links"][0]["flags"]).lower()
+        self.assertNotIn("trusted-brand", flags)
+
     def test_invalid_sender_format_is_reported_without_blocking_analysis(self):
         result = analyze_message_security("not-an-email", "", "Normal message body.")
         self.assertEqual(result["sender"]["status"], "invalid")
