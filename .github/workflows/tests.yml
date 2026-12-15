@@ -111,6 +111,53 @@ jobs:
                   print("Live /api/health and /api/predict checks passed.")
                   print("Single-encoded HTTPS and double-encoded protocol-relative redirect checks passed.")
                   print(f"Attachment risk level: {attachment.get('level')}; files checked: {len(files)}.")
+
+                  examples = {
+                      "spam": {
+                          "subject": "URGENT: Claim your cash prize today",
+                          "body": (
+                              "Congratulations! You have been selected to receive a guaranteed cash reward. "
+                              "Act now, verify your account, and click here to claim your free prize before "
+                              "this limited time offer expires. Send your details immediately to release "
+                              "the funds."
+                          ),
+                      },
+                      "legitimate": {
+                          "subject": "Project status update and meeting notes",
+                          "body": (
+                              "Hello team, attached are the meeting notes and the latest project status "
+                              "summary. Please review the open tasks before our scheduled discussion "
+                              "tomorrow. Let me know if you have any questions. Thank you."
+                          ),
+                      },
+                  }
+                  predictions = {}
+                  for label, sample in examples.items():
+                      sample_request = urllib.request.Request(
+                          base + "/api/predict",
+                          data=json.dumps(sample).encode("utf-8"),
+                          headers={"Content-Type": "application/json", "User-Agent": "Synvoraith-Live-Smoke-Test"},
+                          method="POST",
+                      )
+                      with urllib.request.urlopen(sample_request, timeout=30) as response:
+                          prediction = json.loads(response.read().decode("utf-8"))
+                      probability = prediction.get("spam_probability")
+                      if not isinstance(probability, (int, float)) or not 0 <= probability <= 100:
+                          raise RuntimeError(f"Invalid live spam probability for {label}: {probability}")
+                      predictions[label] = prediction
+                  spam_probability = predictions["spam"]["spam_probability"]
+                  legitimate_probability = predictions["legitimate"]["spam_probability"]
+                  if spam_probability <= legitimate_probability:
+                      raise RuntimeError(
+                          "Live model did not rank the spam example above the legitimate example: "
+                          f"spam={spam_probability}, legitimate={legitimate_probability}"
+                      )
+                  print(
+                      "Live model comparison passed: "
+                      f"spam sample={spam_probability:.2f}%, "
+                      f"legitimate sample={legitimate_probability:.2f}%."
+                  )
+                  print("Live /api/health, security analysis, and paired model checks passed.")
                   break
               except Exception as exc:
                   last_error = str(exc)
