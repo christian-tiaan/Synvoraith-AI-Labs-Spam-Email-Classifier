@@ -14,6 +14,29 @@ _SHORTENERS = {
 }
 
 
+_BRAND_DOMAINS = {
+    "amazon": ("amazon.com",),
+    "apple": ("apple.com",),
+    "google": ("google.com", "google.co.in"),
+    "microsoft": ("microsoft.com", "live.com", "office.com"),
+    "paypal": ("paypal.com",),
+    "netflix": ("netflix.com",),
+}
+
+
+def _brand_domain_mismatches(value: str, domain: str) -> list[str]:
+    """Return conservative brand/domain mismatch indicators, not authentication verdicts."""
+    labels = domain.rstrip(".").lower().split(".")
+    mismatches = []
+    for brand, legitimate_domains in _BRAND_DOMAINS.items():
+        if re.search(rf"\\b{re.escape(brand)}\\b", value, re.I) and not any(
+            domain == allowed or domain.endswith("." + allowed)
+            for allowed in legitimate_domains
+        ):
+            mismatches.append(brand)
+    return mismatches
+
+
 def _host_flags(host: str) -> list[str]:
     flags: list[str] = []
     normalized = host.rstrip(".").lower()
@@ -27,20 +50,8 @@ def _host_flags(host: str) -> list[str]:
         flags.append("Link uses a raw IP address instead of a domain name.")
     if normalized in _SHORTENERS:
         flags.append("URL uses a known link-shortening service; the final destination is not visible here.")
-    brand_domains = {
-        "amazon": ("amazon.com",),
-        "apple": ("apple.com",),
-        "google": ("google.com", "google.co.in"),
-        "microsoft": ("microsoft.com", "live.com", "office.com"),
-        "paypal": ("paypal.com",),
-        "netflix": ("netflix.com",),
-    }
-    labels = normalized.split(".")
-    for brand, legitimate_domains in brand_domains.items():
-        if brand in labels and not any(
-            normalized == domain or normalized.endswith("." + domain)
-            for domain in legitimate_domains
-        ):
+    for brand in _brand_domain_mismatches(normalized, normalized):
+        if brand in normalized.split("."):
             flags.append(f"Hostname contains the trusted-brand name '{brand}' on a different domain; check for impersonation.")
     return flags
 
@@ -55,7 +66,7 @@ def analyze_sender(sender: str | None) -> dict:
             "summary": "Sender address not provided; sender checks were skipped.",
         }
 
-    _display_name, address = parseaddr(supplied)
+    display_name, address = parseaddr(supplied)
     address = address.strip()
     if not _EMAIL_RE.fullmatch(address):
         return {
@@ -76,6 +87,18 @@ def analyze_sender(sender: str | None) -> dict:
 
     if domain.startswith("xn--") or ".xn--" in domain:
         flags.append("Sender domain contains a punycode label; inspect for lookalike characters.")
+
+    for brand in _brand_domain_mismatches(display_name, domain):
+        flags.append(
+            f"Sender display name references '{brand}', but the address uses a different domain; "
+            "this may be legitimate third-party sending, so verify independently."
+        )
+    for brand in _brand_domain_mismatches(domain, domain):
+        if brand in domain.split("."):
+            flags.append(
+                f"Sender domain contains the trusted-brand name '{brand}' on a different domain; "
+                "check for impersonation."
+            )
 
     return {
         "status": "review" if flags else "no_obvious_flags",
