@@ -1,3 +1,26 @@
+// Lightweight multi-page navigation: each tool has its own URL and view.
+(function(){
+  const allowed=["dashboard","email","classifier","security","dns","authentication","phishing","attachments","reports"];
+  function current(){const value=new URLSearchParams(location.search).get("page")||"dashboard";return allowed.includes(value)?value:"dashboard";}
+  function render(){
+    const page=current();
+    document.body.dataset.page=page;
+    document.querySelectorAll("[data-page-link]").forEach(link=>{
+      const active=link.dataset.pageLink===page;
+      link.classList.toggle("active",active);
+      if(active) link.setAttribute("aria-current","page"); else link.removeAttribute("aria-current");
+    });
+    const titles={dashboard:"Dashboard",email:"Email validation",classifier:"Spam email classifier",security:"Sender & link security",dns:"Domain DNS security",authentication:"Email authentication",phishing:"Phishing detection",attachments:"Attachment security",reports:"Scan reports"};
+    document.title=titles[page]+" | Synvoraith AI Labs";
+  }
+  document.addEventListener("click",event=>{
+    const link=event.target.closest("[data-page-link]");
+    if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey) return;
+    event.preventDefault();history.pushState({}, "", link.href);render();window.scrollTo({top:0,behavior:"smooth"});
+  });
+  window.addEventListener("popstate",render);
+  render();
+})();
 const $=id=>document.getElementById(id);
 const classifierForm=$("form");
 const messageBody=$("body");
