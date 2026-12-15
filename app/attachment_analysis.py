@@ -28,7 +28,7 @@ _SOCIAL_ENGINEERING_PATTERNS = (
     (r"\b(disable|turn off) (your )?(antivirus|anti-virus|security|defender|firewall)\b", "Requests disabling a security protection."),
     (r"\b(run|execute|install) (the )?(attached|attachment|attached file|file)\b", "Encourages running or installing an attachment."),
     (r"\b(open|launch) (the )?(attached|attachment|attached file)\b", "Pressures the recipient to open an attachment."),
-    (r"\b(password is in (the )?(attached|separate|following)\b", "Separates an archive password from its attachment."),
+    (r"\bpassword is in (the )?(attached|separate|following)\b", "Separates an archive password from its attachment."),
     (r"\b(extract|unzip) (the )?(attached|attachment|archive|file)\b", "Asks the recipient to extract an archive."),
     (r"\b(urgent|immediately|right away).{0,50}\b(attachment|attached file|document)\b", "Uses urgency to push attachment interaction."),
     (r"\b(scan|use) (the )?(qr code|qr)\b.{0,50}\b(document|attachment|verify|login)\b", "Uses a QR code in an attachment-related instruction."),
