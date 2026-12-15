@@ -54,7 +54,7 @@ def _brand_lookalike_flags(host: str) -> list[str]:
             skeleton = label.translate(_LOOKALIKE_TRANSLATION).replace("-", "")
             if skeleton == brand:
                 flags.append(
-                    f"Hostname label '{label}' resembles the trusted brand '{brand}' after common character substitutions; verify the exact domain."
+                    f"Hostname label '{label}' is a possible lookalike of the trusted brand '{brand}' after common character substitutions; verify the exact domain."
                 )
                 break
             # Permit a single insertion, deletion or substitution for brands of this size.
