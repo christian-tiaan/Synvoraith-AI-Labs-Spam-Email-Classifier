@@ -3,7 +3,7 @@ from __future__ import annotations
 import ipaddress
 import re
 from email.utils import parseaddr
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 
 _URL_RE = re.compile(r"https?://[^\s<>\"']+|www\.[^\s<>\"']+", re.IGNORECASE)
@@ -38,8 +38,13 @@ def _brand_domain_mismatches(value: str, domain: str) -> list[str]:
 
 def _host_flags(host: str) -> list[str]:
     flags: list[str] = []
-    normalized = host.rstrip(".").lower()
-    if normalized.startswith("xn--") or ".xn--" in normalized:
+    unicode_host = host.rstrip(".").lower()
+    try:
+        normalized = unicode_host.encode("idna").decode("ascii").lower()
+    except UnicodeError:
+        normalized = unicode_host
+        flags.append("Hostname contains characters that could not be safely normalized; inspect it carefully.")
+    if normalized != unicode_host or normalized.startswith("xn--") or ".xn--" in normalized:
         flags.append("Internationalized/punycode domain; inspect the spelling carefully.")
     try:
         ipaddress.ip_address(normalized.strip("[]"))
@@ -50,8 +55,10 @@ def _host_flags(host: str) -> list[str]:
     if normalized in _SHORTENERS:
         flags.append("URL uses a known link-shortening service; the final destination is not visible here.")
     for brand in _brand_domain_mismatches(normalized, normalized):
-        if brand in normalized.split("."):
-            flags.append(f"Hostname contains the trusted-brand name '{brand}' on a different domain; check for impersonation.")
+        flags.append(
+            f"Hostname contains the trusted-brand name '{brand}' but is not an approved domain; "
+            "check for impersonation or a misleading subdomain."
+        )
     return flags
 
 
@@ -133,6 +140,14 @@ def analyze_links(message: str, sender_domain: str | None = None) -> dict:
             flags.append(f"URL uses a non-standard port ({port}); review the destination carefully.")
         if parsed.scheme.lower() == "http":
             flags.append("Link uses unencrypted HTTP.")
+        redirect_parameters = {"url", "redirect", "redirect_url", "redirect_uri", "next", "continue", "destination", "dest", "target", "return", "return_to"}
+        for key, value in parse_qsl(parsed.query, keep_blank_values=False):
+            if key.lower() in redirect_parameters and re.match(r"^https?://", value, re.I):
+                flags.append(
+                    f"URL contains an external destination in the '{key}' parameter; "
+                    "the eventual redirect target has not been checked."
+                )
+                break
         links.append({"host": host, "scheme": parsed.scheme.lower(), "flags": flags})
 
     all_flags = sorted({flag for link in links for flag in link["flags"]})
