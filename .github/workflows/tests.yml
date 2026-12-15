@@ -43,6 +43,8 @@ jobs:
     needs: application-tests
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository for live browser tests
+        uses: actions/checkout@v4
       - name: Wait for Render deployment and test the live prediction API
         run: |
           python - <<'PY'
