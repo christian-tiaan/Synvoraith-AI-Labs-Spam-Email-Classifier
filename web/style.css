@@ -373,3 +373,96 @@ body[data-page="reports"] #scan-history{display:block}
   body[data-page="classifier"] #form input { margin-bottom: 10px; }
   body[data-page="classifier"] #form textarea { margin-bottom: 9px; }
 }
+
+
+/* Global page layout normalization — shared compact/wide responsive system */
+:root{scroll-behavior:smooth}
+html,body{width:100%;min-width:320px;overflow-x:hidden}
+header,main,footer{width:100%;max-width:1480px}
+main{padding-left:clamp(16px,2.2vw,32px);padding-right:clamp(16px,2.2vw,32px)}
+header{padding-left:clamp(16px,2.2vw,32px);padding-right:clamp(16px,2.2vw,32px)}
+footer{padding-left:clamp(16px,2.2vw,32px);padding-right:clamp(16px,2.2vw,32px)}
+.app-nav{width:100%;max-width:1480px;margin:0 auto;display:flex;align-items:center;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:10px clamp(16px,2.2vw,32px);white-space:nowrap}
+.app-nav a{flex:0 0 auto;padding:8px 11px;border:1px solid transparent;border-radius:999px;text-decoration:none;color:#aebbd0;font-size:11px;line-height:1.25}
+.app-nav a:hover,.app-nav a[aria-current="page"]{border-color:#ffc92855;background:#ffc92812;color:#ffe08a}
+.hero{padding-top:clamp(30px,4vw,54px);padding-bottom:clamp(20px,2.5vw,32px)}
+.hero .intro{max-width:850px}
+#tool-directory{width:100%}
+.directory-heading{margin-bottom:14px}
+.tool-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tool-card{min-height:164px;padding:17px}
+.panel{min-width:0;padding:clamp(16px,1.6vw,22px);border-radius:14px}
+.heading{margin-bottom:16px}
+.heading h2{min-width:0}
+input,textarea,select,button{max-width:100%}
+input,textarea{margin-bottom:12px;line-height:1.45}
+textarea{min-height:78px;max-width:100%}
+form label{margin-bottom:6px}
+.actions{flex-wrap:wrap}
+.form-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.stats{gap:12px;margin-top:12px}
+.stats div{min-width:0;padding:13px}
+.about{margin:34px 0 24px;padding:22px 0;gap:24px}
+#email-check-panel{width:100%;max-width:none!important;margin:18px auto 26px!important}
+#email-check-form .actions{display:flex;gap:10px}
+#email-check-form input{margin:0;min-width:0}
+#scan-history{width:100%;max-width:none;margin:18px auto 28px}
+.history-row{min-width:0}
+.security-check-panel,.email-preview,.risk-panel,.matched-terms{min-width:0;overflow-wrap:anywhere}
+.security-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.security-grid>div{min-width:0}
+pre,code,.email-check-row p,.security-check-panel p{overflow-wrap:anywhere;word-break:break-word}
+.table-wrap{max-width:100%}
+img,svg,video,canvas{max-width:100%}
+#classifier .workspace{width:100%;max-width:none;margin-left:auto;margin-right:auto}
+body[data-page="classifier"] main{max-width:1480px}
+body[data-page="classifier"] .workspace{grid-template-columns:minmax(205px,.68fr) minmax(0,1.5fr) minmax(300px,1fr);gap:12px}
+body[data-page="classifier"] .workspace>.panel{padding:clamp(14px,1.35vw,19px)}
+body[data-page="email"] main,body[data-page="security"] main,body[data-page="dns"] main,body[data-page="authentication"] main,body[data-page="phishing"] main,body[data-page="attachments"] main,body[data-page="reports"] main,body[data-page="dashboard"] main{max-width:1480px}
+body[data-page="security"] .workspace,body[data-page="dns"] .workspace,body[data-page="authentication"] .workspace,body[data-page="phishing"] .workspace,body[data-page="attachments"] .workspace{max-width:none;width:100%;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:14px}
+body[data-page="security"] .security-check-panel,body[data-page="dns"] .security-check-panel,body[data-page="authentication"] .security-check-panel,body[data-page="phishing"] .security-check-panel,body[data-page="attachments"] .security-check-panel{padding:clamp(16px,1.5vw,22px)}
+body[data-page="reports"] .about{max-width:none}
+body[data-page="dashboard"] .tool-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.admin-stats{gap:10px}
+.admin-section{min-width:0}
+@media(min-width:1100px){
+  body[data-page="classifier"] .workspace{grid-template-columns:minmax(205px,.68fr) minmax(480px,1.48fr) minmax(320px,1fr)}
+}
+@media(min-width:761px) and (max-width:1099px){
+  main{padding-left:20px;padding-right:20px}
+  .tool-grid,body[data-page="dashboard"] .tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body[data-page="classifier"] .workspace{grid-template-columns:minmax(180px,.62fr) minmax(0,1.38fr)}
+  body[data-page="security"] .workspace,body[data-page="dns"] .workspace,body[data-page="authentication"] .workspace,body[data-page="phishing"] .workspace,body[data-page="attachments"] .workspace{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media(max-width:760px){
+  header{min-height:70px;gap:10px}
+  .app-nav{gap:5px;padding-top:8px;padding-bottom:8px}
+  .app-nav a{font-size:10px;padding:7px 9px}
+  main{padding-left:15px;padding-right:15px}
+  .hero{padding-top:32px;padding-bottom:18px}
+  .hero h1{font-size:clamp(2.15rem,9vw,3.2rem);letter-spacing:-.045em}
+  .tool-grid,body[data-page="dashboard"] .tool-grid{grid-template-columns:1fr}
+  .tool-card{min-height:0}
+  .workspace,body[data-page="classifier"] .workspace,body[data-page="security"] .workspace,body[data-page="dns"] .workspace,body[data-page="authentication"] .workspace,body[data-page="phishing"] .workspace,body[data-page="attachments"] .workspace{grid-template-columns:minmax(0,1fr);gap:12px}
+  .workspace>.panel,body[data-page="classifier"] .workspace>.panel{grid-column:1!important}
+  .panel{padding:15px}
+  .heading{align-items:flex-start;margin-bottom:13px}
+  .heading h2{font-size:1rem}
+  .stats,.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .about{grid-template-columns:1fr;gap:10px;margin:28px 0 18px}
+  .security-grid{grid-template-columns:1fr}
+  #email-check-panel{margin:14px auto 20px!important}
+  #email-check-form .actions{display:grid;grid-template-columns:minmax(0,1fr)}
+  #email-check-form button{width:100%}
+  .history-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .history-row>div:first-child{grid-column:1/-1}
+  footer{padding-bottom:20px}
+}
+@media(max-width:420px){
+  .brand-mark{max-width:45vw}
+  .back-link{font-size:.68rem;padding:6px 8px}
+  .stats,.admin-stats{grid-template-columns:1fr 1fr}
+  .form-actions{width:100%}
+  .form-actions button{flex:1}
+  .email-check-row{grid-template-columns:minmax(0,1fr)}
+}
