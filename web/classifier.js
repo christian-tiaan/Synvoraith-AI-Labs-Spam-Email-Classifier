@@ -188,6 +188,15 @@ $("reset-form").addEventListener("click",()=>{
   $("link-check-summary").textContent="No links checked yet.";
   $("link-check-flags").replaceChildren();
   $("link-host-list").replaceChildren();
+  $("phishing-level").textContent="NOT ANALYZED";
+  $("phishing-level").className="security-status unknown";
+  $("phishing-score").textContent="0/100";
+  const phishingSignals=$("phishing-signals");
+  phishingSignals.replaceChildren();
+  const phishingEmpty=document.createElement("li");
+  phishingEmpty.textContent="Phishing indicators will appear after analysis.";
+  phishingSignals.append(phishingEmpty);
+
   view("empty");
   $("subject").focus();
 });
