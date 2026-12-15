@@ -196,6 +196,17 @@ $("reset-form").addEventListener("click",()=>{
   const phishingEmpty=document.createElement("li");
   phishingEmpty.textContent="Phishing indicators will appear after analysis.";
   phishingSignals.append(phishingEmpty);
+  $("domain-dns-overall").textContent="NOT ANALYZED";
+  $("domain-dns-overall").className="security-status unknown";
+  $("domain-dns-summary").textContent="Enter a sender email address to inspect public MX, SPF and DMARC records for its domain.";
+  ["mx","spf","dmarc"].forEach(kind=>{
+    $("domain-"+kind+"-status").textContent="UNKNOWN";
+    $("domain-"+kind+"-status").className="security-status unknown";
+    $("domain-"+kind+"-detail").textContent="Not checked.";
+    $("domain-"+kind+"-record").textContent="";
+  });
+  $("domain-dns-signals").replaceChildren();
+  $("domain-dns-disclaimer").textContent="Public DNS configuration only. No commercial reputation or blocklist service is queried.";
   $("auth-overall").textContent="NOT PROVIDED";
   $("auth-overall").className="security-status unknown";
   $("auth-summary").textContent="Paste the original Authentication-Results header below to inspect the receiving mail server's reported authentication verdicts.";
@@ -281,6 +292,30 @@ classifierForm.addEventListener("submit",async event=>{
       item.textContent=signal;
       phishingSignals.append(item);
     });
+    const domainDns=data.domain_dns_analysis||{};
+    const dnsOverall=$("domain-dns-overall");
+    dnsOverall.textContent=(domainDns.overall||domainDns.status||"unknown").replaceAll("_"," ").toUpperCase();
+    dnsOverall.className="security-status "+(domainDns.overall||"unknown");
+    $("domain-dns-summary").textContent=domainDns.domain
+      ?"Public DNS configuration results for "+domainDns.domain+"."
+      :"Enter a valid sender email address to inspect its domain.";
+    ["mx","spf","dmarc"].forEach(kind=>{
+      const check=(domainDns.checks||{})[kind]||{status:"unknown",detail:"Not checked."};
+      const status=$("domain-"+kind+"-status");
+      status.textContent=(check.status||"unknown").replaceAll("_"," ").toUpperCase();
+      status.className="security-status "+(check.status||"unknown");
+      $("domain-"+kind+"-detail").textContent=check.detail||"No detail supplied.";
+      const record=$("domain-"+kind+"-record");
+      record.textContent=check.record|| (check.policy?"DMARC policy: "+check.policy:"");
+    });
+    const dnsSignals=$("domain-dns-signals");
+    dnsSignals.replaceChildren();
+    (domainDns.signals&&domainDns.signals.length?domainDns.signals:["No configuration warnings were reported."]).forEach(signal=>{
+      const item=document.createElement("li");
+      item.textContent=signal;
+      dnsSignals.append(item);
+    });
+    $("domain-dns-disclaimer").textContent=domainDns.disclaimer||"Public DNS posture only; not a reputation or authenticity verdict.";
     const authentication=data.authentication_analysis||{};
     const authOverall=$("auth-overall");
     authOverall.textContent=(authentication.overall||"unknown").replaceAll("_"," ").toUpperCase();
