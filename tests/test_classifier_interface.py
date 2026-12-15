@@ -56,3 +56,12 @@ class ClassifierInterfaceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_clear_action_resets_sender_and_link_inspection():
+    from pathlib import Path
+
+    script = (Path(__file__).parents[1] / "web" / "classifier.js").read_text(encoding="utf-8")
+    assert '$("sender-check-status").textContent="NOT CHECKED";' in script
+    assert '$("sender-check-flags").replaceChildren();' in script
+    assert '$("link-host-list").replaceChildren();' in script
