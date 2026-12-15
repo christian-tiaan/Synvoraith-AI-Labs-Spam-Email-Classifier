@@ -294,6 +294,10 @@ body[data-page="dns"] .security-check-panel:not(.domain-dns-panel),
 body[data-page="authentication"] .security-check-panel:not(.authentication-panel),
 body[data-page="phishing"] .security-check-panel:not(.phishing-panel),
 body[data-page="attachments"] .security-check-panel:not(.attachment-panel){display:none}
+body[data-page="security"] #result.hide,body[data-page="dns"] #result.hide,
+body[data-page="authentication"] #result.hide,body[data-page="phishing"] #result.hide,
+body[data-page="attachments"] #result.hide{display:block!important}
+body[data-page="security"] .url-risk-panel{display:block!important}
 body[data-page="security"] .sender-link-panel{display:block!important}
 body[data-page="security"] .url-risk-panel{display:block}
 body[data-page="reports"] #email-check-panel,body[data-page="reports"] #tool-directory{display:none}
