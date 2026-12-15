@@ -99,17 +99,17 @@ jobs:
                   if auth.get("overall") != "pass":
                       raise RuntimeError(f"SPF/DKIM/DMARC header analysis did not report all three passes: {auth}")
                   url_report = result.get("url_risk_analysis", {})
-              url_links = url_report.get("links", [])
-              redirect_links = [item for item in url_links if item.get("redirect_targets")]
-              if len(redirect_links) != 2:
-                  raise RuntimeError(f"Expected two redirect-bearing URLs in live analysis: {url_links}")
-              for item in redirect_links:
-                  if "evil.example" not in item.get("redirect_targets", []):
-                      raise RuntimeError(f"Redirect destination was not extracted: {item}")
-                  if not any("redirect destination" in flag.lower() for flag in item.get("flags", [])):
-                      raise RuntimeError(f"Redirect warning missing from live URL analysis: {item}")
-              print("Live /api/health and /api/predict checks passed.")
-              print("Single-encoded HTTPS and double-encoded protocol-relative redirect checks passed.")
+                  url_links = url_report.get("links", [])
+                  redirect_links = [item for item in url_links if item.get("redirect_targets")]
+                  if len(redirect_links) != 2:
+                      raise RuntimeError(f"Expected two redirect-bearing URLs in live analysis: {url_links}")
+                  for item in redirect_links:
+                      if "evil.example" not in item.get("redirect_targets", []):
+                          raise RuntimeError(f"Redirect destination was not extracted: {item}")
+                      if not any("redirect destination" in flag.lower() for flag in item.get("flags", [])):
+                          raise RuntimeError(f"Redirect warning missing from live URL analysis: {item}")
+                  print("Live /api/health and /api/predict checks passed.")
+                  print("Single-encoded HTTPS and double-encoded protocol-relative redirect checks passed.")
                   print(f"Attachment risk level: {attachment.get('level')}; files checked: {len(files)}.")
                   break
               except Exception as exc:
