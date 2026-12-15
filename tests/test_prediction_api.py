@@ -181,5 +181,37 @@ class PredictionApiTests(unittest.TestCase):
                 self.assertLessEqual(data["risk_analysis"]["score"], 10)
 
 
+
+    def test_whitespace_only_email_content_is_rejected(self):
+        response = self.client.post("/api/predict", json={
+            "subject": "   ",
+            "body": "   \n\t  ",
+        })
+
+        self.assertEqual(response.status_code, 422)
+
+    def test_email_text_fields_are_trimmed_before_classification(self):
+        class RecordingModel(FixedModel):
+            received_messages = None
+
+            def predict_proba(self, messages):
+                self.received_messages = messages
+                return super().predict_proba(messages)
+
+        model_instance = RecordingModel(0.01)
+        with patch("app.main.model", model_instance):
+            response = self.client.post("/api/predict", json={
+                "sender_email": " sender@example.com ",
+                "subject": "  Project update  ",
+                "body": "  The meeting starts at 10 AM.  ",
+            })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            model_instance.received_messages,
+            ["Project update\nThe meeting starts at 10 AM."],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
