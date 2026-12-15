@@ -168,6 +168,19 @@ class MessageSecurityTests(unittest.TestCase):
         self.assertEqual(report["low_count"], 1)
         self.assertIn("does not establish", report["disclaimer"])
 
+    def test_each_url_has_explainable_risk_fields(self):
+        result = analyze_message_security(
+            "", "Notice", "Visit https://bit.ly/deal and https://example.org/info"
+        )
+        links = result["links"]["links"]
+        self.assertEqual(len(links), 2)
+        for link in links:
+            self.assertIn(link["risk_level"], {"low", "moderate", "high"})
+            self.assertGreaterEqual(link["risk_score"], 0)
+            self.assertLessEqual(link["risk_score"], 100)
+            self.assertIsInstance(link["risk_reasons"], list)
+            self.assertIsInstance(link["flags"], list)
+
     def test_invalid_sender_format_is_reported_without_blocking_analysis(self):
         result = analyze_message_security("not-an-email", "", "Normal message body.")
         self.assertEqual(result["sender"]["status"], "invalid")
