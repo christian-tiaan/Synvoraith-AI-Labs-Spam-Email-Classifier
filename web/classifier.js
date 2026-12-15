@@ -194,6 +194,12 @@ $("reset-form").addEventListener("click",()=>{
   $("url-risk-high").textContent="0";
   $("url-risk-moderate").textContent="0";
   $("url-risk-low").textContent="0";
+  const urlRiskDetailsReset=$("url-risk-details");
+  urlRiskDetailsReset.replaceChildren();
+  const urlRiskEmpty=document.createElement("p");
+  urlRiskEmpty.className="sidebar-empty";
+  urlRiskEmpty.textContent="Individual URL findings will appear here after analysis.";
+  urlRiskDetailsReset.append(urlRiskEmpty);
   $("url-risk-disclaimer").textContent="Offline rule-based assessment only. Links are never opened and no live reputation or certificate checks are performed.";
   $("phishing-level").textContent="NOT ANALYZED";
   $("phishing-level").className="security-status unknown";
