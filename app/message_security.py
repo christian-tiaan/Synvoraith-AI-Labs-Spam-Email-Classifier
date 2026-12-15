@@ -3,7 +3,7 @@ from __future__ import annotations
 import ipaddress
 import re
 from email.utils import parseaddr
-from urllib.parse import parse_qsl, urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 
 _URL_RE = re.compile(r"https?://[^\s<>\"']+|www\.[^\s<>\"']+", re.IGNORECASE)
@@ -187,13 +187,36 @@ def analyze_links(message: str, sender_domain: str | None = None) -> dict:
         if parsed.scheme.lower() == "http":
             flags.append("Link uses unencrypted HTTP.")
         redirect_parameters = {"url", "redirect", "redirect_url", "redirect_uri", "next", "continue", "destination", "dest", "target", "return", "return_to"}
+        redirect_targets: list[str] = []
         for key, value in parse_qsl(parsed.query, keep_blank_values=False):
-            if key.lower() in redirect_parameters and re.match(r"^https?://", value, re.I):
-                flags.append(
-                    f"URL contains an external destination in the '{key}' parameter; "
-                    "the eventual redirect target has not been checked."
-                )
-                break
+            if key.lower() not in redirect_parameters:
+                continue
+            decoded = value.strip()
+            # Decode a small bounded number of times to expose common double-encoded redirects.
+            for _ in range(2):
+                if "%" not in decoded:
+                    break
+                next_value = unquote(decoded)
+                if next_value == decoded:
+                    break
+                decoded = next_value
+            target = urlsplit(decoded if decoded.startswith("//") else decoded)
+            target_host = (target.hostname or "").lower().rstrip(".")
+            if target_host and target.scheme.lower() in {"http", "https"} or target_host and decoded.startswith("//"):
+                try:
+                    target_host = target_host.encode("idna").decode("ascii").lower()
+                except UnicodeError:
+                    pass
+                if target_host != host and target_host not in redirect_targets:
+                    redirect_targets.append(target_host)
+            elif target_host and decoded.startswith("//") and target_host != host:
+                if target_host not in redirect_targets:
+                    redirect_targets.append(target_host)
+        if redirect_targets:
+            flags.append(
+                "URL contains an external or encoded redirect destination in a redirect parameter; "
+                "the eventual destination has not been checked."
+            )
         # A transparent, rule-based URL risk summary. It does not query reputation
         # services or visit the destination; severity reflects structural indicators only.
         high_markers = ("lookalike", "trusted-brand", "raw ip address", "user-information")
@@ -210,6 +233,7 @@ def analyze_links(message: str, sender_domain: str | None = None) -> dict:
             "risk_score": score,
             "risk_level": level,
             "risk_reasons": high_reasons + moderate_reasons,
+            "redirect_targets": redirect_targets,
         })
 
     all_flags = sorted({flag for link in links for flag in link["flags"]})
