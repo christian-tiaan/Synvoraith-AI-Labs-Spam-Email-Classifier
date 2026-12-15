@@ -1,0 +1,89 @@
+"""Browser-level smoke checks for the deployed Synvoraith email workspace.
+
+Run after the live API smoke test with:
+  python -m pip install playwright
+  python -m playwright install --with-deps chromium
+  python scripts/live_browser_smoke.py
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright, expect
+
+BASE_URL = os.getenv(
+    "SYNVORAITH_BASE_URL",
+    "https://synvoraith-ai-labs-spam-classifier-e1vn.onrender.com",
+).rstrip("/")
+ARTIFACTS = Path(os.getenv("BROWSER_ARTIFACT_DIR", "browser-artifacts"))
+ARTIFACTS.mkdir(parents=True, exist_ok=True)
+
+
+def main() -> None:
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": 1440, "height": 1000})
+        errors: list[str] = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+
+        response = page.goto(BASE_URL, wait_until="networkidle", timeout=90000)
+        assert response and response.status == 200, "Live homepage did not return HTTP 200."
+        expect(page.locator("header")).to_be_visible()
+        expect(page.locator("#tool-directory")).to_be_visible()
+
+        # Desktop navigation and compact classifier form.
+        page.get_by_role("link", name="Spam classifier", exact=False).first.click()
+        expect(page.locator("body")).to_have_attribute("data-page", "classifier")
+        expect(page.locator("#form")).to_be_visible()
+        page.screenshot(path=str(ARTIFACTS / "classifier-desktop.png"), full_page=True)
+        desktop_width = page.evaluate("document.documentElement.scrollWidth")
+        assert desktop_width <= 1440, f"Desktop page overflows horizontally: {desktop_width}px."
+
+        # Submit a normal message through the actual browser UI and live API.
+        page.locator("#subject").fill("Project status update and meeting notes")
+        page.locator("#body").fill(
+            "Hello team, attached are the meeting notes and the latest project status "
+            "summary. Please review the open tasks before our scheduled discussion "
+            "tomorrow. Let me know if you have any questions. Thank you."
+        )
+        page.locator("#submit").click()
+        expect(page.locator("#result")).to_be_visible(timeout=60000)
+        expect(page.locator("#state")).to_contain_text("ANALYSIS COMPLETE")
+        expect(page.locator("#spam-score")).to_contain_text("%")
+        page.locator("#reset-form").click()
+        expect(page.locator("#empty")).to_be_visible()
+        expect(page.locator("#body")).to_have_value("")
+
+        # Responsive layouts at tablet and mobile widths.
+        for width, height, label in (
+            (1024, 900, "tablet"),
+            (390, 844, "mobile"),
+        ):
+            page.set_viewport_size({"width": width, "height": height})
+            page.reload(wait_until="networkidle")
+            page.goto(f"{BASE_URL}/?page=classifier", wait_until="networkidle")
+            expect(page.locator("#form")).to_be_visible()
+            actual_width = page.evaluate("document.documentElement.scrollWidth")
+            assert actual_width <= width, (
+                f"{label.title()} page overflows horizontally: "
+                f"{actual_width}px for a {width}px viewport."
+            )
+            page.screenshot(
+                path=str(ARTIFACTS / f"classifier-{label}.png"),
+                full_page=True,
+            )
+
+        # Ensure the separate email-validation view can be opened.
+        page.goto(f"{BASE_URL}/?page=email", wait_until="networkidle")
+        expect(page.locator("#email-check-form")).to_be_visible()
+        assert not errors, "Browser JavaScript errors: " + "; ".join(errors)
+        browser.close()
+
+    print("Live browser checks passed: navigation, classification, reset, email view,")
+    print("and desktop/tablet/mobile horizontal-overflow checks.")
+    print(f"Screenshots saved under {ARTIFACTS}.")
+
+
+if __name__ == "__main__":
+    main()
