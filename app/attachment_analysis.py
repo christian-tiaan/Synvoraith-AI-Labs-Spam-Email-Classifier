@@ -25,14 +25,14 @@ _ARCHIVE_EXTENSIONS = {".zip", ".7z", ".rar", ".tar", ".gz", ".bz2", ".xz", ".tg
 _SAFE_PRESENTATION_EXTENSIONS = _DOCUMENT_EXTENSIONS | _IMAGE_EXTENSIONS | _ARCHIVE_EXTENSIONS
 _MACRO_DOCUMENT_EXTENSIONS = {".docm", ".xlsm", ".pptm", ".xlam", ".ppsm"}
 _SOCIAL_ENGINEERING_PATTERNS = (
-    (r"\\b(enable|turn on) (macros|macro content|editing|content)\\b", "Requests enabling macros or active document content."),
-    (r"\\b(disable|turn off) (your )?(antivirus|anti-virus|security|defender|firewall)\\b", "Requests disabling a security protection."),
-    (r"\\b(run|execute|install) (the )?(attached|attachment|attached file|file)\\b", "Encourages running or installing an attachment."),
-    (r"\\b(open|launch) (the )?(attached|attachment|attached file)\\b", "Pressures the recipient to open an attachment."),
-    (r"\\bpassword is in (the )?(attached|separate|following)\\b", "Separates an archive password from its attachment."),
-    (r"\\b(extract|unzip) (the )?(attached|attachment|archive|file)\\b", "Asks the recipient to extract an archive."),
-    (r"\\b(urgent|immediately|right away).{0,50}\\b(attachment|attached file|document)\\b", "Uses urgency to push attachment interaction."),
-    (r"\\b(scan|use) (the )?(qr code|qr)\\b.{0,50}\\b(document|attachment|verify|login)\\b", "Uses a QR code in an attachment-related instruction."),
+    (r"\b(enable|turn on) (macros|macro content|editing|content)\b", "Requests enabling macros or active document content."),
+    (r"\b(disable|turn off) (your )?(antivirus|anti-virus|security|defender|firewall)\b", "Requests disabling a security protection."),
+    (r"\b(run|execute|install) (the )?(attached|attachment|attached file|file)\b", "Encourages running or installing an attachment."),
+    (r"\b(open|launch) (the )?(attached|attachment|attached file)\b", "Pressures the recipient to open an attachment."),
+    (r"\bpassword is in (the )?(attached|separate|following)\b", "Separates an archive password from its attachment."),
+    (r"\b(extract|unzip) (the )?(attached|attachment|archive|file)\b", "Asks the recipient to extract an archive."),
+    (r"\b(urgent|immediately|right away).{0,50}\b(attachment|attached file|document)\b", "Uses urgency to push attachment interaction."),
+    (r"\b(scan|use) (the )?(qr code|qr)\b.{0,50}\b(document|attachment|verify|login)\b", "Uses a QR code in an attachment-related instruction."),
 )
 
 
@@ -45,12 +45,12 @@ def analyze_attachments(filenames: list[str] | None, subject: str = "", body: st
         if not name:
             continue
         flags: list[str] = []
-        normalized = name.replace("\\\\", "/").rsplit("/", 1)[-1]
+        normalized = name.replace("\\", "/").rsplit("/", 1)[-1]
         if normalized != name:
             flags.append("Filename contains a path; only the final filename was inspected.")
         if any(ord(char) < 32 or ord(char) == 127 for char in name):
             flags.append("Filename contains control characters.")
-        if any(char in name for char in "\\u202a\\u202b\\u202d\\u202e\\u2066\\u2067\\u2068\\u2069"):
+        if any(char in name for char in "\u202a\u202b\u202d\u202e\u2066\u2067\u2068\u2069"):
             flags.append("Filename contains bidirectional text controls that can disguise its visible extension.")
 
         cleaned = normalized.rstrip(" .")
@@ -100,12 +100,12 @@ def analyze_attachments(filenames: list[str] | None, subject: str = "", body: st
             "flags": flags,
         })
 
-    message = f"{subject or ''}\\n{body or ''}"
+    message = f"{subject or ''}\n{body or ''}"
     language_flags = [
         description for pattern, description in _SOCIAL_ENGINEERING_PATTERNS
         if re.search(pattern, message, re.I | re.S)
     ]
-    if names and re.search(r"\\b(attachment|attached file|attached document)\\b", message, re.I):
+    if names and re.search(r"\b(attachment|attached file|attached document)\b", message, re.I):
         language_flags.append("Message refers to an attachment; verify that it was expected and from a trusted sender.")
 
     high_count = sum(item["risk"] == "high" for item in results)
