@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, field_validator
 from app.verification import get_admin_overview, reserve_admin_login_attempt, clear_admin_login_failures, create_admin_session, admin_session_exists, revoke_admin_session, connect
 from app.email_validation import validate_address
 from app.message_security import analyze_message_security
+from app.phishing_analysis import analyze_phishing_risk
 
 ROOT=Path(__file__).resolve().parents[1]; WEB=ROOT/"web"; MODELS=ROOT/"models"
 app=FastAPI(title="Synvoraith AI Labs — Spam Email Classifier",version="1.4.0")
@@ -434,4 +435,5 @@ def predict(payload:EmailInput):
     with lock:
         counts["total"]+=1; counts["spam" if is_spam else "legitimate"]+=1
     security_checks=analyze_message_security(payload.sender_email,payload.subject,payload.body)
-    return {"label":"SPAM" if is_spam else "LEGITIMATE","is_spam":is_spam,"spam_probability":round(spam*100,2),"legitimate_probability":round(ham*100,2),"indicators":indicators,"matched_terms":{"subject":subject_terms,"content":body_terms},"spam_word_matches":spam_word_matches,"risk_analysis":risk_analysis,"security_checks":security_checks,"note":"Highlighted terms are common spam-related signals, not proof of spam. Sender and link checks are offline indicators, not authentication or reputation verification."}
+    phishing_analysis=analyze_phishing_risk(payload.sender_email,payload.subject,payload.body)
+    return {"label":"SPAM" if is_spam else "LEGITIMATE","is_spam":is_spam,"spam_probability":round(spam*100,2),"legitimate_probability":round(ham*100,2),"indicators":indicators,"matched_terms":{"subject":subject_terms,"content":body_terms},"spam_word_matches":spam_word_matches,"risk_analysis":risk_analysis,"security_checks":security_checks,"phishing_analysis":phishing_analysis,"note":"Highlighted terms are common spam-related signals, not proof of spam. Sender and link checks are offline indicators, not authentication or reputation verification."}
