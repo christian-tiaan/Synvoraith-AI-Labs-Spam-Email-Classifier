@@ -326,6 +326,12 @@ classifierForm.addEventListener("submit",async event=>{
       scheme.className="url-risk-scheme";
       scheme.textContent="Scheme: "+(link.scheme||"unknown");
       card.append(scheme);
+      if(link.redirect_targets&&link.redirect_targets.length){
+        const redirect=document.createElement("p");
+        redirect.className="url-risk-scheme";
+        redirect.textContent="Unverified redirect destination(s): "+link.redirect_targets.join(", ");
+        card.append(redirect);
+      }
       const reasons=document.createElement("ul");
       reasons.className="url-risk-reasons";
       const entries=(link.risk_reasons&&link.risk_reasons.length)?link.risk_reasons:(link.flags||[]);
