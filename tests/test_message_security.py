@@ -1,0 +1,65 @@
+import unittest
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.message_security import analyze_message_security
+
+
+class MessageSecurityTests(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(app)
+
+    def tearDown(self):
+        self.client.close()
+
+    def test_missing_sender_is_not_treated_as_suspicious(self):
+        result = analyze_message_security("", "Meeting notes", "Please review the agenda.")
+        self.assertEqual(result["sender"]["status"], "not_provided")
+        self.assertEqual(result["sender"]["flags"], [])
+        self.assertEqual(result["links"]["count"], 0)
+
+    def test_sender_punycode_and_link_patterns_are_flagged(self):
+        result = analyze_message_security(
+            "alerts@xn--pple-43d.com",
+            "Security update",
+            "Open http://192.0.2.10/login or https://bit.ly/example",
+        )
+        self.assertEqual(result["sender"]["status"], "review")
+        self.assertTrue(any("punycode" in flag.lower() for flag in result["sender"]["flags"]))
+        self.assertEqual(result["links"]["count"], 2)
+        all_link_flags = " ".join(result["links"]["flags"] + [
+            flag for link in result["links"]["links"] for flag in link["flags"]
+        ]).lower()
+        self.assertIn("ip address", all_link_flags)
+        self.assertIn("shortening", all_link_flags)
+        self.assertIn("http", all_link_flags)
+
+    def test_invalid_sender_format_is_reported_without_blocking_analysis(self):
+        result = analyze_message_security("not-an-email", "", "Normal message body.")
+        self.assertEqual(result["sender"]["status"], "invalid")
+        self.assertEqual(result["links"]["count"], 0)
+
+    def test_prediction_api_returns_sender_and_link_checks_separately(self):
+        with patch("app.main.model", type("FixedModel", (), {
+            "classes_": [0, 1],
+            "predict_proba": lambda self, messages: [[0.9, 0.1]],
+        })()):
+            response = self.client.post("/api/predict", json={
+                "sender_email": "alerts@xn--pple-43d.com",
+                "subject": "Account notice",
+                "body": "Visit https://bit.ly/example to review the notice.",
+            })
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertFalse(data["is_spam"])
+        self.assertIn("security_checks", data)
+        self.assertEqual(data["security_checks"]["sender"]["status"], "review")
+        self.assertEqual(data["security_checks"]["links"]["count"], 1)
+        self.assertIn("punycode", " ".join(data["security_checks"]["sender"]["flags"]).lower())
+
+
+if __name__ == "__main__":
+    unittest.main()
