@@ -190,7 +190,7 @@ classifierForm.addEventListener("submit",async event=>{
     const response=await fetch("/api/predict",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({subject:$("subject").value,body:messageBody.value})
+      body:JSON.stringify({sender_email:$("sender-email").value,subject:$("subject").value,body:messageBody.value})
     });
     const data=await response.json();
     if(!response.ok) throw Error(data.detail||"Unable to classify.");
@@ -213,6 +213,28 @@ classifierForm.addEventListener("submit",async event=>{
       const item=document.createElement("li");
       item.textContent=signal;
       riskSignals.append(item);
+    });
+    const security=data.security_checks||{};
+    const sender=security.sender||{};
+    const links=security.links||{};
+    const senderStatus=$("sender-check-status");
+    senderStatus.textContent=(sender.status||"not_checked").replaceAll("_"," ").toUpperCase();
+    senderStatus.className="security-status "+(sender.status||"unknown");
+    $("sender-check-summary").textContent=sender.summary||"Sender details were not checked.";
+    const senderFlags=$("sender-check-flags");
+    senderFlags.replaceChildren();
+    (sender.flags||[]).forEach(flag=>{const item=document.createElement("li");item.textContent=flag;senderFlags.append(item);});
+    $("link-count").textContent=String(links.count||0);
+    $("link-check-summary").textContent=links.summary||"No link analysis available.";
+    const linkFlags=$("link-check-flags");
+    linkFlags.replaceChildren();
+    (links.flags||[]).forEach(flag=>{const item=document.createElement("li");item.textContent=flag;linkFlags.append(item);});
+    const linkHosts=$("link-host-list");
+    linkHosts.replaceChildren();
+    (links.links||[]).forEach(link=>{
+      const item=document.createElement("li");
+      item.textContent=(link.host||"Unknown host")+((link.flags||[]).length?" — "+link.flags.join(" "):" — no obvious URL pattern flags");
+      linkHosts.append(item);
     });
     $("indicators").replaceChildren();
     (data.indicators.length?data.indicators:["No common indicators detected"]).forEach(text=>{
