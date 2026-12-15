@@ -178,6 +178,14 @@ $("reset-form").addEventListener("click",()=>{
   $("highlighted-content").textContent="";
   $("indicators").replaceChildren();
   $("note").textContent="";
+  $("sender-check-status").textContent="NOT CHECKED";
+  $("sender-check-status").className="security-status unknown";
+  $("sender-check-summary").textContent="No sender address supplied.";
+  $("sender-check-flags").replaceChildren();
+  $("link-count").textContent="0";
+  $("link-check-summary").textContent="No links checked yet.";
+  $("link-check-flags").replaceChildren();
+  $("link-host-list").replaceChildren();
   view("empty");
   $("subject").focus();
 });
