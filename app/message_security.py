@@ -194,7 +194,23 @@ def analyze_links(message: str, sender_domain: str | None = None) -> dict:
                     "the eventual redirect target has not been checked."
                 )
                 break
-        links.append({"host": host, "scheme": parsed.scheme.lower(), "flags": flags})
+        # A transparent, rule-based URL risk summary. It does not query reputation
+        # services or visit the destination; severity reflects structural indicators only.
+        high_markers = ("lookalike", "trusted-brand", "raw ip address", "user-information")
+        moderate_markers = ("punycode", "shortening service", "non-standard port", "unencrypted http", "external destination", "invalid or malformed port")
+        lowered_flags = [flag.lower() for flag in flags]
+        high_reasons = [flag for flag in flags if any(marker in flag.lower() for marker in high_markers)]
+        moderate_reasons = [flag for flag in flags if any(marker in flag.lower() for marker in moderate_markers)]
+        score = min(100, len(high_reasons) * 40 + len(moderate_reasons) * 18)
+        level = "high" if score >= 40 else "moderate" if score >= 18 else "low"
+        links.append({
+            "host": host,
+            "scheme": parsed.scheme.lower(),
+            "flags": flags,
+            "risk_score": score,
+            "risk_level": level,
+            "risk_reasons": high_reasons + moderate_reasons,
+        })
 
     all_flags = sorted({flag for link in links for flag in link["flags"]})
     if links and sender_domain:
@@ -208,10 +224,26 @@ def analyze_links(message: str, sender_domain: str | None = None) -> dict:
         if unrelated:
             all_flags.append("Some links use domains different from the sender domain; this can be normal for external services.")
 
+    high_count = sum(link["risk_level"] == "high" for link in links)
+    moderate_count = sum(link["risk_level"] == "moderate" for link in links)
+    low_count = sum(link["risk_level"] == "low" for link in links)
+    overall = "high" if high_count else "moderate" if moderate_count else "low"
+    risk_analysis = {
+        "overall": overall if links else "not_applicable",
+        "high_count": high_count,
+        "moderate_count": moderate_count,
+        "low_count": low_count,
+        "summary": (
+            f"{high_count} high-risk, {moderate_count} moderate-risk and {low_count} low-risk URL(s) by offline structural checks."
+            if links else "No URLs were found to assess."
+        ),
+        "disclaimer": "Rule-based URL structure assessment only. No links are opened, redirects followed, certificates inspected, or live reputation sources queried. A low result does not establish that a URL is safe.",
+    }
     return {
         "count": len(links),
         "links": links,
         "flags": all_flags,
+        "risk_analysis": risk_analysis,
         "summary": (
             f"Found {len(links)} distinct link(s). Review destinations before opening."
             if links else "No web links detected in the supplied subject or message."
