@@ -110,9 +110,67 @@ def load_data():
         raise RuntimeError("Not enough usable messages were downloaded from the public corpus.")
     return texts, labels
 
+def deduplicate_data(texts, labels):
+    """Remove repeated emails before splitting to prevent train/test leakage.
+
+    Case and whitespace differences are normalized for matching. If identical
+    normalized content appears with conflicting labels, the entire group is
+    excluded rather than teaching the model contradictory examples.
+    """
+    if len(texts) != len(labels):
+        raise ValueError("Texts and labels must have the same length.")
+
+    groups = {}
+    blank_records_removed = 0
+    for text, label in zip(texts, labels):
+        normalized = " ".join(str(text).casefold().split())
+        if not normalized:
+            blank_records_removed += 1
+            continue
+        if normalized not in groups:
+            groups[normalized] = {
+                "text": text,
+                "label": label,
+                "count": 1,
+                "conflicting": False,
+            }
+        else:
+            group = groups[normalized]
+            group["count"] += 1
+            if group["label"] != label:
+                group["conflicting"] = True
+
+    unique_texts, unique_labels = [], []
+    duplicate_emails_removed = 0
+    conflicting_groups_removed = 0
+    conflicting_emails_removed = 0
+    for group in groups.values():
+        duplicate_emails_removed += group["count"] - 1
+        if group["conflicting"]:
+            conflicting_groups_removed += 1
+            conflicting_emails_removed += group["count"]
+            continue
+        unique_texts.append(group["text"])
+        unique_labels.append(group["label"])
+
+    stats = {
+        "input_emails": len(texts),
+        "duplicate_emails_removed": duplicate_emails_removed,
+        "conflicting_groups_removed": conflicting_groups_removed,
+        "conflicting_emails_removed": conflicting_emails_removed,
+        "blank_records_removed": blank_records_removed,
+        "unique_emails": len(unique_texts),
+    }
+    return unique_texts, unique_labels, stats
+
+
 def main():
     print("Preparing SpamAssassin email corpus...")
     texts, labels = load_data()
+    raw_email_count = len(texts)
+    texts, labels, deduplication = deduplicate_data(texts, labels)
+    if len(texts) < 100:
+        raise RuntimeError("Not enough unique, consistently labelled emails remain after deduplication.")
     x_train, x_test, y_train, y_test = train_test_split(
         texts, labels, test_size=.2, random_state=42, stratify=labels
     )
@@ -129,7 +187,9 @@ def main():
     report = classification_report(y_test, pred, target_names=["legitimate", "spam"], output_dict=True)
     metrics = {
         "dataset": "Apache SpamAssassin public corpus (historical)",
+        "raw_emails": raw_email_count,
         "total_emails": len(texts),
+        "deduplication": deduplication,
         "spam_emails": int(sum(labels)),
         "legitimate_emails": int(len(labels)-sum(labels)),
         "holdout_accuracy": round(float(accuracy_score(y_test, pred)), 4),
