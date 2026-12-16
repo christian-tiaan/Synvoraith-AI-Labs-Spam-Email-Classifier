@@ -184,9 +184,28 @@ def admin_logout(request:Request):
     return response
 @app.get("/api/admin/overview")
 def admin_overview(_admin=Depends(require_admin)): return get_admin_overview()
+def public_model_evaluation():
+    if not metrics:
+        return None
+    fields = (
+        "dataset", "evaluation_method", "training_emails", "test_emails",
+        "holdout_accuracy", "balanced_accuracy",
+        "spam_precision", "spam_recall", "spam_f1",
+        "legitimate_precision", "legitimate_recall", "legitimate_f1",
+        "confusion_matrix",
+    )
+    return {key: metrics[key] for key in fields if key in metrics}
+
+
 @app.get("/api/stats")
 def stats():
-    with lock: return {**counts,"training_emails":metrics.get("total_emails"),"holdout_accuracy":metrics.get("holdout_accuracy")}
+    with lock:
+        return {
+            **counts,
+            "training_emails": metrics.get("total_emails"),
+            "holdout_accuracy": metrics.get("holdout_accuracy"),
+            "model_evaluation": public_model_evaluation(),
+        }
 @app.post("/api/predict")
 def predict(payload:EmailInput):
     if model is None: raise HTTPException(503,"Model not trained. Run: python -m app.train")
