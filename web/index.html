@@ -176,6 +176,26 @@
     <div><h3>Evaluation sample</h3><p id="evaluation-sample">Training and test sample sizes are not available.</p></div>
     <div><h3>Confusion matrix</h3><div class="table-wrap"><table class="confusion-table"><thead><tr><th>Actual / predicted</th><th>Legitimate</th><th>Spam</th></tr></thead><tbody><tr><th>Legitimate</th><td id="cm-tn">—</td><td id="cm-fp">—</td></tr><tr><th>Spam</th><td id="cm-fn">—</td><td id="cm-tp">—</td></tr></tbody></table></div><p id="confusion-summary" class="evaluation-note"></p></div>
   </div>
+  <div class="evaluation-details">
+    <div>
+      <h3>Five-fold cross-validation</h3>
+      <p id="cv-method">Out-of-fold results from the training partition.</p>
+      <div class="cv-metrics">
+        <div><small>CV ACCURACY</small><b id="cv-accuracy">—</b></div>
+        <div><small>CV BALANCED ACCURACY</small><b id="cv-balanced">—</b></div>
+      </div>
+    </div>
+    <div>
+      <h3>Spam threshold comparison</h3>
+      <p class="evaluation-note">Thresholds are evaluated on out-of-fold training predictions. Higher thresholds generally trade recall for precision; no threshold is applied to live predictions by this report.</p>
+      <div class="table-wrap">
+        <table class="confusion-table threshold-table">
+          <thead><tr><th>Threshold</th><th>Precision</th><th>Recall</th><th>F1</th><th>False positives</th><th>False negatives</th></tr></thead>
+          <tbody id="threshold-analysis-rows"><tr><td colspan="6">Threshold analysis is not available.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
   <p id="evaluation-unavailable" class="privacy hide">Model evaluation metrics are not available yet. They will appear after a successful model training run.</p>
   <p class="evaluation-note">These are offline holdout results from a historical public dataset, not a guarantee of performance on every live email. Precision and recall describe test-set classification outcomes; they are not the same as the prediction probability for an individual message.</p>
 </section>
