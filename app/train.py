@@ -5,7 +5,7 @@ from pathlib import Path
 import joblib
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import accuracy_score, balanced_accuracy_score, classification_report, confusion_matrix
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import StratifiedKFold, cross_val_predict, train_test_split
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import Pipeline
 
@@ -200,6 +200,54 @@ def build_evaluation_metrics(y_true, y_pred):
     }
 
 
+THRESHOLDS = (0.3, 0.4, 0.5, 0.6, 0.7)
+
+
+def build_threshold_analysis(y_true, spam_probabilities, thresholds=THRESHOLDS):
+    """Compare spam decision thresholds without changing the production model."""
+    from sklearn.metrics import precision_recall_fscore_support
+
+    rows = []
+    for threshold in thresholds:
+        predictions = [int(float(score) >= threshold) for score in spam_probabilities]
+        precision, recall, f1, _ = precision_recall_fscore_support(
+            y_true, predictions, labels=[1], average="binary", zero_division=0
+        )
+        matrix = confusion_matrix(y_true, predictions, labels=[0, 1])
+        rows.append({
+            "threshold": round(float(threshold), 2),
+            "spam_precision": round(float(precision), 4),
+            "spam_recall": round(float(recall), 4),
+            "spam_f1": round(float(f1), 4),
+            "false_positives": int(matrix[0][1]),
+            "false_negatives": int(matrix[1][0]),
+        })
+    return rows
+
+
+def evaluate_cross_validation(model, texts, labels, max_folds=5):
+    """Evaluate out-of-fold probabilities on the training partition only."""
+    class_counts = [sum(1 for label in labels if label == target) for target in (0, 1)]
+    folds = min(max_folds, min(class_counts))
+    if folds < 2:
+        raise ValueError("At least two training examples per class are required for cross-validation.")
+
+    splitter = StratifiedKFold(n_splits=folds, shuffle=True, random_state=42)
+    probabilities = cross_val_predict(
+        model, texts, labels, cv=splitter, method="predict_proba", n_jobs=1
+    )
+    spam_scores = probabilities[:, 1]
+    predictions = [int(float(score) >= 0.5) for score in spam_scores]
+    return {
+        "method": f"{folds}-fold stratified out-of-fold evaluation",
+        "folds": folds,
+        "emails": len(labels),
+        "accuracy": round(float(accuracy_score(labels, predictions)), 4),
+        "balanced_accuracy": round(float(balanced_accuracy_score(labels, predictions)), 4),
+        "threshold_analysis": build_threshold_analysis(labels, spam_scores),
+    }
+
+
 def main():
     print("Preparing SpamAssassin email corpus...")
     texts, labels = load_data()
@@ -217,13 +265,16 @@ def main():
         )),
         ("classifier", MultinomialNB(alpha=.35)),
     ])
-    print(f"Training on {len(x_train)} emails...")
+    print(f"Running stratified cross-validation on {len(x_train)} training emails...")
+    cross_validation = evaluate_cross_validation(model, x_train, y_train)
+    print(f"Training final model on {len(x_train)} emails...")
     model.fit(x_train, y_train)
     pred = model.predict(x_test)
     evaluation = build_evaluation_metrics(y_test, pred)
     metrics = {
         "dataset": "Apache SpamAssassin public corpus (historical)",
         "evaluation_method": "stratified single holdout",
+        "cross_validation": cross_validation,
         "random_seed": 42,
         "test_fraction": 0.2,
         "training_emails": len(x_train),
