@@ -26,7 +26,7 @@ def main() -> None:
         page = browser.new_page(viewport={"width": 1440, "height": 1000})
         errors: list[str] = []
         api_responses: list[str] = []
-        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("pageerror", lambda error: errors.append(error.stack or str(error)))
         page.on("response", lambda response: api_responses.append(
             f"{response.status} {response.url} [{response.headers.get('content-type', '')}]"
         ) if "/api/predict" in response.url else None)
@@ -57,6 +57,7 @@ def main() -> None:
         except AssertionError:
             print("Browser prediction API responses:", api_responses)
             print("Visible classifier error:", page.locator("#error").inner_text())
+            print("Browser JavaScript error stacks:", errors)
             raise
         expect(page.locator("#state")).to_contain_text("ANALYSIS COMPLETE")
         expect(page.locator("#spam-score")).to_contain_text("%")
