@@ -36,6 +36,17 @@ class ModelEvaluationStatsApiTests(unittest.TestCase):
                 "false_negative": 2,
                 "true_positive": 7,
             },
+            "cross_validation": {
+                "method": "5-fold stratified out-of-fold evaluation",
+                "folds": 5,
+                "emails": 80,
+                "accuracy": 0.93,
+                "balanced_accuracy": 0.92,
+                "threshold_analysis": [
+                    {"threshold": 0.5, "spam_precision": 0.9, "spam_recall": 0.91,
+                     "spam_f1": 0.905, "false_positives": 2, "false_negatives": 3}
+                ],
+            },
             "classification_report": "internal report should not be exposed",
             "private_path": "/private/model/location",
         }
@@ -57,6 +68,8 @@ class ModelEvaluationStatsApiTests(unittest.TestCase):
         self.assertEqual(evaluation["legitimate_f1"], 0.945)
         self.assertEqual(evaluation["confusion_matrix"]["false_positive"], 1)
         self.assertEqual(evaluation["confusion_matrix"]["false_negative"], 2)
+        self.assertEqual(evaluation["cross_validation"]["folds"], 5)
+        self.assertEqual(evaluation["cross_validation"]["threshold_analysis"][0]["false_positives"], 2)
         self.assertNotIn("classification_report", evaluation)
         self.assertNotIn("private_path", evaluation)
 
