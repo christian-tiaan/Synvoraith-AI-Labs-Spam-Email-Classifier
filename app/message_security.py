@@ -161,7 +161,11 @@ def analyze_sender(sender: str | None) -> dict:
 def analyze_links(message: str, sender_domain: str | None = None) -> dict:
     links: list[dict] = []
     seen: set[str] = set()
-    for raw in _URL_RE.findall(message or ""):
+    # Bound per-request URL parsing so adversarial messages cannot trigger
+    # unbounded URL analysis work within the 30,000-character input limit.
+    raw_urls = _URL_RE.findall(message or "")
+    truncated = len(raw_urls) > 50
+    for raw in raw_urls[:50]:
         candidate = raw.rstrip(".,;:!?)]}")
         if candidate.lower() in seen:
             continue
@@ -236,6 +240,8 @@ def analyze_links(message: str, sender_domain: str | None = None) -> dict:
         })
 
     all_flags = sorted({flag for link in links for flag in link["flags"]})
+    if truncated:
+        all_flags.append("Only the first 50 URL occurrences were analyzed; additional links were omitted to keep analysis bounded.")
     if links and sender_domain:
         sender_root = ".".join(sender_domain.split(".")[-2:])
         unrelated = [
@@ -264,11 +270,13 @@ def analyze_links(message: str, sender_domain: str | None = None) -> dict:
     }
     return {
         "count": len(links),
+        "truncated": truncated,
         "links": links,
         "flags": all_flags,
         "risk_analysis": risk_analysis,
         "summary": (
-            f"Found {len(links)} distinct link(s). Review destinations before opening."
+            (f"Found {len(links)} distinct link(s). Review destinations before opening. "
+             + ("Only the first 50 URL occurrences were analyzed." if truncated else ""))
             if links else "No web links detected in the supplied subject or message."
         ),
     }
