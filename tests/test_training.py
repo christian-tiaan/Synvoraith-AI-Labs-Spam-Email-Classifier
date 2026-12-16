@@ -7,6 +7,41 @@ from unittest.mock import patch
 from app import train
 
 
+class TrainingDeduplicationTests(unittest.TestCase):
+    def test_removes_case_and_whitespace_duplicates(self):
+        texts = ["  Hello   TEAM\\nStatus update ", "hello team status UPDATE", "A different message"]
+        labels = [0, 0, 1]
+
+        unique_texts, unique_labels, stats = train.deduplicate_data(texts, labels)
+
+        self.assertEqual(unique_texts, [texts[0], texts[2]])
+        self.assertEqual(unique_labels, labels[::2])
+        self.assertEqual(stats["duplicate_emails_removed"], 1)
+        self.assertEqual(stats["unique_emails"], 2)
+
+    def test_discards_all_rows_for_conflicting_duplicate_labels(self):
+        texts = ["Identical message", " identical   MESSAGE ", "A separate message"]
+        labels = [0, 1, 0]
+
+        unique_texts, unique_labels, stats = train.deduplicate_data(texts, labels)
+
+        self.assertEqual(unique_texts, ["A separate message"])
+        self.assertEqual(unique_labels, [0])
+        self.assertEqual(stats["conflicting_groups_removed"], 1)
+        self.assertEqual(stats["conflicting_emails_removed"], 2)
+
+    def test_discards_blank_records_and_reports_them(self):
+        unique_texts, unique_labels, stats = train.deduplicate_data(["  ", "A valid message"], [0, 1])
+
+        self.assertEqual(unique_texts, ["A valid message"])
+        self.assertEqual(unique_labels, [1])
+        self.assertEqual(stats["blank_records_removed"], 1)
+
+    def test_rejects_mismatched_text_and_label_counts(self):
+        with self.assertRaisesRegex(ValueError, "same length"):
+            train.deduplicate_data(["one"], [])
+
+
 class TrainingDownloadTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
