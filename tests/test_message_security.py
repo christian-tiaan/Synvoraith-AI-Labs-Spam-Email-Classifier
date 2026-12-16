@@ -194,6 +194,14 @@ class MessageSecurityTests(unittest.TestCase):
             self.assertIsInstance(link["risk_reasons"], list)
             self.assertIsInstance(link["flags"], list)
 
+    def test_url_analysis_is_bounded_for_messages_with_many_links(self):
+        message = " ".join(f"https://host{index}.example/path" for index in range(51))
+        result = analyze_message_security("", "", message)["links"]
+        self.assertEqual(result["count"], 50)
+        self.assertTrue(result["truncated"])
+        self.assertTrue(any("first 50" in flag.lower() for flag in result["flags"]))
+        self.assertIn("first 50", result["summary"].lower())
+
     def test_invalid_sender_format_is_reported_without_blocking_analysis(self):
         result = analyze_message_security("not-an-email", "", "Normal message body.")
         self.assertEqual(result["sender"]["status"], "invalid")
