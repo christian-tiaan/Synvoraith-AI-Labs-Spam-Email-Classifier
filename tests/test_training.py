@@ -36,6 +36,68 @@ class TrainingEvaluationMetricsTests(unittest.TestCase):
         self.assertIn("macro avg", metrics["classification_report"])
 
 
+class ThresholdAnalysisTests(unittest.TestCase):
+    def test_threshold_sweep_reports_precision_recall_and_error_counts(self):
+        rows = train.build_threshold_analysis(
+            [0, 0, 1, 1],
+            [0.2, 0.6, 0.4, 0.8],
+            thresholds=(0.3, 0.5, 0.7),
+        )
+
+        self.assertEqual([row["threshold"] for row in rows], [0.3, 0.5, 0.7])
+        self.assertEqual(rows[0]["spam_recall"], 1.0)
+        self.assertEqual(rows[0]["false_positives"], 1)
+        self.assertEqual(rows[0]["false_negatives"], 0)
+        self.assertEqual(rows[1]["spam_precision"], 0.5)
+        self.assertEqual(rows[1]["spam_recall"], 0.5)
+        self.assertEqual(rows[1]["spam_f1"], 0.5)
+        self.assertEqual(rows[1]["false_positives"], 1)
+        self.assertEqual(rows[1]["false_negatives"], 1)
+        self.assertEqual(rows[2]["spam_precision"], 1.0)
+        self.assertEqual(rows[2]["spam_recall"], 0.5)
+        self.assertEqual(rows[2]["false_positives"], 0)
+
+
+class CrossValidationTests(unittest.TestCase):
+    def test_stratified_cross_validation_returns_out_of_fold_thresholds(self):
+        from sklearn.feature_extraction.text import TfidfVectorizer
+        from sklearn.naive_bayes import MultinomialNB
+        from sklearn.pipeline import Pipeline
+
+        texts = [
+            "meeting agenda project notes team schedule",
+            "quarterly report budget review planning",
+            "team meeting minutes action items",
+            "project update delivery timeline",
+            "invoice payment receipt accounting",
+            "lunch plans office calendar",
+            "claim cash prize click now offer",
+            "winner lottery jackpot claim reward",
+            "urgent free money bonus click",
+            "limited time offer cash prize",
+            "verify account password login now",
+            "congratulations winner claim your gift",
+        ]
+        labels = [0] * 6 + [1] * 6
+        model = Pipeline([
+            ("tfidf", TfidfVectorizer(min_df=1, ngram_range=(1, 2))),
+            ("classifier", MultinomialNB()),
+        ])
+
+        result = train.evaluate_cross_validation(model, texts, labels)
+
+        self.assertEqual(result["folds"], 5)
+        self.assertEqual(result["emails"], 12)
+        self.assertEqual(len(result["threshold_analysis"]), 5)
+        self.assertEqual(result["method"], "5-fold stratified out-of-fold evaluation")
+        self.assertGreaterEqual(result["accuracy"], 0)
+        self.assertLessEqual(result["accuracy"], 1)
+
+    def test_cross_validation_requires_two_examples_per_class(self):
+        with self.assertRaisesRegex(ValueError, "two training examples per class"):
+            train.evaluate_cross_validation(object(), ["a", "b", "c"], [0, 0, 1])
+
+
 class TrainingDeduplicationTests(unittest.TestCase):
     def test_removes_case_and_whitespace_duplicates(self):
         texts = ["  Hello   TEAM  Status update ", "hello team status UPDATE", "A different message"]
