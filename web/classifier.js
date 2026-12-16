@@ -234,6 +234,25 @@ function renderModelEvaluation(evaluation){
       "False positives: "+Number(matrix.false_positive??values[0][1]).toLocaleString()
       +" · False negatives: "+Number(matrix.false_negative??values[1][0]).toLocaleString();
   }
+  const cv=evaluation.cross_validation;
+  if(cv){
+    $("cv-method").textContent=cv.method+" · "+Number(cv.emails).toLocaleString()+" training emails";
+    $("cv-accuracy").textContent=formatMetric(cv.accuracy);
+    $("cv-balanced").textContent=formatMetric(cv.balanced_accuracy);
+    const body=$("threshold-analysis-rows");
+    body.replaceChildren();
+    (cv.threshold_analysis||[]).forEach(row=>{
+      const tr=document.createElement("tr");
+      [Number(row.threshold).toFixed(2),formatMetric(row.spam_precision),formatMetric(row.spam_recall),
+       formatMetric(row.spam_f1),Number(row.false_positives).toLocaleString(),
+       Number(row.false_negatives).toLocaleString()].forEach(value=>{
+        const td=document.createElement("td");
+        td.textContent=value;
+        tr.append(td);
+      });
+      body.append(tr);
+    });
+  }
 }
 
 async function stats(){
