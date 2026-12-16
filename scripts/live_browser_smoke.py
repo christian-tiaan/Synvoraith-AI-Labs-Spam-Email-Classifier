@@ -25,8 +25,10 @@ def main() -> None:
         browser = playwright.chromium.launch()
         page = browser.new_page(viewport={"width": 1440, "height": 1000})
         errors: list[str] = []
+        console_errors: list[str] = []
         api_responses: list[str] = []
         page.on("pageerror", lambda error: errors.append(error.stack or str(error)))
+        page.on("console", lambda message: console_errors.append(message.text) if message.type == "error" else None)
         page.on("response", lambda response: api_responses.append(
             f"{response.status} {response.url} [{response.headers.get('content-type', '')}]"
         ) if "/api/predict" in response.url else None)
@@ -58,6 +60,7 @@ def main() -> None:
             print("Browser prediction API responses:", api_responses)
             print("Visible classifier error:", page.locator("#error").inner_text())
             print("Browser JavaScript error stacks:", errors)
+            print("Browser console errors:", console_errors)
             raise
         expect(page.locator("#state")).to_contain_text("ANALYSIS COMPLETE")
         expect(page.locator("#spam-score")).to_contain_text("%")
