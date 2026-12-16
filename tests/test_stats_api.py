@@ -47,6 +47,16 @@ class ModelEvaluationStatsApiTests(unittest.TestCase):
                      "spam_f1": 0.905, "false_positives": 2, "false_negatives": 3}
                 ],
             },
+            "model_comparison": {
+                "method": "5-fold stratified cross-validation",
+                "emails": 80,
+                "ranking_metric": "spam_f1_then_balanced_accuracy",
+                "results": [
+                    {"model": "Complement Naive Bayes", "folds": 5, "accuracy": 0.94,
+                     "balanced_accuracy": 0.93, "spam_precision": 0.92, "spam_recall": 0.91,
+                     "spam_f1": 0.915, "fit_time_seconds_per_fold": 0.04}
+                ],
+            },
             "classification_report": "internal report should not be exposed",
             "private_path": "/private/model/location",
         }
@@ -69,6 +79,8 @@ class ModelEvaluationStatsApiTests(unittest.TestCase):
         self.assertEqual(evaluation["confusion_matrix"]["false_positive"], 1)
         self.assertEqual(evaluation["confusion_matrix"]["false_negative"], 2)
         self.assertEqual(evaluation["cross_validation"]["folds"], 5)
+        self.assertEqual(evaluation["model_comparison"]["results"][0]["model"], "Complement Naive Bayes")
+        self.assertEqual(evaluation["model_comparison"]["results"][0]["spam_f1"], 0.915)
         self.assertEqual(evaluation["cross_validation"]["threshold_analysis"][0]["false_positives"], 2)
         self.assertNotIn("classification_report", evaluation)
         self.assertNotIn("private_path", evaluation)

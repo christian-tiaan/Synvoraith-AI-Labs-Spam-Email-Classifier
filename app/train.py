@@ -5,8 +5,10 @@ from pathlib import Path
 import joblib
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import accuracy_score, balanced_accuracy_score, classification_report, confusion_matrix
-from sklearn.model_selection import StratifiedKFold, cross_val_predict, train_test_split
-from sklearn.naive_bayes import MultinomialNB
+from sklearn.model_selection import StratifiedKFold, cross_val_predict, cross_validate, train_test_split
+from sklearn.naive_bayes import ComplementNB, MultinomialNB
+from sklearn.linear_model import LogisticRegression
+from sklearn.svm import LinearSVC
 from sklearn.pipeline import Pipeline
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -248,6 +250,59 @@ def evaluate_cross_validation(model, texts, labels, max_folds=5):
     }
 
 
+def evaluate_model_candidates(texts, labels, folds=5):
+    """Benchmark candidate classifiers with identical stratified CV splits."""
+    class_counts = [sum(1 for label in labels if label == target) for target in (0, 1)]
+    actual_folds = min(folds, min(class_counts))
+    if actual_folds < 2:
+        raise ValueError("At least two training examples per class are required for model comparison.")
+
+    candidates = [
+        ("Multinomial Naive Bayes", MultinomialNB(alpha=0.35)),
+        ("Complement Naive Bayes", ComplementNB(alpha=0.35)),
+        ("Logistic Regression", LogisticRegression(max_iter=1000, class_weight=None, random_state=42)),
+        ("Linear SVM", LinearSVC(random_state=42)),
+    ]
+    scoring = {
+        "accuracy": "accuracy",
+        "balanced_accuracy": "balanced_accuracy",
+        "precision": "precision",
+        "recall": "recall",
+        "f1": "f1",
+    }
+    splitter = StratifiedKFold(n_splits=actual_folds, shuffle=True, random_state=42)
+    results = []
+    for name, classifier in candidates:
+        pipeline = Pipeline([
+            ("tfidf", TfidfVectorizer(
+                lowercase=True, stop_words="english", ngram_range=(1, 2),
+                min_df=2, max_features=150000, sublinear_tf=True
+            )),
+            ("classifier", classifier),
+        ])
+        scores = cross_validate(
+            pipeline, texts, labels, cv=splitter, scoring=scoring,
+            return_train_score=False, n_jobs=1, error_score="raise"
+        )
+        results.append({
+            "model": name,
+            "folds": actual_folds,
+            "accuracy": round(float(scores["test_accuracy"].mean()), 4),
+            "balanced_accuracy": round(float(scores["test_balanced_accuracy"].mean()), 4),
+            "spam_precision": round(float(scores["test_precision"].mean()), 4),
+            "spam_recall": round(float(scores["test_recall"].mean()), 4),
+            "spam_f1": round(float(scores["test_f1"].mean()), 4),
+            "fit_time_seconds_per_fold": round(float(scores["fit_time"].mean()), 3),
+        })
+    results.sort(key=lambda item: (item["spam_f1"], item["balanced_accuracy"]), reverse=True)
+    return {
+        "method": f"{actual_folds}-fold stratified cross-validation",
+        "emails": len(labels),
+        "ranking_metric": "spam_f1_then_balanced_accuracy",
+        "results": results,
+    }
+
+
 def main():
     print("Preparing SpamAssassin email corpus...")
     texts, labels = load_data()
@@ -267,6 +322,8 @@ def main():
     ])
     print(f"Running stratified cross-validation on {len(x_train)} training emails...")
     cross_validation = evaluate_cross_validation(model, x_train, y_train)
+    print("Benchmarking candidate classifiers with identical cross-validation folds...")
+    model_comparison = evaluate_model_candidates(x_train, y_train)
     print(f"Training final model on {len(x_train)} emails...")
     model.fit(x_train, y_train)
     pred = model.predict(x_test)
@@ -275,6 +332,7 @@ def main():
         "dataset": "Apache SpamAssassin public corpus (historical)",
         "evaluation_method": "stratified single holdout",
         "cross_validation": cross_validation,
+        "model_comparison": model_comparison,
         "random_seed": 42,
         "test_fraction": 0.2,
         "training_emails": len(x_train),

@@ -253,6 +253,25 @@ function renderModelEvaluation(evaluation){
       body.append(tr);
     });
   }
+  const comparison=evaluation.model_comparison;
+  if(comparison){
+    $("model-comparison-method").textContent=
+      comparison.method+" · "+Number(comparison.emails).toLocaleString()+" training emails · ranked by spam F1, then balanced accuracy";
+    const body=$("model-comparison-rows");
+    body.replaceChildren();
+    (comparison.results||[]).forEach((row,index)=>{
+      const tr=document.createElement("tr");
+      if(index===0)tr.classList.add("comparison-leader");
+      [row.model,formatMetric(row.accuracy),formatMetric(row.balanced_accuracy),
+       formatMetric(row.spam_precision),formatMetric(row.spam_recall),formatMetric(row.spam_f1),
+       Number(row.fit_time_seconds_per_fold).toFixed(3)].forEach(value=>{
+        const td=document.createElement("td");
+        td.textContent=value;
+        tr.append(td);
+      });
+      body.append(tr);
+    });
+  }
 }
 
 async function stats(){

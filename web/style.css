@@ -495,3 +495,10 @@ body[data-page="reports"] #model-evaluation{display:block}
 .cv-metrics b{display:block;font:600 21px 'Space Grotesk';margin-top:7px;color:#edf3ff}
 .threshold-table{min-width:610px}
 .threshold-table th,.threshold-table td{white-space:nowrap;font-size:10px;padding:9px 8px}
+
+
+/* Model benchmark report table. */
+.comparison-table{min-width:760px}
+.comparison-table th,.comparison-table td{white-space:nowrap;font-size:10px;padding:9px 8px}
+.comparison-leader td:first-child{font-weight:700}
+.model-comparison{margin-top:20px}

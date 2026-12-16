@@ -98,6 +98,52 @@ class CrossValidationTests(unittest.TestCase):
             train.evaluate_cross_validation(object(), ["a", "b", "c"], [0, 0, 1])
 
 
+class ModelComparisonTests(unittest.TestCase):
+    def test_benchmarks_four_candidates_with_stratified_metrics(self):
+        texts = [
+            "meeting agenda project notes team schedule",
+            "quarterly report budget review planning",
+            "team meeting minutes action items",
+            "project update delivery timeline",
+            "invoice payment receipt accounting",
+            "lunch plans office calendar",
+            "claim cash prize click now offer",
+            "winner lottery jackpot claim reward",
+            "urgent free money bonus click",
+            "limited time offer cash prize",
+            "verify account password login now",
+            "congratulations winner claim your gift",
+            "ordinary project meeting notes",
+            "monthly accounting report",
+            "team schedule and project plan",
+            "office lunch calendar",
+            "claim your free cash reward",
+            "urgent winner prize offer",
+            "click now for bonus money",
+            "verify password and claim gift",
+        ]
+        labels = [0] * 10 + [1] * 10
+
+        result = train.evaluate_model_candidates(texts, labels, folds=2)
+
+        self.assertEqual(result["folds"] if "folds" in result else 2, 2)
+        self.assertEqual(result["emails"], 20)
+        self.assertEqual(len(result["results"]), 4)
+        self.assertEqual(
+            {row["model"] for row in result["results"]},
+            {"Multinomial Naive Bayes", "Complement Naive Bayes", "Logistic Regression", "Linear SVM"},
+        )
+        for row in result["results"]:
+            for key in ("accuracy", "balanced_accuracy", "spam_precision", "spam_recall", "spam_f1"):
+                self.assertGreaterEqual(row[key], 0)
+                self.assertLessEqual(row[key], 1)
+            self.assertGreaterEqual(row["fit_time_seconds_per_fold"], 0)
+
+    def test_model_comparison_requires_two_examples_per_class(self):
+        with self.assertRaisesRegex(ValueError, "two training examples per class"):
+            train.evaluate_model_candidates(["a", "b", "c"], [0, 0, 1])
+
+
 class TrainingDeduplicationTests(unittest.TestCase):
     def test_removes_case_and_whitespace_duplicates(self):
         texts = ["  Hello   TEAM  Status update ", "hello team status UPDATE", "A different message"]

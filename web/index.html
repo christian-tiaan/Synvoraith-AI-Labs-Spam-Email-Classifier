@@ -196,6 +196,16 @@
       </div>
     </div>
   </div>
+  <div class="model-comparison">
+    <h3>Classifier model comparison</h3>
+    <p id="model-comparison-method" class="evaluation-note">Candidate models are compared on identical stratified folds. The current production model is not automatically replaced.</p>
+    <div class="table-wrap">
+      <table class="confusion-table comparison-table">
+        <thead><tr><th>Model</th><th>Accuracy</th><th>Balanced accuracy</th><th>Spam precision</th><th>Spam recall</th><th>Spam F1</th><th>Avg. fit seconds / fold</th></tr></thead>
+        <tbody id="model-comparison-rows"><tr><td colspan="7">Model comparison is not available yet.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
   <p id="evaluation-unavailable" class="privacy hide">Model evaluation metrics are not available yet. They will appear after a successful model training run.</p>
   <p class="evaluation-note">These are offline holdout results from a historical public dataset, not a guarantee of performance on every live email. Precision and recall describe test-set classification outcomes; they are not the same as the prediction probability for an individual message.</p>
 </section>
