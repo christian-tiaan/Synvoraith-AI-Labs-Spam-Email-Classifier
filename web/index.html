@@ -161,6 +161,24 @@
 </article>
 </section>
 <section class="stats"><div><small>CLASSIFICATIONS</small><b id="total">0</b></div><div><small>SPAM DETECTED</small><b id="spam">0</b></div><div><small>LEGITIMATE</small><b id="ham">0</b></div></section>
+<section id="model-evaluation" class="panel" aria-labelledby="model-evaluation-title">
+  <div class="heading"><h2 id="model-evaluation-title">Model evaluation</h2><small id="evaluation-method">LOADING MODEL METRICS</small></div>
+  <p id="evaluation-dataset" class="evaluation-description">Evaluation results from the model's held-out test set.</p>
+  <div class="evaluation-grid">
+    <div><small>HOLDOUT ACCURACY</small><b id="metric-accuracy">—</b></div>
+    <div><small>BALANCED ACCURACY</small><b id="metric-balanced">—</b></div>
+    <div><small>SPAM PRECISION</small><b id="metric-spam-precision">—</b></div>
+    <div><small>SPAM RECALL</small><b id="metric-spam-recall">—</b></div>
+    <div><small>SPAM F1</small><b id="metric-spam-f1">—</b></div>
+    <div><small>LEGITIMATE F1</small><b id="metric-legitimate-f1">—</b></div>
+  </div>
+  <div class="evaluation-details">
+    <div><h3>Evaluation sample</h3><p id="evaluation-sample">Training and test sample sizes are not available.</p></div>
+    <div><h3>Confusion matrix</h3><div class="table-wrap"><table class="confusion-table"><thead><tr><th>Actual / predicted</th><th>Legitimate</th><th>Spam</th></tr></thead><tbody><tr><th>Legitimate</th><td id="cm-tn">—</td><td id="cm-fp">—</td></tr><tr><th>Spam</th><td id="cm-fn">—</td><td id="cm-tp">—</td></tr></tbody></table></div><p id="confusion-summary" class="evaluation-note"></p></div>
+  </div>
+  <p id="evaluation-unavailable" class="privacy hide">Model evaluation metrics are not available yet. They will appear after a successful model training run.</p>
+  <p class="evaluation-note">These are offline holdout results from a historical public dataset, not a guarantee of performance on every live email. Precision and recall describe test-set classification outcomes; they are not the same as the prediction probability for an individual message.</p>
+</section>
 </section>
 
 <section id="scan-history" class="panel" aria-labelledby="history-title">

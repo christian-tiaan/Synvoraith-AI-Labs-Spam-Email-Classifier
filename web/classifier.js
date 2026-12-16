@@ -197,6 +197,45 @@ if(clearHistoryButton){
   });
 }
 
+function formatMetric(value){
+  return Number.isFinite(Number(value))?((Number(value)*100).toFixed(1)+"%"):"—";
+}
+
+function renderModelEvaluation(evaluation){
+  const panel=$("model-evaluation");
+  if(!panel)return;
+  if(!evaluation){
+    $("evaluation-unavailable").classList.remove("hide");
+    $("evaluation-method").textContent="METRICS UNAVAILABLE";
+    return;
+  }
+  $("evaluation-unavailable").classList.add("hide");
+  $("evaluation-method").textContent=String(evaluation.evaluation_method||"HOLDOUT EVALUATION").toUpperCase();
+  $("evaluation-dataset").textContent=evaluation.dataset||"Public training dataset";
+  $("metric-accuracy").textContent=formatMetric(evaluation.holdout_accuracy);
+  $("metric-balanced").textContent=formatMetric(evaluation.balanced_accuracy);
+  $("metric-spam-precision").textContent=formatMetric(evaluation.spam_precision);
+  $("metric-spam-recall").textContent=formatMetric(evaluation.spam_recall);
+  $("metric-spam-f1").textContent=formatMetric(evaluation.spam_f1);
+  $("metric-legitimate-f1").textContent=formatMetric(evaluation.legitimate_f1);
+  const training=Number(evaluation.training_emails);
+  const testing=Number(evaluation.test_emails);
+  $("evaluation-sample").textContent=Number.isFinite(training)&&Number.isFinite(testing)
+    ? training.toLocaleString()+" training emails · "+testing.toLocaleString()+" held-out test emails"
+    : "Training and test sample sizes are not available.";
+  const matrix=evaluation.confusion_matrix||{};
+  const values=matrix.matrix;
+  if(Array.isArray(values)&&values.length===2&&values.every(row=>Array.isArray(row)&&row.length===2)){
+    $("cm-tn").textContent=Number(values[0][0]).toLocaleString();
+    $("cm-fp").textContent=Number(values[0][1]).toLocaleString();
+    $("cm-fn").textContent=Number(values[1][0]).toLocaleString();
+    $("cm-tp").textContent=Number(values[1][1]).toLocaleString();
+    $("confusion-summary").textContent=
+      "False positives: "+Number(matrix.false_positive??values[0][1]).toLocaleString()
+      +" · False negatives: "+Number(matrix.false_negative??values[1][0]).toLocaleString();
+  }
+}
+
 async function stats(){
   try{
     const response=await fetch("/api/stats");
@@ -205,6 +244,7 @@ async function stats(){
     $("total").textContent=data.total;
     $("spam").textContent=data.spam;
     $("ham").textContent=data.legitimate;
+    renderModelEvaluation(data.model_evaluation);
   }catch(error){}
 }
 
