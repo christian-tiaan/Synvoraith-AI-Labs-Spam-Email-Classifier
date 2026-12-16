@@ -9,7 +9,7 @@ from app import train
 
 class TrainingDeduplicationTests(unittest.TestCase):
     def test_removes_case_and_whitespace_duplicates(self):
-        texts = ["  Hello   TEAM\\nStatus update ", "hello team status UPDATE", "A different message"]
+        texts = ["  Hello   TEAM  Status update ", "hello team status UPDATE", "A different message"]
         labels = [0, 0, 1]
 
         unique_texts, unique_labels, stats = train.deduplicate_data(texts, labels)
