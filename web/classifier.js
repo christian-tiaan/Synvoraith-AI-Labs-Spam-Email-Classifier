@@ -616,6 +616,7 @@ classifierForm.addEventListener("submit",async event=>{
     renderScanHistory();
     stats();
   }catch(problem){
+    console.error("Classifier submission error:",problem&&problem.stack?problem.stack:problem);
     $("error").textContent=problem.message;
     view("error");
   }finally{
