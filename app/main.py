@@ -192,7 +192,7 @@ def public_model_evaluation():
         "holdout_accuracy", "balanced_accuracy",
         "spam_precision", "spam_recall", "spam_f1",
         "legitimate_precision", "legitimate_recall", "legitimate_f1",
-        "confusion_matrix", "cross_validation",
+        "confusion_matrix", "cross_validation", "model_comparison",
     )
     return {key: metrics[key] for key in fields if key in metrics}
 
