@@ -484,7 +484,7 @@ classifierForm.addEventListener("submit",async event=>{
       status.className="security-status "+(check.status||"unknown");
       $("domain-"+kind+"-detail").textContent=check.detail||"No detail supplied.";
       const record=$("domain-"+kind+"-record");
-      record.textContent=check.record|| (check.policy?"DMARC policy: "+check.policy:"");
+      if(record) record.textContent=check.record|| (check.policy?"DMARC policy: "+check.policy:"");
     });
     const dnsSignals=$("domain-dns-signals");
     dnsSignals.replaceChildren();
