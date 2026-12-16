@@ -7,6 +7,35 @@ from unittest.mock import patch
 from app import train
 
 
+class TrainingEvaluationMetricsTests(unittest.TestCase):
+    def test_reports_class_metrics_and_false_positive_negative_counts(self):
+        metrics = train.build_evaluation_metrics(
+            [0, 0, 0, 1, 1, 1],
+            [0, 1, 0, 1, 0, 1],
+        )
+
+        self.assertEqual(metrics["holdout_accuracy"], 0.6667)
+        self.assertEqual(metrics["balanced_accuracy"], 0.6667)
+        self.assertEqual(metrics["spam_precision"], 0.6667)
+        self.assertEqual(metrics["spam_recall"], 0.6667)
+        self.assertEqual(metrics["spam_f1"], 0.6667)
+        self.assertEqual(metrics["legitimate_precision"], 0.6667)
+        self.assertEqual(metrics["legitimate_recall"], 0.6667)
+        self.assertEqual(metrics["legitimate_f1"], 0.6667)
+        self.assertEqual(
+            metrics["confusion_matrix"],
+            {
+                "labels": ["legitimate", "spam"],
+                "matrix": [[2, 1], [1, 2]],
+                "true_negative": 2,
+                "false_positive": 1,
+                "false_negative": 1,
+                "true_positive": 2,
+            },
+        )
+        self.assertIn("macro avg", metrics["classification_report"])
+
+
 class TrainingDeduplicationTests(unittest.TestCase):
     def test_removes_case_and_whitespace_duplicates(self):
         texts = ["  Hello   TEAM  Status update ", "hello team status UPDATE", "A different message"]

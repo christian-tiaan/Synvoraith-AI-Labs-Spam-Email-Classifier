@@ -4,7 +4,7 @@ from email import policy
 from pathlib import Path
 import joblib
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics import accuracy_score, classification_report
+from sklearn.metrics import accuracy_score, balanced_accuracy_score, classification_report, confusion_matrix
 from sklearn.model_selection import train_test_split
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import Pipeline
@@ -164,6 +164,42 @@ def deduplicate_data(texts, labels):
     return unique_texts, unique_labels, stats
 
 
+
+def build_evaluation_metrics(y_true, y_pred):
+    """Return class-aware holdout metrics with explicit false-positive/negative counts."""
+    report = classification_report(
+        y_true,
+        y_pred,
+        labels=[0, 1],
+        target_names=["legitimate", "spam"],
+        output_dict=True,
+        zero_division=0,
+    )
+    matrix = confusion_matrix(y_true, y_pred, labels=[0, 1])
+    true_negative, false_positive, false_negative, true_positive = (
+        int(matrix[0][0]), int(matrix[0][1]), int(matrix[1][0]), int(matrix[1][1])
+    )
+    return {
+        "holdout_accuracy": round(float(accuracy_score(y_true, y_pred)), 4),
+        "balanced_accuracy": round(float(balanced_accuracy_score(y_true, y_pred)), 4),
+        "spam_precision": round(float(report["spam"]["precision"]), 4),
+        "spam_recall": round(float(report["spam"]["recall"]), 4),
+        "spam_f1": round(float(report["spam"]["f1-score"]), 4),
+        "legitimate_precision": round(float(report["legitimate"]["precision"]), 4),
+        "legitimate_recall": round(float(report["legitimate"]["recall"]), 4),
+        "legitimate_f1": round(float(report["legitimate"]["f1-score"]), 4),
+        "confusion_matrix": {
+            "labels": ["legitimate", "spam"],
+            "matrix": matrix.tolist(),
+            "true_negative": true_negative,
+            "false_positive": false_positive,
+            "false_negative": false_negative,
+            "true_positive": true_positive,
+        },
+        "classification_report": report,
+    }
+
+
 def main():
     print("Preparing SpamAssassin email corpus...")
     texts, labels = load_data()
@@ -184,16 +220,20 @@ def main():
     print(f"Training on {len(x_train)} emails...")
     model.fit(x_train, y_train)
     pred = model.predict(x_test)
-    report = classification_report(y_test, pred, target_names=["legitimate", "spam"], output_dict=True)
+    evaluation = build_evaluation_metrics(y_test, pred)
     metrics = {
         "dataset": "Apache SpamAssassin public corpus (historical)",
+        "evaluation_method": "stratified single holdout",
+        "random_seed": 42,
+        "test_fraction": 0.2,
+        "training_emails": len(x_train),
+        "test_emails": len(x_test),
         "raw_emails": raw_email_count,
         "total_emails": len(texts),
         "deduplication": deduplication,
         "spam_emails": int(sum(labels)),
         "legitimate_emails": int(len(labels)-sum(labels)),
-        "holdout_accuracy": round(float(accuracy_score(y_test, pred)), 4),
-        "classification_report": report,
+        **evaluation,
     }
     MODELS.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, MODELS / "spam_model.joblib")
