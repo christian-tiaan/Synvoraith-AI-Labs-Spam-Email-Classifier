@@ -486,3 +486,12 @@ body[data-page="reports"] #model-evaluation{display:block}
 .confusion-table td{font:600 13px 'DM Mono';color:#e4edf9}
 .evaluation-note{font:10px 'DM Mono';color:#8292aa;line-height:1.6;margin:12px 0 0}
 @media(max-width:760px){.evaluation-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.evaluation-details{grid-template-columns:1fr}.evaluation-grid b{font-size:20px}}
+
+
+/* Cross-validation and decision-threshold report. */
+.cv-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cv-metrics>div{padding:13px;background:#0b1423;border:1px solid #26364e;border-radius:8px}
+.cv-metrics small{display:block;font:9px 'DM Mono';letter-spacing:.7px;color:#8796ad}
+.cv-metrics b{display:block;font:600 21px 'Space Grotesk';margin-top:7px;color:#edf3ff}
+.threshold-table{min-width:610px}
+.threshold-table th,.threshold-table td{white-space:nowrap;font-size:10px;padding:9px 8px}
