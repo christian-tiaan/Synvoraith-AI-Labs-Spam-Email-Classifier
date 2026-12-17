@@ -92,7 +92,7 @@ def _validate_id_token(id_token: str, nonce: str, client_id: str,
         claims = jwt.decode(
             id_token, signing_key, algorithms=["RS256"], audience=client_id,
             issuer=expected_issuer, leeway=60,
-            options={"require": ["exp", "iat", "aud", "iss", "nonce", "tid"]},
+            options={"require": ["exp", "iat", "aud", "iss", "nonce", "tid", "oid"]},
         )
         if not secrets.compare_digest(str(claims.get("nonce", "")), nonce):
             raise ValueError("OIDC nonce did not match.")
@@ -212,7 +212,8 @@ async def outlook_callback(request: Request, code: str = "", state: str = "", er
         jwks_response = await client.get(jwks_uri)
         if jwks_response.status_code != 200:
             raise HTTPException(502, "Microsoft signing keys could not be retrieved.")
-        _validate_id_token(id_token, nonce, cfg["client_id"], discovery, jwks_response.json())
+        identity_claims = _validate_id_token(
+            id_token, nonce, cfg["client_id"], discovery, jwks_response.json())
         profile_response = await client.get(
             "https://graph.microsoft.com/v1.0/me?$select=id,displayName",
             headers={"Authorization": f"Bearer {access_token}", "Accept": "application/json"},
@@ -220,6 +221,8 @@ async def outlook_callback(request: Request, code: str = "", state: str = "", er
         if profile_response.status_code != 200:
             raise HTTPException(502, "Microsoft account identity could not be verified.")
         profile = profile_response.json()
+        if not secrets.compare_digest(str(profile.get("id", "")), str(identity_claims["oid"])):
+            raise HTTPException(502, "Microsoft account identity did not match the validated sign-in.")
 
     encrypted = _fernet().encrypt(json.dumps({
         "access_token": token_data["access_token"],
