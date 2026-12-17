@@ -52,11 +52,13 @@ def find_email_candidates(full_name: str, company_domain: str) -> dict:
         address = f"{local_part}@{domain}"
         if address in seen:
             continue
+        # Enforce RFC length limits explicitly; the syntax library does
+        # not reject every overlong local part consistently across versions.
+        if len(local_part.encode("utf-8")) > 64 or len(address.encode("utf-8")) > 254:
+            continue
         try:
             parsed = validate_email(address, check_deliverability=False, allow_smtputf8=False)
         except EmailNotValidError:
-            # Names can be long enough to exceed the email local-part or
-            # total-address limit. Never label an invalid permutation valid.
             continue
         normalized_address = parsed.normalized.lower()
         if normalized_address in seen:
