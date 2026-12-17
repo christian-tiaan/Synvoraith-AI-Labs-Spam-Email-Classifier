@@ -90,6 +90,18 @@ def main() -> None:
         # Ensure the separate email-validation view can be opened.
         page.goto(f"{BASE_URL}/?page=email", wait_until="networkidle")
         expect(page.locator("#email-check-form")).to_be_visible()
+
+        # Verify the dedicated business Email Finder view and candidate generation UI.
+        page.goto(f"{BASE_URL}/?page=email-finder", wait_until="networkidle")
+        expect(page.locator("#email-finder-form")).to_be_visible()
+        page.locator("#finder-first-name").fill("Jane")
+        page.locator("#finder-last-name").fill("Doe")
+        page.locator("#finder-company-domain").fill("example.com")
+        page.locator("#email-finder-button").click()
+        expect(page.locator("#finder-candidate-rows tr")).to_have_count(8, timeout=30000)
+        expect(page.locator("#finder-candidate-rows")).to_contain_text("jane.doe@example.com")
+        expect(page.locator("#finder-candidate-rows")).to_contain_text("NOT VERIFIED")
+        page.screenshot(path=str(ARTIFACTS / "email-finder-desktop.png"), full_page=True)
         assert not errors, "Browser JavaScript errors: " + "; ".join(errors)
         browser.close()
 
