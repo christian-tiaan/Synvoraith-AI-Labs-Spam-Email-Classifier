@@ -94,8 +94,7 @@ def main() -> None:
         # Verify the dedicated business Email Finder view and candidate generation UI.
         page.goto(f"{BASE_URL}/?page=email-finder", wait_until="networkidle")
         expect(page.locator("#email-finder-form")).to_be_visible()
-        page.locator("#finder-first-name").fill("Jane")
-        page.locator("#finder-last-name").fill("Doe")
+        page.locator("#finder-full-name").fill("Jane Doe")
         page.locator("#finder-company-domain").fill("example.com")
         page.locator("#email-finder-button").click()
         expect(page.locator("#finder-candidate-rows tr")).to_have_count(8, timeout=30000)

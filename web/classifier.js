@@ -42,6 +42,11 @@ const classifierForm=$("form");
 const messageBody=$("body");
 const emailForm=$("email-check-form");
 const emailFinderForm=$("email-finder-form");
+$("email-finder-example").addEventListener("click",()=>{
+  $("finder-full-name").value="Tim Cook";
+  $("finder-company-domain").value="apple.com";
+  $("finder-full-name").focus();
+});
 
 async function post(url,data){
   const response=await fetch(url,{
@@ -134,8 +139,7 @@ emailFinderForm.addEventListener("submit",async event=>{
   button.textContent="Generating candidates…";
   try{
     const data=await post("/api/email/find",{
-      first_name:$("finder-first-name").value,
-      last_name:$("finder-last-name").value,
+      full_name:$("finder-full-name").value,
       company_domain:$("finder-company-domain").value
     });
     $("finder-domain-status").textContent=String(data.domain_status||"unknown").replaceAll("_"," ").toUpperCase();
@@ -176,7 +180,7 @@ emailFinderForm.addEventListener("submit",async event=>{
     error.classList.remove("hide");
   }finally{
     button.disabled=false;
-    button.textContent="Find email candidates ↗";
+    button.textContent="Find Email ↗";
   }
 });
 

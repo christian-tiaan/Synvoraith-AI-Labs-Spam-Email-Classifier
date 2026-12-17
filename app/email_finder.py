@@ -1,8 +1,4 @@
-"""Generate likely business email address formats without probing mailboxes.
-
-Only the company domain is sent to the public DNS resolver. Candidate mailbox
-existence and recent activity are deliberately left unconfirmed.
-"""
+"""Generate common business email permutations without probing mailboxes."""
 from __future__ import annotations
 
 import re
@@ -13,12 +9,16 @@ from email_validator import EmailNotValidError, validate_email
 from app.email_validation import DNSLookupUnavailable, _domain_mail_route
 
 
-def _name_token(value: str, field: str) -> str:
+def _split_full_name(value: str) -> tuple[str, str]:
     normalized = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
-    token = re.sub(r"[^A-Za-z0-9]", "", normalized).lower()
-    if not token:
-        raise ValueError(f"{field} must contain at least one basic Latin letter or number.")
-    return token
+    words = [
+        re.sub(r"[^A-Za-z0-9]", "", part).lower()
+        for part in re.split(r"\s+", normalized.strip())
+    ]
+    words = [word for word in words if word]
+    if len(words) < 2:
+        raise ValueError("Enter a first and last name, for example Jane Doe.")
+    return words[0], words[-1]
 
 
 def _normalize_domain(value: str) -> str:
@@ -32,20 +32,19 @@ def _normalize_domain(value: str) -> str:
     return parsed.ascii_domain.lower()
 
 
-def find_email_candidates(first_name: str, last_name: str, company_domain: str) -> dict:
-    first = _name_token(first_name, "First name")
-    last = _name_token(last_name, "Last name")
+def find_email_candidates(full_name: str, company_domain: str) -> dict:
+    first, last = _split_full_name(full_name)
     domain = _normalize_domain(company_domain)
 
     patterns = [
-        ("first.last", f"{first}.{last}"),
         ("firstlast", f"{first}{last}"),
+        ("first.last", f"{first}.{last}"),
+        ("last", last),
         ("first_last", f"{first}_{last}"),
         ("first-last", f"{first}-{last}"),
         ("first initial + last", f"{first[0]}{last}"),
         ("first + last initial", f"{first}{last[0]}"),
-        ("first name", first),
-        ("last name", last),
+        ("first", first),
     ]
     seen = set()
     candidates = []

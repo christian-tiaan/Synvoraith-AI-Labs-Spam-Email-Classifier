@@ -23,9 +23,9 @@ The DNS request sends only the domain name to Cloudflare's public DNS-over-HTTPS
 
 ## Business email finder
 
-The Email Finder generates common address formats from a person's first and last name plus a company domain (for example, first.last, firstlast, first initial + last, and related patterns). It checks the domain's public mail-routing configuration once and presents each generated address as an unverified candidate.
+The Email Finder takes a full name and company domain (for example, "Tim Cook" and "apple.com"), then generates common address permutations such as firstlast, first.last, and last. It checks the domain's public mail-routing configuration once and presents each generated address as an unverified candidate.
 
-- `POST /api/email/find` — `{"first_name":"Jane","last_name":"Doe","company_domain":"company.com"}`.
+- `POST /api/email/find` — `{"full_name":"Jane Doe","company_domain":"company.com"}`.
 - No email is sent and no SMTP mailbox probing is performed.
 - Candidate mailbox existence and recent sending/receiving activity remain unknown.
 - The company domain, not the full candidate addresses, is sent to the public DNS resolver. Names and generated candidates are not persisted.

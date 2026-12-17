@@ -87,11 +87,10 @@ class EmailInput(BaseModel):
 class EmailValidationRequest(BaseModel):
     email:str=Field(min_length=1,max_length=254)
 class EmailFinderRequest(BaseModel):
-    first_name:str=Field(min_length=1,max_length=80)
-    last_name:str=Field(min_length=1,max_length=80)
+    full_name:str=Field(min_length=1,max_length=160)
     company_domain:str=Field(min_length=3,max_length=253)
 
-    @field_validator("first_name", "last_name", "company_domain", mode="before")
+    @field_validator("full_name", "company_domain", mode="before")
     @classmethod
     def trim_finder_fields(cls, value):
         return value.strip() if isinstance(value, str) else value
@@ -135,7 +134,7 @@ def email_validate(payload:EmailValidationRequest):
 @app.post("/api/email/find")
 def email_find(payload:EmailFinderRequest):
     try:
-        return find_email_candidates(payload.first_name, payload.last_name, payload.company_domain)
+        return find_email_candidates(payload.full_name, payload.company_domain)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

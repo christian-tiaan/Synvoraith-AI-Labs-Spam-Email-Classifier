@@ -522,9 +522,10 @@ body[data-page="email-finder"] #email-finder-panel{display:block;max-width:1040p
 .email-finder-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .email-finder-form>div{min-width:0}
 .email-finder-form input{width:100%;margin:0}
-.email-finder-form .finder-domain{grid-column:1}
-.email-finder-form .finder-submit{grid-column:2;display:flex;align-items:end}
+.email-finder-form .finder-domain{grid-column:2}
+.email-finder-form .finder-submit{grid-column:1 / -1;display:flex;align-items:end}
 .email-finder-form button{width:100%;min-height:43px}
+.finder-example{margin:4px 0 16px;padding:0;border:0;background:transparent;color:#e5a25d;text-decoration:underline;cursor:pointer;font:11px 'DM Mono'}
 .finder-summary{display:grid;grid-template-columns:minmax(150px,.35fr) minmax(0,1fr);gap:16px;align-items:center;margin:20px 0 14px;padding:15px;background:#0b1423;border:1px solid #26364e;border-radius:9px}
 .finder-summary small{display:block;font:9px 'DM Mono';letter-spacing:.7px;color:#8796ad}
 .finder-summary b{display:block;margin-top:6px;font:600 17px 'Space Grotesk';color:#e9f1fb}

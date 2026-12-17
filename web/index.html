@@ -64,11 +64,11 @@
 <section id="email-finder-panel" class="panel email-finder-panel" aria-labelledby="email-finder-title">
   <div class="heading"><h2 id="email-finder-title">Find a business email</h2><small>EMAIL CANDIDATES</small></div>
   <p>Enter a person's name and company domain. The finder generates common address formats and checks the domain's public mail-routing configuration.</p>
+  <button type="button" id="email-finder-example" class="finder-example">Example? Tim Cook (apple.com)</button>
   <form id="email-finder-form" class="email-finder-form">
-    <div><label for="finder-first-name">FIRST NAME</label><input id="finder-first-name" name="first_name" required maxlength="80" autocomplete="given-name" placeholder="Jane"></div>
-    <div><label for="finder-last-name">LAST NAME</label><input id="finder-last-name" name="last_name" required maxlength="80" autocomplete="family-name" placeholder="Doe"></div>
+    <div><label for="finder-full-name">FULL NAME</label><input id="finder-full-name" name="full_name" required maxlength="160" autocomplete="name" placeholder="John Doe"></div>
     <div class="finder-domain"><label for="finder-company-domain">COMPANY DOMAIN</label><input id="finder-company-domain" name="company_domain" required maxlength="253" autocomplete="off" placeholder="company.com"></div>
-    <div class="finder-submit"><button id="email-finder-button" type="submit">Find email candidates ↗</button></div>
+    <div class="finder-submit"><button id="email-finder-button" type="submit">Find Email ↗</button></div>
   </form>
   <p id="email-finder-error" class="error hide" role="alert"></p>
   <section id="email-finder-results" class="hide" aria-live="polite">
