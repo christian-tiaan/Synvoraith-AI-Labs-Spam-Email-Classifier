@@ -236,10 +236,16 @@ emailFinderForm.addEventListener("submit",async event=>{
       const address=document.createElement("td");
       address.className="finder-address";
       address.textContent=candidate.email||"";
+      const syntax=document.createElement("td");
+      syntax.textContent=String(candidate.syntax_status||"unknown").replaceAll("_"," ").toUpperCase();
+      syntax.setAttribute("aria-label","Candidate address syntax");
       const domain=document.createElement("td");
       domain.textContent=String(candidate.domain_status||"unknown").replaceAll("_"," ").toUpperCase();
+      domain.setAttribute("aria-label","Company domain mail-routing status");
       const mailbox=document.createElement("td");
       mailbox.textContent="NOT VERIFIED";
+      mailbox.title=candidate.mailbox_detail||"Mailbox existence and activity have not been checked.";
+      mailbox.setAttribute("aria-label","Mailbox status: not verified");
       const action=document.createElement("td");
       const copy=document.createElement("button");
       copy.type="button";
@@ -253,7 +259,7 @@ emailFinderForm.addEventListener("submit",async event=>{
         }catch(_error){copy.textContent="Copy unavailable";}
       });
       action.append(copy);
-      row.append(format,address,domain,mailbox,action);
+      row.append(format,address,syntax,domain,mailbox,action);
       body.append(row);
     });
     results.classList.remove("hide");
