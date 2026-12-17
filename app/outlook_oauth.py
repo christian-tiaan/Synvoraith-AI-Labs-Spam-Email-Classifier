@@ -11,6 +11,9 @@ import json
 import os
 import secrets
 import time
+import uuid
+
+import jwt
 from urllib.parse import urlencode
 
 import httpx
@@ -24,7 +27,7 @@ router = APIRouter()
 COOKIE = "synvoraith_mailbox_session"
 STATE_TTL = 600
 SESSION_TTL = 30 * 24 * 60 * 60
-SCOPES = "offline_access User.Read Mail.ReadBasic"
+SCOPES = "openid offline_access User.Read Mail.ReadBasic"
 
 
 def _config():
@@ -54,6 +57,44 @@ def _digest(value: str) -> str:
 def _new_session() -> str:
     """Issue a fresh high-entropy browser session after authentication."""
     return secrets.token_urlsafe(48)
+
+
+def _validate_id_token(id_token: str, nonce: str, client_id: str,
+                       discovery: dict, jwks: dict) -> dict:
+    """Validate Microsoft OIDC signature and owner-bound identity claims."""
+    try:
+        header = jwt.get_unverified_header(id_token)
+        if header.get("alg") != "RS256" or not header.get("kid"):
+            raise ValueError("Unexpected ID token signing algorithm.")
+        untrusted = jwt.decode(
+            id_token, options={"verify_signature": False, "verify_exp": False,
+                               "verify_aud": False, "verify_iss": False,
+                               "verify_iat": False, "verify_nbf": False},
+        )
+        tenant_id = str(untrusted.get("tid", ""))
+        uuid.UUID(tenant_id)
+        expected_issuer = f"https://login.microsoftonline.com/{tenant_id}/v2.0"
+        metadata_issuer = str(discovery.get("issuer", ""))
+        if metadata_issuer.replace("{tenantid}", tenant_id) != expected_issuer:
+            raise ValueError("Unexpected Microsoft issuer metadata.")
+        jwks_uri = str(discovery.get("jwks_uri", ""))
+        if not jwks_uri.startswith("https://login.microsoftonline.com/"):
+            raise ValueError("Unexpected Microsoft signing-key endpoint.")
+        key_data = next((item for item in jwks.get("keys", [])
+                         if item.get("kid") == header["kid"]), None)
+        if not key_data:
+            raise ValueError("Microsoft signing key was not found.")
+        signing_key = jwt.PyJWK.from_dict(key_data, algorithm="RS256").key
+        claims = jwt.decode(
+            id_token, signing_key, algorithms=["RS256"], audience=client_id,
+            issuer=expected_issuer, leeway=60,
+            options={"require": ["exp", "iat", "aud", "iss", "nonce", "tid"]},
+        )
+        if not secrets.compare_digest(str(claims.get("nonce", "")), nonce):
+            raise ValueError("OIDC nonce did not match.")
+        return claims
+    except (jwt.PyJWTError, ValueError, TypeError, KeyError) as exc:
+        raise HTTPException(502, "Microsoft identity token validation failed.") from exc
 
 
 def _db():
@@ -88,20 +129,21 @@ async def outlook_connect(request: Request):
     raw_session, session_hash = _session(request)
     state = secrets.token_urlsafe(32)
     verifier = secrets.token_urlsafe(64)
+    nonce = secrets.token_urlsafe(32)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     now = int(time.time())
     db = _db()
     try:
         execute(db, "DELETE FROM mailbox_oauth_states WHERE expires < ?", (now,))
         execute(db, "INSERT INTO mailbox_oauth_states(state_hash,session_hash,verifier,expires) VALUES(?,?,?,?)",
-                (_digest(state), session_hash, verifier, now + STATE_TTL))
+                (_digest(state), session_hash, json.dumps({"verifier": verifier, "nonce": nonce}), now + STATE_TTL))
         db.commit()
     finally:
         db.close()
     params = {
         "client_id": cfg["client_id"], "response_type": "code",
         "redirect_uri": cfg["redirect_uri"], "response_mode": "query",
-        "scope": SCOPES, "state": state, "code_challenge": challenge,
+        "scope": SCOPES, "state": state, "nonce": nonce, "code_challenge": challenge,
         "code_challenge_method": "S256",
     }
     url = f"https://login.microsoftonline.com/{cfg['tenant']}/oauth2/v2.0/authorize?{urlencode(params)}"
@@ -134,20 +176,38 @@ async def outlook_callback(request: Request, code: str = "", state: str = "", er
         raise HTTPException(400, "The Outlook authorization state is invalid, expired, or already used.")
 
     cfg = _config()
+    try:
+        state_payload = json.loads(row[0])
+        verifier, nonce = state_payload["verifier"], state_payload["nonce"]
+    except (TypeError, ValueError, KeyError):
+        raise HTTPException(400, "The Outlook authorization state is invalid. Please reconnect.")
     token_url = f"https://login.microsoftonline.com/{cfg['tenant']}/oauth2/v2.0/token"
     async with httpx.AsyncClient(timeout=15.0, follow_redirects=False) as client:
         token_response = await client.post(token_url, data={
             "client_id": cfg["client_id"], "client_secret": cfg["client_secret"],
             "grant_type": "authorization_code", "code": code,
-            "redirect_uri": cfg["redirect_uri"], "code_verifier": row[0],
+            "redirect_uri": cfg["redirect_uri"], "code_verifier": verifier,
             "scope": SCOPES,
         })
         if token_response.status_code != 200:
             raise HTTPException(502, "Microsoft token exchange failed. No mailbox connection was saved.")
         token_data = token_response.json()
         access_token = token_data.get("access_token")
-        if not access_token or not token_data.get("refresh_token"):
-            raise HTTPException(502, "Microsoft did not return the required delegated tokens.")
+        id_token = token_data.get("id_token")
+        if not access_token or not token_data.get("refresh_token") or not id_token:
+            raise HTTPException(502, "Microsoft did not return the required delegated identity tokens.")
+        discovery_response = await client.get(
+            "https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration")
+        if discovery_response.status_code != 200:
+            raise HTTPException(502, "Microsoft identity metadata could not be verified.")
+        discovery = discovery_response.json()
+        jwks_uri = str(discovery.get("jwks_uri", ""))
+        if not jwks_uri.startswith("https://login.microsoftonline.com/"):
+            raise HTTPException(502, "Microsoft signing-key metadata is invalid.")
+        jwks_response = await client.get(jwks_uri)
+        if jwks_response.status_code != 200:
+            raise HTTPException(502, "Microsoft signing keys could not be retrieved.")
+        _validate_id_token(id_token, nonce, cfg["client_id"], discovery, jwks_response.json())
         profile_response = await client.get(
             "https://graph.microsoft.com/v1.0/me?$select=id,displayName",
             headers={"Authorization": f"Bearer {access_token}", "Accept": "application/json"},
