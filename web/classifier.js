@@ -1,6 +1,6 @@
 // Lightweight multi-page navigation: each tool has its own URL and view.
 (function(){
-  const allowed=["dashboard","email","classifier","security","dns","authentication","phishing","attachments","reports"];
+  const allowed=["dashboard","email","email-finder","classifier","security","dns","authentication","phishing","attachments","reports"];
   function current(){const value=new URLSearchParams(location.search).get("page")||"dashboard";return allowed.includes(value)?value:"dashboard";}
   function render(){
     const page=current();
@@ -10,10 +10,11 @@
       link.classList.toggle("active",active);
       if(active) link.setAttribute("aria-current","page"); else link.removeAttribute("aria-current");
     });
-    const titles={dashboard:"Email Intelligence Workspace",email:"Email validation",classifier:"Spam email classifier",security:"Sender & link security",dns:"Domain DNS security",authentication:"Email authentication",phishing:"Phishing detection",attachments:"Attachment security",reports:"Scan reports"};
+    const titles={dashboard:"Email Intelligence Workspace",email:"Email validation","email-finder":"Email Finder",classifier:"Spam email classifier",security:"Sender & link security",dns:"Domain DNS security",authentication:"Email authentication",phishing:"Phishing detection",attachments:"Attachment security",reports:"Scan reports"};
     const descriptions={
       dashboard:"Choose a focused tool for email validation, spam classification and message security analysis.",
       email:"Check address syntax and public domain mail-routing records. Individual mailbox existence and recent activity remain unverified.",
+      "email-finder":"Generate likely business email address formats from a person’s name and company domain. Mailbox existence is not confirmed.",
       classifier:"Analyze a message with machine learning, review spam probabilities and inspect contextual phrase matches.",
       security:"Inspect sender patterns, suspicious domains, embedded links and redirect destinations in one focused report.",
       dns:"Review the sender domain's public MX, SPF and DMARC DNS configuration.",
@@ -40,6 +41,7 @@ const $=id=>document.getElementById(id);
 const classifierForm=$("form");
 const messageBody=$("body");
 const emailForm=$("email-check-form");
+const emailFinderForm=$("email-finder-form");
 
 async function post(url,data){
   const response=await fetch(url,{
@@ -118,6 +120,63 @@ emailForm.addEventListener("submit",async event=>{
   }finally{
     button.disabled=false;
     button.textContent="Check address ↗";
+  }
+});
+
+emailFinderForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const button=$("email-finder-button");
+  const error=$("email-finder-error");
+  const results=$("email-finder-results");
+  error.classList.add("hide");
+  results.classList.add("hide");
+  button.disabled=true;
+  button.textContent="Generating candidates…";
+  try{
+    const data=await post("/api/email/find",{
+      first_name:$("finder-first-name").value,
+      last_name:$("finder-last-name").value,
+      company_domain:$("finder-company-domain").value
+    });
+    $("finder-domain-status").textContent=String(data.domain_status||"unknown").replaceAll("_"," ").toUpperCase();
+    $("finder-summary-text").textContent=data.summary||data.domain_detail||"No domain result is available.";
+    $("finder-privacy-note").textContent=data.privacy||"No email was sent and no mailbox was accessed.";
+    const body=$("finder-candidate-rows");
+    body.replaceChildren();
+    (data.candidates||[]).forEach(candidate=>{
+      const row=document.createElement("tr");
+      const format=document.createElement("td");
+      format.textContent=candidate.format||"";
+      const address=document.createElement("td");
+      address.className="finder-address";
+      address.textContent=candidate.email||"";
+      const domain=document.createElement("td");
+      domain.textContent=String(candidate.domain_status||"unknown").replaceAll("_"," ").toUpperCase();
+      const mailbox=document.createElement("td");
+      mailbox.textContent="NOT VERIFIED";
+      const action=document.createElement("td");
+      const copy=document.createElement("button");
+      copy.type="button";
+      copy.className="finder-copy";
+      copy.textContent="Copy";
+      copy.addEventListener("click",async()=>{
+        try{
+          await navigator.clipboard.writeText(candidate.email||"");
+          copy.textContent="Copied";
+          setTimeout(()=>{copy.textContent="Copy";},1200);
+        }catch(_error){copy.textContent="Copy unavailable";}
+      });
+      action.append(copy);
+      row.append(format,address,domain,mailbox,action);
+      body.append(row);
+    });
+    results.classList.remove("hide");
+  }catch(problem){
+    error.textContent=problem.message||"Unable to generate email candidates.";
+    error.classList.remove("hide");
+  }finally{
+    button.disabled=false;
+    button.textContent="Find email candidates ↗";
   }
 });
 
