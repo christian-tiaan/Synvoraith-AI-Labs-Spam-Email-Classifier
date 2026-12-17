@@ -170,9 +170,17 @@ async def outlook_callback(request: Request, code: str = "", state: str = "", er
     now = int(time.time())
     db = _db()
     try:
-        row = execute(db, "SELECT verifier,expires FROM mailbox_oauth_states WHERE state_hash=? AND session_hash=?",
-                      (_digest(state), session_hash)).fetchone()
-        execute(db, "DELETE FROM mailbox_oauth_states WHERE state_hash=?", (_digest(state),))
+        # Consume the state in one database statement. A SELECT followed by
+        # DELETE permits two concurrent callbacks to read the same state.
+        # Binding the DELETE to the browser session also prevents a callback
+        # from another session from invalidating the legitimate owner's flow.
+        row = execute(
+            db,
+            """DELETE FROM mailbox_oauth_states
+               WHERE state_hash=? AND session_hash=?
+               RETURNING verifier,expires""",
+            (_digest(state), session_hash),
+        ).fetchone()
         db.commit()
     finally:
         db.close()
