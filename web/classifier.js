@@ -118,12 +118,15 @@ async function refreshMailboxActivityStatus(){
     const response=await fetch("/api/mailbox-activity/status",{headers:{"Accept":"application/json"}});
     const data=await response.json();
     if(!response.ok)throw Error(data.detail||"Unable to read connection status.");
-    const providers=data.providers||{};
+    const selected=(data.provider||"").toLowerCase();
     [["gmail","gmail-connection-state"],["outlook","outlook-connection-state"]].forEach(([key,id])=>{
-      const target=$(id),item=providers[key]||{};
-      if(target)target.textContent=states[item.status]||"STATUS UNKNOWN";
+      const target=$(id);
+      if(!target)return;
+      if(!selected)target.textContent="NOT CONFIGURED";
+      else if(key!==selected)target.textContent="NOT SELECTED";
+      else target.textContent=states[data.status]||"STATUS UNKNOWN";
     });
-    note.textContent="Setup status retrieved. Authorization: not started. Mailbox activity: unknown. This endpoint does not read messages or determine recent activity.";
+    note.textContent=(data.message||"Setup status retrieved.")+" Authorization: "+(data.authorization||"not_started")+". Mailbox activity: "+(data.activity||"unknown")+". No messages are read by this status endpoint.";
   }catch(error){
     ["gmail-connection-state","outlook-connection-state"].forEach(id=>{if($(id))$(id).textContent="STATUS UNAVAILABLE";});
     note.textContent=error.message||"Connection status is currently unavailable.";
