@@ -123,7 +123,14 @@ def main() -> None:
         )
 
         # Verify the dedicated business Email Finder view and candidate generation UI.
+        # Restore the desktop viewport after the mobile responsive check so the
+        # artifact name accurately reflects the captured viewport.
+        page.set_viewport_size({"width": 1440, "height": 1000})
         page.goto(f"{BASE_URL}/?page=email-finder", wait_until="networkidle")
+        finder_width = page.evaluate("document.documentElement.scrollWidth")
+        assert finder_width <= 1440, (
+            f"Email Finder desktop page overflows horizontally: {finder_width}px."
+        )
         expect(page.locator("#email-finder-form")).to_be_visible()
         page.locator("#finder-full-name").fill("Jane Doe")
         page.locator("#finder-company-domain").fill("example.com")
