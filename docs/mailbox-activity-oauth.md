@@ -1,6 +1,6 @@
 # Mailbox activity OAuth — security and provider readiness
 
-The readiness endpoint reports configuration. Outlook authorization now supports owner sign-in, PKCE, one-time state, Microsoft identity confirmation, and encrypted token storage. It does not read messages or infer activity yet.
+The readiness endpoint reports configuration. Outlook authorization supports owner sign-in, PKCE, one-time state, Microsoft identity confirmation, and encrypted token storage. After the owner connects, the activity endpoint refreshes tokens when needed and reads only the newest Inbox and Sent Items timestamps in a fixed 30-day window.
 
 ## Intended feature boundary
 
@@ -14,8 +14,8 @@ A positive result means the connected mailbox has provider-reported recent sent/
 
 - Use delegated Mail.ReadBasic for the signed-in mailbox. Add User.Read only to verify the connected account identity through the Microsoft Graph /me endpoint; this does not grant message-body access. This exposes basic message properties but excludes message bodies, preview body, attachments, and extended properties.
 - Request offline_access only if the service needs refresh tokens for a persistent connection.
-- Use authorization-code flow with PKCE, cryptographically random state, exact redirect URI matching, issuer/audience validation, short-lived state, and one-time callback handling.
-- Query the owner's Inbox and Sent Items folders using basic message fields such as receivedDateTime and sentDateTime; do not request body or attachments.
+- Use authorization-code flow with PKCE, cryptographically random state, exact redirect URI matching, short-lived state, and one-time callback handling. The current implementation does not yet implement a separate OIDC nonce/issuer/audience validation layer; do not describe those controls as completed.
+- The live activity route queries only the owner's Inbox and Sent Items, selects only receivedDateTime or sentDateTime, filters to the last 30 days, orders newest-first, and requests at most one result per folder. It does not request body, subject, preview, sender, recipient, attachment, or message identifiers.
 - Microsoft documentation: https://learn.microsoft.com/graph/permissions-reference and https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow.
 
 ### Gmail
