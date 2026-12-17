@@ -30,7 +30,7 @@ class OutlookOAuthSecurityTests(unittest.TestCase):
         tenant = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
         claims = {
             "iss": f"https://login.microsoftonline.com/{tenant}/v2.0",
-            "aud": "test-client", "tid": tenant, "nonce": "expected-nonce",
+            "aud": "test-client", "tid": tenant, "oid": "user-object-id", "nonce": "expected-nonce",
             "iat": int(time.time()), "exp": int(time.time()) + 300,
         }
         claims.update(overrides)
@@ -50,6 +50,7 @@ class OutlookOAuthSecurityTests(unittest.TestCase):
         token, discovery, jwks = self._signed_id_token(private_key)
         claims = _validate_id_token(token, "expected-nonce", "test-client", discovery, jwks)
         self.assertEqual(claims["aud"], "test-client")
+        self.assertEqual(claims["oid"], "user-object-id")
 
     def test_oidc_nonce_mismatch_is_rejected(self):
         private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
