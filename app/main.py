@@ -13,6 +13,7 @@ from app.mailbox_activity import mailbox_activity_status
 from app.outlook_oauth import router as outlook_oauth_router
 from app.outlook_activity import router as outlook_activity_router
 from app.email_finder import find_email_candidates
+from app.public_email_finder import find_public_emails
 from app.message_security import analyze_message_security
 from app.phishing_analysis import analyze_phishing_risk
 from app.attachment_analysis import analyze_attachments
@@ -140,6 +141,13 @@ def mailbox_activity_readiness():
 @app.post("/api/email/validate")
 def email_validate(payload:EmailValidationRequest):
     return validate_address(payload.email)
+
+@app.post("/api/email/find-public")
+def email_find_public(payload:EmailFinderRequest):
+    try:
+        return find_public_emails(payload.company_domain)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 @app.post("/api/email/find")
 def email_find(payload:EmailFinderRequest):
