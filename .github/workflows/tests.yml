@@ -39,7 +39,7 @@ jobs:
         run: python -m unittest discover -s tests -v
 
   live-api-smoke-test:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: application-tests
     runs-on: ubuntu-latest
     steps:
@@ -69,6 +69,22 @@ jobs:
                       health = json.loads(response.read().decode("utf-8"))
                   if health.get("status") != "ok":
                       raise RuntimeError(f"Health endpoint not ready: {health}")
+                  finder_req = urllib.request.Request(
+                      base + "/?page=email-finder",
+                      headers={"User-Agent": "Synvoraith-Live-Smoke-Test"},
+                  )
+                  with urllib.request.urlopen(finder_req, timeout=20) as response:
+                      finder_html = response.read()
+                  if b'finder-scroll-hint' not in finder_html or b'aria-label="Email finder results table' not in finder_html:
+                      raise RuntimeError("The deployed Email Finder accessibility markup is not live yet.")
+                  css_req = urllib.request.Request(
+                      base + "/assets/style.css",
+                      headers={"User-Agent": "Synvoraith-Live-Smoke-Test"},
+                  )
+                  with urllib.request.urlopen(css_req, timeout=20) as response:
+                      finder_css = response.read().replace(b" ", b"")
+                  if b".finder-scroll-hint{display:block" not in finder_css:
+                      raise RuntimeError("The deployed mobile Email Finder scroll hint styling is not live yet.")
                   request = urllib.request.Request(
                       base + "/api/predict",
                       data=json.dumps(payload).encode("utf-8"),
