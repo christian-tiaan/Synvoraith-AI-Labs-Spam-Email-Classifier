@@ -13,7 +13,7 @@ PROVIDER_PERMISSIONS = {
         "review": "Google classifies gmail.metadata as a restricted scope. Production use may require OAuth verification and a security assessment when restricted data is stored or transmitted by the server.",
     },
     "outlook": {
-        "scope": "Mail.ReadBasic (delegated) + offline_access",
+        "scope": "Mail.ReadBasic (delegated) + User.Read + offline_access",
         "access": "Read basic message properties, including sent/received timestamps; no message body or attachments.",
         "review": "Delegated permission requires the mailbox owner's consent. Use authorization-code flow with PKCE and validate issuer, audience, state, and nonce as applicable.",
     },
