@@ -2,9 +2,12 @@ import os
 import unittest
 from unittest.mock import patch
 
+import jwt
+from cryptography.hazmat.primitives.asymmetric import rsa
+
 from fastapi import HTTPException
 
-from app.outlook_oauth import _digest, _fernet, _new_session
+from app.outlook_oauth import _digest, _fernet, _new_session, _validate_id_token
 
 
 class OutlookOAuthSecurityTests(unittest.TestCase):
@@ -20,6 +23,46 @@ class OutlookOAuthSecurityTests(unittest.TestCase):
         self.assertNotEqual(first, second)
         self.assertGreaterEqual(len(first), 64)
         self.assertEqual(len(_digest(first)), 64)
+
+    def _signed_id_token(self, private_key, **overrides):
+        import base64
+        import time
+        tenant = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+        claims = {
+            "iss": f"https://login.microsoftonline.com/{tenant}/v2.0",
+            "aud": "test-client", "tid": tenant, "nonce": "expected-nonce",
+            "iat": int(time.time()), "exp": int(time.time()) + 300,
+        }
+        claims.update(overrides)
+        token = jwt.encode(claims, private_key, algorithm="RS256", headers={"kid": "test-key"})
+        public = private_key.public_key().public_numbers()
+        def b64int(value):
+            raw = value.to_bytes((value.bit_length() + 7) // 8, "big")
+            return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+        jwks = {"keys": [{"kty": "RSA", "use": "sig", "alg": "RS256", "kid": "test-key",
+                          "n": b64int(public.n), "e": b64int(public.e)}]}
+        discovery = {"issuer": "https://login.microsoftonline.com/{tenantid}/v2.0",
+                     "jwks_uri": "https://login.microsoftonline.com/common/discovery/v2.0/keys"}
+        return token, discovery, jwks
+
+    def test_valid_oidc_identity_token_and_nonce(self):
+        private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        token, discovery, jwks = self._signed_id_token(private_key)
+        claims = _validate_id_token(token, "expected-nonce", "test-client", discovery, jwks)
+        self.assertEqual(claims["aud"], "test-client")
+
+    def test_oidc_nonce_mismatch_is_rejected(self):
+        private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        token, discovery, jwks = self._signed_id_token(private_key)
+        with self.assertRaises(HTTPException) as raised:
+            _validate_id_token(token, "wrong-nonce", "test-client", discovery, jwks)
+        self.assertEqual(raised.exception.status_code, 502)
+
+    def test_oidc_wrong_audience_is_rejected(self):
+        private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        token, discovery, jwks = self._signed_id_token(private_key, aud="other-client")
+        with self.assertRaises(HTTPException):
+            _validate_id_token(token, "expected-nonce", "test-client", discovery, jwks)
 
     @patch.dict(os.environ, {"MAILBOX_TOKEN_ENCRYPTION_SECRET": "x" * 48}, clear=True)
     def test_token_encryption_round_trip(self):
