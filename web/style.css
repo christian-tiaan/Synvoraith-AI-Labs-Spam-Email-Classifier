@@ -506,6 +506,11 @@ body[data-page="reports"] #model-evaluation{display:block}
 
 
 /* Business email candidate finder */
+body[data-page="security"] #email-finder-panel,
+body[data-page="dns"] #email-finder-panel,
+body[data-page="authentication"] #email-finder-panel,
+body[data-page="phishing"] #email-finder-panel,
+body[data-page="attachments"] #email-finder-panel{display:none}
 body[data-page="email-finder"] #email-check-panel,
 body[data-page="email-finder"] #classifier,
 body[data-page="email-finder"] .about,
