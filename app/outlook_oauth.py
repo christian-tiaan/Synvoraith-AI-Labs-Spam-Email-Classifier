@@ -1,0 +1,209 @@
+"""Owner-authorized Microsoft identity connection.
+
+This module only establishes and disconnects a delegated Outlook connection.
+It does not read messages or report activity. Tokens are encrypted at rest.
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import os
+import secrets
+import time
+from urllib.parse import urlencode
+
+import httpx
+from cryptography.fernet import Fernet, InvalidToken
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import RedirectResponse
+
+from app.verification import connect, execute
+
+router = APIRouter()
+COOKIE = "synvoraith_mailbox_session"
+STATE_TTL = 600
+SESSION_TTL = 30 * 24 * 60 * 60
+SCOPES = "openid profile offline_access User.Read Mail.ReadBasic"
+
+
+def _config():
+    values = {
+        "client_id": os.getenv("MICROSOFT_CLIENT_ID", "").strip(),
+        "client_secret": os.getenv("MICROSOFT_CLIENT_SECRET", "").strip(),
+        "redirect_uri": os.getenv("MICROSOFT_REDIRECT_URI", "").strip(),
+        "tenant": os.getenv("MICROSOFT_TENANT_ID", "common").strip() or "common",
+    }
+    if not all(values[k] for k in ("client_id", "client_secret", "redirect_uri")):
+        raise HTTPException(503, "Outlook connection is not configured by the application owner.")
+    return values
+
+
+def _fernet():
+    secret = os.getenv("MAILBOX_TOKEN_ENCRYPTION_SECRET", "")
+    if len(secret) < 32:
+        raise HTTPException(503, "Mailbox token encryption is not configured.")
+    key = base64.urlsafe_b64encode(hashlib.sha256(secret.encode("utf-8")).digest())
+    return Fernet(key)
+
+
+def _digest(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def _db():
+    db = connect()
+    try:
+        db.execute("""CREATE TABLE IF NOT EXISTS mailbox_oauth_states (
+            state_hash TEXT PRIMARY KEY, session_hash TEXT NOT NULL,
+            verifier TEXT NOT NULL, expires BIGINT NOT NULL)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS mailbox_connections (
+            session_hash TEXT PRIMARY KEY, provider_user_id TEXT NOT NULL,
+            display_name TEXT NOT NULL, token_ciphertext TEXT NOT NULL,
+            expires BIGINT NOT NULL, connected_at BIGINT NOT NULL)""")
+        db.commit()
+    except Exception:
+        db.rollback()
+        db.close()
+        raise
+    return db
+
+
+def _session(request: Request, response: RedirectResponse | None = None) -> tuple[str, str]:
+    raw = request.cookies.get(COOKIE, "")
+    if len(raw) < 40:
+        raw = secrets.token_urlsafe(48)
+    return raw, _digest(raw)
+
+
+@router.get("/api/mailbox-activity/outlook/connect")
+async def outlook_connect(request: Request):
+    cfg = _config()
+    _fernet()
+    raw_session, session_hash = _session(request)
+    state = secrets.token_urlsafe(32)
+    verifier = secrets.token_urlsafe(64)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    now = int(time.time())
+    db = _db()
+    try:
+        execute(db, "DELETE FROM mailbox_oauth_states WHERE expires < ?", (now,))
+        execute(db, "INSERT INTO mailbox_oauth_states(state_hash,session_hash,verifier,expires) VALUES(?,?,?,?)",
+                (_digest(state), session_hash, verifier, now + STATE_TTL))
+        db.commit()
+    finally:
+        db.close()
+    params = {
+        "client_id": cfg["client_id"], "response_type": "code",
+        "redirect_uri": cfg["redirect_uri"], "response_mode": "query",
+        "scope": SCOPES, "state": state, "code_challenge": challenge,
+        "code_challenge_method": "S256",
+    }
+    url = f"https://login.microsoftonline.com/{cfg['tenant']}/oauth2/v2.0/authorize?{urlencode(params)}"
+    response = RedirectResponse(url, status_code=303)
+    response.set_cookie(COOKIE, raw_session, max_age=SESSION_TTL, httponly=True,
+                        secure=request.url.scheme == "https", samesite="lax", path="/")
+    return response
+
+
+@router.get("/api/mailbox-activity/outlook/callback")
+async def outlook_callback(request: Request, code: str = "", state: str = "", error: str = ""):
+    if error:
+        raise HTTPException(400, "Outlook authorization was not completed.")
+    if not code or not state:
+        raise HTTPException(400, "The Outlook authorization response is incomplete.")
+    raw_session = request.cookies.get(COOKIE, "")
+    if len(raw_session) < 40:
+        raise HTTPException(400, "The Outlook authorization session is missing. Please try connecting again.")
+    session_hash = _digest(raw_session)
+    now = int(time.time())
+    db = _db()
+    try:
+        row = execute(db, "SELECT verifier,expires FROM mailbox_oauth_states WHERE state_hash=? AND session_hash=?",
+                      (_digest(state), session_hash)).fetchone()
+        execute(db, "DELETE FROM mailbox_oauth_states WHERE state_hash=?", (_digest(state),))
+        db.commit()
+    finally:
+        db.close()
+    if not row or int(row[1]) < now:
+        raise HTTPException(400, "The Outlook authorization state is invalid, expired, or already used.")
+
+    cfg = _config()
+    token_url = f"https://login.microsoftonline.com/{cfg['tenant']}/oauth2/v2.0/token"
+    async with httpx.AsyncClient(timeout=15.0, follow_redirects=False) as client:
+        token_response = await client.post(token_url, data={
+            "client_id": cfg["client_id"], "client_secret": cfg["client_secret"],
+            "grant_type": "authorization_code", "code": code,
+            "redirect_uri": cfg["redirect_uri"], "code_verifier": row[0],
+            "scope": SCOPES,
+        })
+        if token_response.status_code != 200:
+            raise HTTPException(502, "Microsoft token exchange failed. No mailbox connection was saved.")
+        token_data = token_response.json()
+        access_token = token_data.get("access_token")
+        if not access_token or not token_data.get("refresh_token"):
+            raise HTTPException(502, "Microsoft did not return the required delegated tokens.")
+        profile_response = await client.get(
+            "https://graph.microsoft.com/v1.0/me?$select=id,displayName",
+            headers={"Authorization": f"Bearer {access_token}", "Accept": "application/json"},
+        )
+        if profile_response.status_code != 200:
+            raise HTTPException(502, "Microsoft account identity could not be verified.")
+        profile = profile_response.json()
+
+    encrypted = _fernet().encrypt(json.dumps({
+        "access_token": token_data["access_token"],
+        "refresh_token": token_data["refresh_token"],
+        "scope": token_data.get("scope", ""),
+        "token_type": token_data.get("token_type", "Bearer"),
+    }).encode()).decode()
+    expires = now + max(60, int(token_data.get("expires_in", 3600)))
+    db = _db()
+    try:
+        execute(db, """INSERT INTO mailbox_connections(
+            session_hash,provider_user_id,display_name,token_ciphertext,expires,connected_at)
+            VALUES(?,?,?,?,?,?)
+            ON CONFLICT(session_hash) DO UPDATE SET
+              provider_user_id=excluded.provider_user_id,display_name=excluded.display_name,
+              token_ciphertext=excluded.token_ciphertext,expires=excluded.expires,
+              connected_at=excluded.connected_at""",
+            (session_hash, str(profile.get("id", "")), str(profile.get("displayName", "Outlook account"))[:160],
+             encrypted, expires, now))
+        db.commit()
+    finally:
+        db.close()
+    return RedirectResponse("/?page=email&mailbox=connected", status_code=303)
+
+
+@router.get("/api/mailbox-activity/outlook/connection")
+def outlook_connection(request: Request):
+    raw = request.cookies.get(COOKIE, "")
+    if len(raw) < 40:
+        return {"connected": False, "provider": "outlook", "activity": "unknown"}
+    db = _db()
+    try:
+        row = execute(db, "SELECT display_name,expires FROM mailbox_connections WHERE session_hash=?",
+                      (_digest(raw),)).fetchone()
+    finally:
+        db.close()
+    if not row:
+        return {"connected": False, "provider": "outlook", "activity": "unknown"}
+    return {"connected": True, "provider": "outlook", "account": row[0],
+            "token_expiry": int(row[1]), "activity": "not_checked"}
+
+
+@router.post("/api/mailbox-activity/outlook/disconnect")
+def outlook_disconnect(request: Request):
+    raw = request.cookies.get(COOKIE, "")
+    if len(raw) >= 40:
+        db = _db()
+        try:
+            execute(db, "DELETE FROM mailbox_connections WHERE session_hash=?", (_digest(raw),))
+            execute(db, "DELETE FROM mailbox_oauth_states WHERE session_hash=?", (_digest(raw),))
+            db.commit()
+        finally:
+            db.close()
+    response = RedirectResponse("/?page=email&mailbox=disconnected", status_code=303)
+    response.delete_cookie(COOKIE, path="/", httponly=True,
+                           secure=request.url.scheme == "https", samesite="lax")
+    return response
