@@ -145,18 +145,44 @@ async function refreshOutlookConnectionState(){
     const response=await fetch("/api/mailbox-activity/outlook/connection",{headers:{"Accept":"application/json"}});
     const data=await response.json();
     if(!response.ok)throw Error("Unable to read Outlook connection.");
+    const activityButton=$("outlook-activity-refresh");
     if(data.connected){
       target.textContent="CONNECTED · "+(data.account||"Mailbox owner");
       connectButton.classList.add("hide");
       if(disconnectForm)disconnectForm.classList.remove("hide");
+      if(activityButton)activityButton.disabled=false;
     }else{
       if(!connectButton.disabled)connectButton.classList.remove("hide");
       if(disconnectForm)disconnectForm.classList.add("hide");
+      if(activityButton)activityButton.disabled=true;
+      const result=$("outlook-activity-result");
+      if(result)result.textContent="Connect your own Outlook mailbox before checking recent activity.";
     }
   }catch(error){
     target.textContent="CONNECTION STATUS UNAVAILABLE";
   }
 }
+async function checkOutlookRecentActivity(){
+  const button=$("outlook-activity-refresh");
+  const result=$("outlook-activity-result");
+  if(!button||!result)return;
+  button.disabled=true;result.textContent="Checking only Inbox and Sent Items timestamps for the last 30 days…";
+  try{
+    const response=await fetch("/api/mailbox-activity/outlook/activity",{headers:{"Accept":"application/json"}});
+    const data=await response.json();
+    if(!response.ok)throw Error(data.detail||"Unable to check Outlook activity.");
+    if(data.activity==="recent_activity"){
+      const received=data.last_received_at?"Last received: "+data.last_received_at:"No recent incoming message found.";
+      const sent=data.last_sent_at?"Last sent: "+data.last_sent_at:"No recent sent message found.";
+      result.textContent=received+" · "+sent+" · "+(data.message||"");
+    }else{
+      result.textContent=(data.message||"Activity remains unknown.")+" Status: "+(data.activity||"unknown")+".";
+    }
+  }catch(error){result.textContent=error.message||"Outlook activity is currently unavailable.";}
+  finally{button.disabled=false;}
+}
+const outlookActivityButton=$("outlook-activity-refresh");
+if(outlookActivityButton)outlookActivityButton.addEventListener("click",checkOutlookRecentActivity);
 const outlookConnectButton=$("outlook-connect-button");
 if(outlookConnectButton)outlookConnectButton.addEventListener("click",()=>{window.location.href="/api/mailbox-activity/outlook/connect";});
 
