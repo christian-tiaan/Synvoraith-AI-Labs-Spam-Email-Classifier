@@ -13,6 +13,7 @@
 <nav class="app-nav" aria-label="Main navigation">
 <a href="/?page=dashboard" data-page-link="dashboard">Dashboard</a>
 <a href="/?page=email" data-page-link="email">Email validation</a>
+<a href="/?page=email-finder" data-page-link="email-finder">Email Finder</a>
 <a href="/?page=classifier" data-page-link="classifier">Spam classifier</a>
 <a href="/?page=security" data-page-link="security">Sender &amp; link security</a>
 <a href="/?page=dns" data-page-link="dns">Domain DNS</a>
@@ -33,13 +34,14 @@
   <div class="directory-heading"><p class="eyebrow">WORKSPACE</p><h2 id="directory-title">Choose an analysis tool</h2><p>Each tool opens on its own page. Run an analysis there and review only the selected report.</p></div>
   <div class="tool-grid">
     <a class="tool-card" href="/?page=email" data-page-link="email"><span>01 · VALIDATION</span><h3>Email validation</h3><p>Check address syntax and public mail-routing records.</p><b>Open tool ↗</b></a>
-    <a class="tool-card" href="/?page=classifier" data-page-link="classifier"><span>02 · MACHINE LEARNING</span><h3>Spam classifier</h3><p>Classify message content and review probability scores.</p><b>Open tool ↗</b></a>
-    <a class="tool-card" href="/?page=security" data-page-link="security"><span>03 · LINK SECURITY</span><h3>Sender &amp; link security</h3><p>Inspect sender patterns, embedded links and URL risk.</p><b>Open tool ↗</b></a>
-    <a class="tool-card" href="/?page=dns" data-page-link="dns"><span>04 · DOMAIN POSTURE</span><h3>Domain DNS</h3><p>Review public MX, SPF and DMARC DNS configuration.</p><b>Open tool ↗</b></a>
-    <a class="tool-card" href="/?page=authentication" data-page-link="authentication"><span>05 · MESSAGE AUTH</span><h3>Email authentication</h3><p>Parse pasted SPF, DKIM and DMARC authentication results.</p><b>Open tool ↗</b></a>
-    <a class="tool-card" href="/?page=phishing" data-page-link="phishing"><span>06 · THREAT SIGNALS</span><h3>Phishing detection</h3><p>Review credential, payment, urgency and impersonation signals.</p><b>Open tool ↗</b></a>
-    <a class="tool-card" href="/?page=attachments" data-page-link="attachments"><span>07 · FILE REVIEW</span><h3>Attachment security</h3><p>Inspect filenames and attachment-related message language.</p><b>Open tool ↗</b></a>
-    <a class="tool-card" href="/?page=reports" data-page-link="reports"><span>08 · OVERVIEW</span><h3>Scan reports</h3><p>View aggregate classifier counters and model information.</p><b>Open overview ↗</b></a>
+    <a class="tool-card" href="/?page=email-finder" data-page-link="email-finder"><span>02 · CONTACT DISCOVERY</span><h3>Email Finder</h3><p>Generate common business email formats from a name and company domain.</p><b>Find candidates ↗</b></a>
+    <a class="tool-card" href="/?page=classifier" data-page-link="classifier"><span>03 · MACHINE LEARNING</span><h3>Spam classifier</h3><p>Classify message content and review probability scores.</p><b>Open tool ↗</b></a>
+    <a class="tool-card" href="/?page=security" data-page-link="security"><span>04 · LINK SECURITY</span><h3>Sender &amp; link security</h3><p>Inspect sender patterns, embedded links and URL risk.</p><b>Open tool ↗</b></a>
+    <a class="tool-card" href="/?page=dns" data-page-link="dns"><span>05 · DOMAIN POSTURE</span><h3>Domain DNS</h3><p>Review public MX, SPF and DMARC DNS configuration.</p><b>Open tool ↗</b></a>
+    <a class="tool-card" href="/?page=authentication" data-page-link="authentication"><span>06 · MESSAGE AUTH</span><h3>Email authentication</h3><p>Parse pasted SPF, DKIM and DMARC authentication results.</p><b>Open tool ↗</b></a>
+    <a class="tool-card" href="/?page=phishing" data-page-link="phishing"><span>07 · THREAT SIGNALS</span><h3>Phishing detection</h3><p>Review credential, payment, urgency and impersonation signals.</p><b>Open tool ↗</b></a>
+    <a class="tool-card" href="/?page=attachments" data-page-link="attachments"><span>08 · FILE REVIEW</span><h3>Attachment security</h3><p>Inspect filenames and attachment-related message language.</p><b>Open tool ↗</b></a>
+    <a class="tool-card" href="/?page=reports" data-page-link="reports"><span>09 · OVERVIEW</span><h3>Scan reports</h3><p>View aggregate classifier counters and model information.</p><b>Open overview ↗</b></a>
   </div>
 </section>
 
@@ -57,6 +59,24 @@
 <div id="email-checks"></div>
 <p class="privacy">This check verifies address syntax and public domain mail-routing records only. It does not confirm that an individual inbox exists or access the customer's mailbox.</p>
 </div>
+</section>
+
+<section id="email-finder-panel" class="panel email-finder-panel" aria-labelledby="email-finder-title">
+  <div class="heading"><h2 id="email-finder-title">Find a business email</h2><small>EMAIL CANDIDATES</small></div>
+  <p>Enter a person's name and company domain. The finder generates common address formats and checks the domain's public mail-routing configuration.</p>
+  <form id="email-finder-form" class="email-finder-form">
+    <div><label for="finder-first-name">FIRST NAME</label><input id="finder-first-name" name="first_name" required maxlength="80" autocomplete="given-name" placeholder="Jane"></div>
+    <div><label for="finder-last-name">LAST NAME</label><input id="finder-last-name" name="last_name" required maxlength="80" autocomplete="family-name" placeholder="Doe"></div>
+    <div class="finder-domain"><label for="finder-company-domain">COMPANY DOMAIN</label><input id="finder-company-domain" name="company_domain" required maxlength="253" autocomplete="off" placeholder="company.com"></div>
+    <div class="finder-submit"><button id="email-finder-button" type="submit">Find email candidates ↗</button></div>
+  </form>
+  <p id="email-finder-error" class="error hide" role="alert"></p>
+  <section id="email-finder-results" class="hide" aria-live="polite">
+    <div class="finder-summary"><div><small>DOMAIN MAIL ROUTING</small><b id="finder-domain-status">UNKNOWN</b></div><p id="finder-summary-text"></p></div>
+    <div class="table-wrap"><table class="finder-table"><thead><tr><th>EMAIL FORMAT</th><th>CANDIDATE ADDRESS</th><th>DOMAIN</th><th>MAILBOX</th><th></th></tr></thead><tbody id="finder-candidate-rows"></tbody></table></div>
+    <p id="finder-privacy-note" class="privacy"></p>
+  </section>
+  <p class="privacy">Important: a candidate is not a verified contact. This tool does not send email, connect to SMTP mailboxes, access inboxes, or check recent sending/receiving activity.</p>
 </section>
 
 <section id="classifier">
