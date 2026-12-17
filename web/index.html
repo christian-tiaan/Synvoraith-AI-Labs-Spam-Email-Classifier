@@ -59,6 +59,17 @@
 <div id="email-checks"></div>
 <p class="privacy">This check verifies address syntax and public domain mail-routing records only. It does not confirm that an individual inbox exists or access the customer's mailbox.</p>
 </div>
+<section id="mailbox-activity-panel" class="mailbox-activity-panel" aria-labelledby="mailbox-activity-title">
+  <div class="heading"><h2 id="mailbox-activity-title">Mailbox activity connection</h2><small>OPTIONAL · READ-ONLY</small></div>
+  <p>To check recent sending or receiving activity, the mailbox owner must connect their own account and grant read-only permission. DNS and MX records alone cannot verify mailbox activity.</p>
+  <div class="mailbox-provider-grid">
+    <div class="mailbox-provider"><b>Google Gmail</b><span id="gmail-connection-state">Checking setup…</span></div>
+    <div class="mailbox-provider"><b>Microsoft Outlook</b><span id="outlook-connection-state">Checking setup…</span></div>
+  </div>
+  <p id="mailbox-activity-note" class="privacy" aria-live="polite">Checking provider configuration. No mailbox is accessed by this status check.</p>
+  <button id="mailbox-status-refresh" type="button" class="secondary-button">Refresh connection status ↻</button>
+  <p class="privacy">Connection is not available until the application owner configures OAuth credentials and the mailbox owner explicitly authorizes access. Never share passwords, access tokens or client secrets in this page or in chat.</p>
+</section>
 </section>
 
 <section id="email-finder-panel" class="panel email-finder-panel" aria-labelledby="email-finder-title">

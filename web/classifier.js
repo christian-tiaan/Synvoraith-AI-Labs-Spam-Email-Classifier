@@ -108,6 +108,31 @@ function showEmailResult(data){
   $("email-check-result").classList.remove("hide");
 }
 
+async function refreshMailboxActivityStatus(){
+  const button=$("mailbox-status-refresh");
+  const note=$("mailbox-activity-note");
+  const states={not_configured:"NOT CONFIGURED",invalid_configuration:"CONFIGURATION NEEDS REVIEW",credentials_missing:"CREDENTIALS MISSING",oauth_setup_required:"OAUTH SETUP REQUIRED"};
+  if(!button||!note)return;
+  button.disabled=true;note.textContent="Checking application setup only; no inbox is accessed…";
+  try{
+    const response=await fetch("/api/mailbox-activity/status",{headers:{"Accept":"application/json"}});
+    const data=await response.json();
+    if(!response.ok)throw Error(data.detail||"Unable to read connection status.");
+    const providers=data.providers||{};
+    [["gmail","gmail-connection-state"],["outlook","outlook-connection-state"]].forEach(([key,id])=>{
+      const target=$(id),item=providers[key]||{};
+      if(target)target.textContent=states[item.status]||"STATUS UNKNOWN";
+    });
+    note.textContent="Setup status retrieved. Authorization: not started. Mailbox activity: unknown. This endpoint does not read messages or determine recent activity.";
+  }catch(error){
+    ["gmail-connection-state","outlook-connection-state"].forEach(id=>{if($(id))$(id).textContent="STATUS UNAVAILABLE";});
+    note.textContent=error.message||"Connection status is currently unavailable.";
+  }finally{button.disabled=false;}
+}
+const mailboxRefreshButton=$("mailbox-status-refresh");
+if(mailboxRefreshButton)mailboxRefreshButton.addEventListener("click",refreshMailboxActivityStatus);
+if(document.body.dataset.page==="email")refreshMailboxActivityStatus();
+
 emailForm.addEventListener("submit",async event=>{
   event.preventDefault();
   const button=$("email-check-button");
