@@ -14,6 +14,8 @@ def test_unconfigured_status_never_claims_activity(monkeypatch):
     assert result["status"] == "not_configured"
     assert result["authorization"] == "not_started"
     assert result["activity"] == "unknown"
+    assert result["supported_providers"] == ["outlook"]
+    assert result["planned_providers"] == ["gmail"]
     assert "gmail" in result["required_permissions"]
     assert "outlook" in result["required_permissions"]
 
@@ -23,6 +25,9 @@ def test_invalid_provider_is_rejected(monkeypatch):
     result = mailbox_activity_status()
     assert result["status"] == "invalid_configuration"
     assert result["activity"] == "unknown"
+    assert result["supported_providers"] == ["outlook"]
+    assert result["planned_providers"] == ["gmail"]
+    assert "not implemented" in result["message"].lower()
 
 def test_gmail_is_not_implemented_even_when_oauth_settings_exist(monkeypatch):
     clear_mailbox_env(monkeypatch)
@@ -49,5 +54,7 @@ def test_outlook_permissions_are_basic_and_delegated(monkeypatch):
         monkeypatch.setenv(key, "configured")
     result = mailbox_activity_status()
     assert result["status"] == "oauth_setup_required"
+    assert result["supported_providers"] == ["outlook"]
+    assert result["planned_providers"] == ["gmail"]
     assert result["required_permissions"]["outlook"]["scope"] == "Mail.ReadBasic (delegated) + User.Read + offline_access"
     assert result["activity"] == "unknown"
