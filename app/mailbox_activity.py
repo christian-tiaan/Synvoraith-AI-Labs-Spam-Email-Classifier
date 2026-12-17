@@ -22,19 +22,20 @@ PROVIDER_PERMISSIONS = {
 def mailbox_activity_status() -> dict:
     """Report configuration only; never access an inbox or infer activity."""
     provider = os.getenv("MAILBOX_ACTIVITY_PROVIDER", "").strip().lower()
-    supported = ["gmail", "outlook"]
+    supported = ["outlook"]
+    planned = ["gmail"]
     if not provider:
         return {
-            "status": "not_configured", "provider": None, "supported_providers": supported,
+            "status": "not_configured", "provider": None, "supported_providers": supported, "planned_providers": planned,
             "authorization": "not_started", "activity": "unknown",
             "message": "No provider is configured. Recent activity has not been checked. Explicit read-only mailbox-owner authorization is required.",
             "required_permissions": PROVIDER_PERMISSIONS,
         }
     if provider not in PROVIDER_ENV:
         return {
-            "status": "invalid_configuration", "provider": provider, "supported_providers": supported,
+            "status": "invalid_configuration", "provider": provider, "supported_providers": supported, "planned_providers": planned,
             "authorization": "not_started", "activity": "unknown",
-            "message": "MAILBOX_ACTIVITY_PROVIDER must be gmail or outlook.",
+            "message": "MAILBOX_ACTIVITY_PROVIDER must be outlook; Gmail activity integration is not implemented.",
             "required_permissions": PROVIDER_PERMISSIONS,
         }
     # Gmail OAuth and activity queries are not implemented. Do not imply that
@@ -42,7 +43,7 @@ def mailbox_activity_status() -> dict:
     if provider == "gmail":
         return {
             "status": "not_implemented", "provider": provider,
-            "supported_providers": ["outlook"], "planned_providers": ["gmail"],
+            "supported_providers": supported, "planned_providers": planned,
             "authorization": "not_started", "activity": "unknown",
             "message": "Gmail mailbox activity is not implemented. Gmail credentials, if present, are not used. No Gmail mailbox has been accessed; Outlook is the currently implemented owner-authorized provider.",
             "required_permissions": {"gmail": PROVIDER_PERMISSIONS["gmail"]},
@@ -50,13 +51,13 @@ def mailbox_activity_status() -> dict:
     missing = [key for key in PROVIDER_ENV[provider] if not os.getenv(key, "").strip()]
     if missing:
         return {
-            "status": "credentials_missing", "provider": provider, "supported_providers": supported,
+            "status": "credentials_missing", "provider": provider, "supported_providers": supported, "planned_providers": planned,
             "authorization": "not_started", "activity": "unknown", "missing_settings": missing,
             "message": "Provider settings are incomplete. No mailbox has been accessed and no activity has been checked.",
             "required_permissions": {provider: PROVIDER_PERMISSIONS[provider]},
         }
     return {
-        "status": "oauth_setup_required", "provider": provider, "supported_providers": supported,
+        "status": "oauth_setup_required", "provider": provider, "supported_providers": supported, "planned_providers": planned,
         "authorization": "not_started", "activity": "unknown",
         "message": "Provider settings are present. The owner can connect their mailbox; recent Inbox and Sent Items timestamps are checked only after explicit authorization.",
         "required_permissions": {provider: PROVIDER_PERMISSIONS[provider]},
