@@ -90,6 +90,37 @@ def main() -> None:
         # Ensure the separate email-validation view can be opened.
         page.goto(f"{BASE_URL}/?page=email", wait_until="networkidle")
         expect(page.locator("#email-check-form")).to_be_visible()
+        expect(page.locator("#mailbox-activity-panel")).to_be_visible()
+
+        # Confirm the live deployment reports only implemented providers and
+        # never claims mailbox activity before owner authorization.
+        status_response = page.request.get(f"{BASE_URL}/api/mailbox-activity/status")
+        assert status_response.status == 200, "Mailbox readiness endpoint did not return HTTP 200."
+        mailbox_status = status_response.json()
+        assert mailbox_status.get("supported_providers") == ["outlook"], mailbox_status
+        assert mailbox_status.get("planned_providers") == ["gmail"], mailbox_status
+        assert mailbox_status.get("authorization") == "not_started", mailbox_status
+        assert mailbox_status.get("activity") == "unknown", mailbox_status
+        expect(page.locator("#gmail-connection-state")).to_contain_text(
+            "NOT IMPLEMENTED", timeout=20000
+        )
+        expect(page.locator("#outlook-connection-state")).to_contain_text(
+            "CREDENTIALS MISSING", timeout=20000
+        )
+
+        connection_response = page.request.get(
+            f"{BASE_URL}/api/mailbox-activity/outlook/connection"
+        )
+        assert connection_response.status == 200, "Outlook connection status endpoint failed."
+        assert connection_response.json().get("connected") is False, (
+            "A clean browser session must not appear connected to a mailbox."
+        )
+        unauthenticated_activity = page.request.get(
+            f"{BASE_URL}/api/mailbox-activity/outlook/activity"
+        )
+        assert unauthenticated_activity.status == 401, (
+            "Mailbox activity must require the owner's authenticated browser session."
+        )
 
         # Verify the dedicated business Email Finder view and candidate generation UI.
         page.goto(f"{BASE_URL}/?page=email-finder", wait_until="networkidle")
@@ -105,7 +136,7 @@ def main() -> None:
         browser.close()
 
     print("Live browser checks passed: navigation, classification, reset, email view,")
-    print("and desktop/tablet/mobile horizontal-overflow checks.")
+    print("mailbox readiness/authorization boundaries, Email Finder, and responsive layouts.")
     print(f"Screenshots saved under {ARTIFACTS}.")
 
 
