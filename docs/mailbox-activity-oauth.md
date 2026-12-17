@@ -12,7 +12,7 @@ A positive result means the connected mailbox has provider-reported recent sent/
 
 ### Microsoft Outlook / Microsoft Graph
 
-- Use delegated Mail.ReadBasic for the signed-in mailbox. This exposes basic message properties but excludes message bodies, preview body, attachments, and extended properties.
+- Use delegated Mail.ReadBasic for the signed-in mailbox. Add User.Read only to verify the connected account identity through the Microsoft Graph /me endpoint; this does not grant message-body access. This exposes basic message properties but excludes message bodies, preview body, attachments, and extended properties.
 - Request offline_access only if the service needs refresh tokens for a persistent connection.
 - Use authorization-code flow with PKCE, cryptographically random state, exact redirect URI matching, issuer/audience validation, short-lived state, and one-time callback handling.
 - Query the owner's Inbox and Sent Items folders using basic message fields such as receivedDateTime and sentDateTime; do not request body or attachments.
