@@ -1,6 +1,9 @@
 import unittest
 
-from app.outlook_activity import graph_query, summarize_activity
+import httpx
+from fastapi import HTTPException
+
+from app.outlook_activity import _latest_timestamp, graph_query, summarize_activity
 
 
 class OutlookActivityQueryTests(unittest.TestCase):
@@ -37,6 +40,68 @@ class OutlookActivityQueryTests(unittest.TestCase):
         self.assertFalse(result["recent_incoming"])
         self.assertFalse(result["recent_outgoing"])
         self.assertNotIn("valid", result)
+
+
+class OutlookGraphRequestTests(unittest.IsolatedAsyncioTestCase):
+    async def test_latest_timestamp_requests_and_returns_timestamp_only(self):
+        captured = {}
+
+        def handler(request):
+            captured["request"] = request
+            return httpx.Response(200, json={"value": [{
+                "receivedDateTime": "2026-12-16T10:00:00Z",
+                "subject": "must not be used",
+                "body": {"content": "must not be used"},
+                "from": {"emailAddress": {"address": "private@example.com"}},
+            }]})
+
+        transport = httpx.MockTransport(handler)
+        async with httpx.AsyncClient(transport=transport) as client:
+            result = await _latest_timestamp(
+                client, "access-token", "inbox", "receivedDateTime",
+                "2026-11-17T00:00:00Z",
+            )
+
+        self.assertEqual(result, "2026-12-16T10:00:00Z")
+        request = captured["request"]
+        self.assertEqual(request.url.params["$select"], "receivedDateTime")
+        self.assertEqual(request.url.params["$top"], "1")
+        self.assertEqual(request.headers["authorization"], "Bearer access-token")
+        self.assertNotIn("subject", request.url.query.decode().lower())
+        self.assertNotIn("body", request.url.query.decode().lower())
+
+    async def test_latest_timestamp_returns_none_for_empty_folder(self):
+        transport = httpx.MockTransport(lambda request: httpx.Response(200, json={"value": []}))
+        async with httpx.AsyncClient(transport=transport) as client:
+            result = await _latest_timestamp(
+                client, "access-token", "sentitems", "sentDateTime",
+                "2026-11-17T00:00:00Z",
+            )
+        self.assertIsNone(result)
+
+    async def test_latest_timestamp_marks_expired_access_token_as_401(self):
+        transport = httpx.MockTransport(lambda request: httpx.Response(401, json={"error": "invalid_token"}))
+        async with httpx.AsyncClient(transport=transport) as client:
+            with self.assertRaises(HTTPException) as raised:
+                await _latest_timestamp(
+                    client, "access-token", "inbox", "receivedDateTime",
+                    "2026-11-17T00:00:00Z",
+                )
+        self.assertEqual(raised.exception.status_code, 401)
+
+    async def test_latest_timestamp_does_not_turn_graph_errors_into_inactive(self):
+        for status in (403, 429, 500):
+            with self.subTest(status=status):
+                transport = httpx.MockTransport(
+                    lambda request, status=status: httpx.Response(status, json={"error": "unavailable"})
+                )
+                async with httpx.AsyncClient(transport=transport) as client:
+                    with self.assertRaises(HTTPException) as raised:
+                        await _latest_timestamp(
+                            client, "access-token", "inbox", "receivedDateTime",
+                            "2026-11-17T00:00:00Z",
+                        )
+                self.assertEqual(raised.exception.status_code, 502)
 
 
 if __name__ == "__main__":
