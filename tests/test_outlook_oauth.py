@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from fastapi import HTTPException
 
-from app.outlook_oauth import _digest, _fernet
+from app.outlook_oauth import _digest, _fernet, _new_session
 
 
 class OutlookOAuthSecurityTests(unittest.TestCase):
@@ -13,6 +13,13 @@ class OutlookOAuthSecurityTests(unittest.TestCase):
         self.assertEqual(_digest(value), _digest(value))
         self.assertNotEqual(_digest(value), value)
         self.assertEqual(len(_digest(value)), 64)
+
+    def test_authenticated_session_ids_are_fresh_and_high_entropy(self):
+        first = _new_session()
+        second = _new_session()
+        self.assertNotEqual(first, second)
+        self.assertGreaterEqual(len(first), 64)
+        self.assertEqual(len(_digest(first)), 64)
 
     @patch.dict(os.environ, {"MAILBOX_TOKEN_ENCRYPTION_SECRET": "x" * 48}, clear=True)
     def test_token_encryption_round_trip(self):

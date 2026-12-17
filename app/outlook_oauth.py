@@ -51,6 +51,11 @@ def _digest(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
+def _new_session() -> str:
+    """Issue a fresh high-entropy browser session after authentication."""
+    return secrets.token_urlsafe(48)
+
+
 def _db():
     db = connect()
     try:
@@ -158,8 +163,15 @@ async def outlook_callback(request: Request, code: str = "", state: str = "", er
         "token_type": token_data.get("token_type", "Bearer"),
     }).encode()).decode()
     expires = now + max(60, int(token_data.get("expires_in", 3600)))
+    # Rotate the pre-authentication browser identifier after Microsoft verifies
+    # the mailbox owner. This prevents a caller-supplied session ID from
+    # remaining the authenticated session identifier.
+    authenticated_session = _new_session()
+    authenticated_session_hash = _digest(authenticated_session)
     db = _db()
     try:
+        execute(db, "DELETE FROM mailbox_connections WHERE session_hash=?", (session_hash,))
+        execute(db, "DELETE FROM mailbox_oauth_states WHERE session_hash=?", (session_hash,))
         execute(db, """INSERT INTO mailbox_connections(
             session_hash,provider_user_id,display_name,token_ciphertext,expires,connected_at)
             VALUES(?,?,?,?,?,?)
@@ -167,12 +179,15 @@ async def outlook_callback(request: Request, code: str = "", state: str = "", er
               provider_user_id=excluded.provider_user_id,display_name=excluded.display_name,
               token_ciphertext=excluded.token_ciphertext,expires=excluded.expires,
               connected_at=excluded.connected_at""",
-            (session_hash, str(profile.get("id", "")), str(profile.get("displayName", "Outlook account"))[:160],
+            (authenticated_session_hash, str(profile.get("id", "")), str(profile.get("displayName", "Outlook account"))[:160],
              encrypted, expires, now))
         db.commit()
     finally:
         db.close()
-    return RedirectResponse("/?page=email&mailbox=connected", status_code=303)
+    response = RedirectResponse("/?page=email&mailbox=connected", status_code=303)
+    response.set_cookie(COOKIE, authenticated_session, max_age=SESSION_TTL, httponly=True,
+                        secure=request.url.scheme == "https", samesite="lax", path="/")
+    return response
 
 
 @router.get("/api/mailbox-activity/outlook/connection")
