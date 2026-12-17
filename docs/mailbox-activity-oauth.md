@@ -35,7 +35,7 @@ A positive result means the connected mailbox has provider-reported recent sent/
 6. Apply request timeouts, bounded pagination, rate-limit handling, and no-store cache headers.
 7. Query only Inbox and Sent Items (or Gmail INBOX and SENT labels) and only date/folder metadata. Persist only aggregate timestamps/status, not message identifiers or message content.
 8. Add tests for CSRF/state replay, PKCE mismatch, expired state, provider error callbacks, token encryption/decryption, cross-session access, disconnect, refresh failure, and activity-window boundaries.
-9. Keep the feature disabled until the provider's OAuth application is registered, redirect URI is verified, secrets are configured privately, and the applicable provider review requirements are met.
+9. Keep mailbox connection unavailable until the provider's OAuth application is registered, redirect URI is verified, secrets are configured privately, and the applicable provider review requirements are met.
 
 ## Current environment settings
 
@@ -49,4 +49,4 @@ These settings are credentials for the app registration, not the mailbox owner's
 
 ## Current state
 
-GET /api/mailbox-activity/status reports configuration only. Outlook connect/callback/connection/disconnect endpoints are wired up, but message queries are not. Activity therefore remains unknown. Disconnect deletes locally stored encrypted tokens; it does not guarantee provider-side grant revocation.
+GET /api/mailbox-activity/status reports configuration readiness. Outlook owner authorization and timestamp-only Inbox/Sent Items activity routes are implemented. Activity remains unknown until the mailbox owner connects Outlook and runs a check. The production Render service still requires MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, and MICROSOFT_REDIRECT_URI before owner sign-in can be enabled. Disconnect deletes locally stored encrypted tokens; it does not guarantee provider-side grant revocation.
