@@ -536,11 +536,15 @@ body[data-page="email-finder"] #email-finder-panel{display:block;max-width:1040p
 .finder-address{font-family:'DM Mono',monospace;color:#e8f0fa}
 .finder-copy{padding:6px 10px;border:1px solid #42536b;border-radius:5px;background:#172940;color:#dceeff;cursor:pointer;font:10px 'DM Mono'}
 .finder-copy:hover{border-color:#e5a25d}
+.finder-scroll-hint{display:none}
+.finder-table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.finder-table-wrap:focus-visible{outline:2px solid #e5a25d;outline-offset:3px;border-radius:6px}
 @media(max-width:760px){
  .email-finder-form{grid-template-columns:1fr}
  .email-finder-form .finder-domain,.email-finder-form .finder-submit{grid-column:1}
  .finder-summary{grid-template-columns:1fr;gap:8px}
  .finder-table{min-width:650px}
+ .finder-scroll-hint{display:block;margin:8px 0;color:#aab8cc;font-size:11px;line-height:1.5}
 }
 
 /* Read-only mailbox connection readiness panel */
