@@ -21,6 +21,17 @@ The DNS request sends only the domain name to Cloudflare's public DNS-over-HTTPS
 
 **Important limitations:** MX records show that a domain has a mail-routing configuration; they do not prove that a particular mailbox exists, is active, or accepts messages. A definitive mailbox check is not reliably available for Gmail, Outlook, and many other providers without sending a confirmation message or using provider-authorized access. Recent send/receive activity is not publicly observable from an email address. That feature would require explicit customer authorization through a supported Gmail/Outlook OAuth integration; it is not claimed by this version.
 
+## Business email finder
+
+The Email Finder generates common address formats from a person's first and last name plus a company domain (for example, first.last, firstlast, first initial + last, and related patterns). It checks the domain's public mail-routing configuration once and presents each generated address as an unverified candidate.
+
+- `POST /api/email/find` — `{"first_name":"Jane","last_name":"Doe","company_domain":"company.com"}`.
+- No email is sent and no SMTP mailbox probing is performed.
+- Candidate mailbox existence and recent sending/receiving activity remain unknown.
+- The company domain, not the full candidate addresses, is sent to the public DNS resolver. Names and generated candidates are not persisted.
+
+This is a privacy-conscious candidate generator, not an inbox-discovery guarantee or an exact reproduction of EXPERTE.com's server-side mailbox checks.
+
 ## Spam message classification
 
 The separate classifier analyzes a pasted email subject and body using TF-IDF features and a Naive Bayes model trained on a public spam corpus. Its probabilities are estimates, not guarantees. Do not submit confidential email content.
