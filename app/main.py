@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, field_validator
 from app.verification import get_admin_overview, reserve_admin_login_attempt, clear_admin_login_failures, create_admin_session, admin_session_exists, revoke_admin_session, connect
 from app.email_validation import validate_address
 from app.mailbox_activity import mailbox_activity_status
+from app.outlook_oauth import router as outlook_oauth_router
 from app.email_finder import find_email_candidates
 from app.message_security import analyze_message_security
 from app.phishing_analysis import analyze_phishing_risk
@@ -19,6 +20,7 @@ from app.domain_dns_analysis import analyze_domain_dns
 
 ROOT=Path(__file__).resolve().parents[1]; WEB=ROOT/"web"; MODELS=ROOT/"models"
 app=FastAPI(title="Synvoraith AI Labs — Spam Email Classifier",version="1.4.0")
+app.include_router(outlook_oauth_router)
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
