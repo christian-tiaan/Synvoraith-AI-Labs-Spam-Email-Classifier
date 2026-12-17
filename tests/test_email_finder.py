@@ -63,6 +63,14 @@ class EmailFinderApiTests(unittest.TestCase):
         })
         self.assertEqual(response.status_code, 422)
 
+    @patch("app.main.find_email_candidates", side_effect=ValueError("Enter a valid company domain."))
+    def test_email_finder_returns_422_for_invalid_domain(self, _finder):
+        response = self.client.post("/api/email/find", json={
+            "first_name": "Jane", "last_name": "Doe", "company_domain": "not a domain"
+        })
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("valid company domain", response.json()["detail"])
+
 
 if __name__ == "__main__":
     unittest.main()
