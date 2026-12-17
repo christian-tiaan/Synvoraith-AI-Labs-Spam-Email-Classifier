@@ -24,16 +24,23 @@ def test_invalid_provider_is_rejected(monkeypatch):
     assert result["status"] == "invalid_configuration"
     assert result["activity"] == "unknown"
 
-def test_gmail_requires_all_oauth_settings(monkeypatch):
+def test_gmail_is_not_implemented_even_when_oauth_settings_exist(monkeypatch):
     clear_mailbox_env(monkeypatch)
     monkeypatch.setenv("MAILBOX_ACTIVITY_PROVIDER", "gmail")
-    result = mailbox_activity_status()
-    assert result["status"] == "credentials_missing"
-    assert set(result["missing_settings"]) == {
-        "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REDIRECT_URI"
-    }
-    assert result["required_permissions"]["gmail"]["scope"].endswith("gmail.metadata")
-    assert "restricted" in result["required_permissions"]["gmail"]["review"].lower()
+    result_without_credentials = mailbox_activity_status()
+    assert result_without_credentials["status"] == "not_implemented"
+    assert result_without_credentials["authorization"] == "not_started"
+    assert result_without_credentials["activity"] == "unknown"
+
+    for key in ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REDIRECT_URI"):
+        monkeypatch.setenv(key, "configured")
+    result_with_credentials = mailbox_activity_status()
+    assert result_with_credentials["status"] == "not_implemented"
+    assert result_with_credentials["activity"] == "unknown"
+    assert "not used" in result_with_credentials["message"].lower()
+    assert result_with_credentials["supported_providers"] == ["outlook"]
+    assert result_with_credentials["required_permissions"]["gmail"]["scope"].endswith("gmail.metadata")
+    assert "restricted" in result_with_credentials["required_permissions"]["gmail"]["review"].lower()
 
 def test_outlook_permissions_are_basic_and_delegated(monkeypatch):
     clear_mailbox_env(monkeypatch)

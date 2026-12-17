@@ -111,7 +111,7 @@ function showEmailResult(data){
 async function refreshMailboxActivityStatus(){
   const button=$("mailbox-status-refresh");
   const note=$("mailbox-activity-note");
-  const states={not_configured:"NOT CONFIGURED",invalid_configuration:"CONFIGURATION NEEDS REVIEW",credentials_missing:"CREDENTIALS MISSING",oauth_setup_required:"OAUTH SETUP REQUIRED"};
+  const states={not_configured:"NOT CONFIGURED",invalid_configuration:"CONFIGURATION NEEDS REVIEW",credentials_missing:"CREDENTIALS MISSING",oauth_setup_required:"OAUTH SETUP REQUIRED",not_implemented:"NOT IMPLEMENTED"};
   if(!button||!note)return;
   button.disabled=true;note.textContent="Checking application setup only; no inbox is accessed…";
   try{
@@ -122,7 +122,8 @@ async function refreshMailboxActivityStatus(){
     [["gmail","gmail-connection-state"],["outlook","outlook-connection-state"]].forEach(([key,id])=>{
       const target=$(id);
       if(!target)return;
-      if(!selected)target.textContent="NOT CONFIGURED";
+      if(key==="gmail")target.textContent="NOT IMPLEMENTED";
+      else if(!selected)target.textContent="NOT CONFIGURED";
       else if(key!==selected)target.textContent="NOT SELECTED";
       else target.textContent=states[data.status]||"STATUS UNKNOWN";
     });

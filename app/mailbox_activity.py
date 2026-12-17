@@ -37,6 +37,16 @@ def mailbox_activity_status() -> dict:
             "message": "MAILBOX_ACTIVITY_PROVIDER must be gmail or outlook.",
             "required_permissions": PROVIDER_PERMISSIONS,
         }
+    # Gmail OAuth and activity queries are not implemented. Do not imply that
+    # adding credentials would enable the Gmail connection button or API path.
+    if provider == "gmail":
+        return {
+            "status": "not_implemented", "provider": provider,
+            "supported_providers": ["outlook"], "planned_providers": ["gmail"],
+            "authorization": "not_started", "activity": "unknown",
+            "message": "Gmail mailbox activity is not implemented. Gmail credentials, if present, are not used. No Gmail mailbox has been accessed; Outlook is the currently implemented owner-authorized provider.",
+            "required_permissions": {"gmail": PROVIDER_PERMISSIONS["gmail"]},
+        }
     missing = [key for key in PROVIDER_ENV[provider] if not os.getenv(key, "").strip()]
     if missing:
         return {
