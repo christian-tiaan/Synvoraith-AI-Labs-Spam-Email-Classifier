@@ -48,6 +48,6 @@ def mailbox_activity_status() -> dict:
     return {
         "status": "oauth_setup_required", "provider": provider, "supported_providers": supported,
         "authorization": "not_started", "activity": "unknown",
-        "message": "Provider settings are present. Owner-authorization endpoints are available, but message activity is not queried yet; activity remains unknown.",
+        "message": "Provider settings are present. The owner can connect their mailbox; recent Inbox and Sent Items timestamps are checked only after explicit authorization.",
         "required_permissions": {provider: PROVIDER_PERMISSIONS[provider]},
     }
