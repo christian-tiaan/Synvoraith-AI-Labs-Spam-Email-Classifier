@@ -10,7 +10,7 @@ from app.email_finder import _normalize_domain
 from app.email_validation import DNSLookupUnavailable, _domain_mail_route
 
 MAX_PAGES, MAX_BYTES, TIMEOUT = 7, 750_000, 4.0
-EMAIL_RE = re.compile(r"(?i)(?<![\\w.+-])[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+")
+EMAIL_RE = re.compile(r"(?i)(?<![\w.+-])[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+")
 PATHS = ("/", "/contact", "/contact-us", "/about", "/team", "/press", "/privacy", "/careers")
 
 class PageParser(HTMLParser):

@@ -220,13 +220,12 @@ emailFinderForm.addEventListener("submit",async event=>{
   button.disabled=true;
   button.textContent="Searching official website…";
   try{
-    const data=await post("/api/email/find",{
-      full_name:$("finder-full-name").value,
+    const data=await post("/api/email/find-public",{
       company_domain:$("finder-company-domain").value
     });
     $("finder-domain-status").textContent=String(data.domain_status||"unknown").replaceAll("_"," ").toUpperCase();
     $("finder-summary-text").textContent=data.summary||data.domain_detail||"No domain result is available.";
-    $("finder-privacy-note").textContent=data.privacy||"No email was sent and no mailbox was accessed.";
+    $("finder-privacy-note").textContent=data.privacy||"No mailbox was accessed.";
     const body=$("finder-candidate-rows");
     body.replaceChildren();
     (data.candidates||[]).forEach(candidate=>{
@@ -238,15 +237,23 @@ emailFinderForm.addEventListener("submit",async event=>{
       address.textContent=candidate.email||"";
       const syntax=document.createElement("td");
       syntax.textContent=String(candidate.syntax_status||"unknown").replaceAll("_"," ").toUpperCase();
-      syntax.setAttribute("aria-label","Candidate address syntax");
       const domain=document.createElement("td");
       domain.textContent=String(candidate.domain_status||"unknown").replaceAll("_"," ").toUpperCase();
-      domain.setAttribute("aria-label","Company domain mail-routing status");
       const mailbox=document.createElement("td");
       mailbox.textContent="NOT VERIFIED";
-      mailbox.title=candidate.mailbox_detail||"Mailbox existence and activity have not been checked.";
-      mailbox.setAttribute("aria-label","Mailbox status: not verified");
-      const source=document.createElement("td");\n      source.className="finder-source";\n      (candidate.source_urls||[]).forEach((url,index)=>{\n        if(index) source.append(document.createTextNode(" · "));\n        const link=document.createElement("a");\n        link.href=url; link.target="_blank"; link.rel="noopener noreferrer";\n        link.textContent=new URL(url).pathname||"/";\n        source.append(link);\n      });\n      const action=document.createElement("td");
+      mailbox.title=candidate.mailbox_detail||"Mailbox existence has not been confirmed.";
+      const source=document.createElement("td");
+      source.className="finder-source";
+      (candidate.source_urls||[]).forEach((url,index)=>{
+        if(index) source.append(document.createTextNode(" · "));
+        const link=document.createElement("a");
+        link.href=url;
+        link.target="_blank";
+        link.rel="noopener noreferrer";
+        link.textContent=new URL(url).pathname||"/";
+        source.append(link);
+      });
+      const action=document.createElement("td");
       const copy=document.createElement("button");
       copy.type="button";
       copy.className="finder-copy";
@@ -264,7 +271,7 @@ emailFinderForm.addEventListener("submit",async event=>{
     });
     results.classList.remove("hide");
   }catch(problem){
-    error.textContent=problem.message||"Unable to generate email candidates.";
+    error.textContent=problem.message||"Unable to search public company pages.";
     error.classList.remove("hide");
   }finally{
     button.disabled=false;
