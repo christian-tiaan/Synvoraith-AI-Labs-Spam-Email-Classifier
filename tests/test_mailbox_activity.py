@@ -42,5 +42,5 @@ def test_outlook_permissions_are_basic_and_delegated(monkeypatch):
         monkeypatch.setenv(key, "configured")
     result = mailbox_activity_status()
     assert result["status"] == "oauth_setup_required"
-    assert result["required_permissions"]["outlook"]["scope"] == "Mail.ReadBasic (delegated) + offline_access"
+    assert result["required_permissions"]["outlook"]["scope"] == "Mail.ReadBasic (delegated) + User.Read + offline_access"
     assert result["activity"] == "unknown"
