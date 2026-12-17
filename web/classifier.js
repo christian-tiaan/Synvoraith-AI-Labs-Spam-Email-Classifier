@@ -134,7 +134,7 @@ async function refreshMailboxActivityStatus(){
 }
 const mailboxRefreshButton=$("mailbox-status-refresh");
 if(mailboxRefreshButton)mailboxRefreshButton.addEventListener("click",refreshMailboxActivityStatus);
-if(document.body.dataset.page==="email")refreshMailboxActivityStatus();
+if($("mailbox-activity-panel"))refreshMailboxActivityStatus();
 
 emailForm.addEventListener("submit",async event=>{
   event.preventDefault();
