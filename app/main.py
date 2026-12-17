@@ -134,7 +134,10 @@ def email_validate(payload:EmailValidationRequest):
 
 @app.post("/api/email/find")
 def email_find(payload:EmailFinderRequest):
-    return find_email_candidates(payload.first_name, payload.last_name, payload.company_domain)
+    try:
+        return find_email_candidates(payload.first_name, payload.last_name, payload.company_domain)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 ADMIN_COOKIE="synvoraith_admin"
