@@ -21,15 +21,38 @@ The DNS request sends only the domain name to Cloudflare's public DNS-over-HTTPS
 
 **Important limitations:** MX records show that a domain has a mail-routing configuration; they do not prove that a particular mailbox exists, is active, or accepts messages. A definitive mailbox check is not reliably available for Gmail, Outlook, and many other providers without sending a confirmation message or using provider-authorized access. Recent send/receive activity is not publicly observable from an email address. That feature would require explicit customer authorization through a supported Gmail/Outlook OAuth integration; it is not claimed by this version.
 
-## Read-only mailbox activity integration (setup status)
+## Read-only Outlook mailbox activity
 
-- `GET /api/mailbox-activity/status` reports whether Gmail or Outlook application settings are configured.
-- Set `MAILBOX_ACTIVITY_PROVIDER=gmail` or `outlook` when preparing the provider application.
-- Gmail settings: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`.
-- Outlook settings: `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_REDIRECT_URI`.
-- The endpoint may return missing setting names, never secret values.
-- This is only a readiness endpoint. OAuth consent, secure token storage, disconnect/revocation, and actual activity queries are not implemented. It does not access inboxes and always reports activity as unknown.
-- A production integration must use explicit delegated read-only authorization, narrow scopes, and disconnect/revoke controls.
+The Outlook integration supports explicit mailbox-owner authorization using Microsoft OAuth authorization-code flow with PKCE and OIDC identity-token validation.
+
+- `GET /api/mailbox-activity/status` reports provider configuration readiness without exposing secret values.
+- `GET /api/mailbox-activity/outlook/connect` starts the owner's Microsoft sign-in.
+- `GET /api/mailbox-activity/outlook/connection` reports whether this browser session has a connected Outlook mailbox.
+- `GET /api/mailbox-activity/outlook/activity` checks the newest Inbox and Sent Items timestamps within the last 30 days.
+- `POST /api/mailbox-activity/outlook/disconnect` removes the locally stored encrypted tokens for this browser session.
+
+The activity check selects only `receivedDateTime` or `sentDateTime`, requests at most one result per folder, and does not read or store message bodies, subjects, sender/recipient details, attachments, or message IDs. It does not send email or probe SMTP.
+
+A positive result means the mailbox owner-authorized account has recent Inbox and/or Sent Items activity. No activity in the checked 30-day window does not prove that an address is invalid or permanently inactive. Provider errors and expired authorization are reported as unknown/reauthorization-required, not as inactivity.
+
+### Microsoft app registration required
+
+Before owner sign-in can work, register an application in Microsoft Entra ID:
+
+1. Add a **Web** platform redirect URI exactly as shown below.
+2. Configure delegated Microsoft Graph permissions: `User.Read` and `Mail.ReadBasic`.
+3. Request the OIDC scopes `openid` and `offline_access` through the application.
+4. Create a client secret and store it only in Render's private Environment settings.
+
+Redirect URI:
+
+```text
+https://synvoraith-ai-labs-spam-classifier-e1vn.onrender.com/api/mailbox-activity/outlook/callback
+```
+
+Required Render variables: `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, and `MICROSOFT_REDIRECT_URI`. The application also uses `MAILBOX_TOKEN_ENCRYPTION_SECRET`, which is already generated in Render. Never commit credentials or paste them into chat.
+
+Gmail remains a separate, not-yet-implemented provider path. The restricted `gmail.metadata` scope can require Google's OAuth verification and security assessment for production use; do not assume it is ready merely because Gmail client credentials are configured.
 
 ## Business email finder
 
