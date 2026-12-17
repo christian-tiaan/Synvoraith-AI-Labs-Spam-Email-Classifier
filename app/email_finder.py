@@ -13,7 +13,7 @@ def _split_full_name(value: str) -> tuple[str, str]:
     normalized = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
     words = [
         re.sub(r"[^A-Za-z0-9]", "", part).lower()
-        for part in re.split(r"\\s+", normalized.strip())
+        for part in re.split(r"\s+", normalized.strip())
     ]
     words = [word for word in words if word]
     if len(words) < 2:
