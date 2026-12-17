@@ -250,12 +250,13 @@ body[data-page="dashboard"] #tool-directory{display:block}
 .tool-card p{font-size:12px;line-height:1.6;color:#9eacc1;margin:0 0 16px}
 .tool-card b{margin-top:auto;font:10px 'DM Mono',monospace;color:#65d7e7}
 body[data-page="dashboard"] #email-check-panel{display:none}
+body[data-page="dashboard"] #email-finder-panel{display:none}
 body[data-page="dashboard"] #classifier{display:block}
 body[data-page="dashboard"] #classifier .workspace{display:none}
 body[data-page="dashboard"] #classifier .stats{display:grid}
-body[data-page="email"] #classifier,body[data-page="email"] .about,body[data-page="email"] #tool-directory{display:none}
+body[data-page="email"] #classifier,body[data-page="email"] .about,body[data-page="email"] #tool-directory,body[data-page="email"] #email-finder-panel{display:none}
 body[data-page="email"] #email-check-panel{margin:30px auto 44px!important}
-body[data-page="classifier"] #email-check-panel,body[data-page="classifier"] .about,body[data-page="classifier"] #tool-directory{display:none}
+body[data-page="classifier"] #email-check-panel,body[data-page="classifier"] #email-finder-panel,body[data-page="classifier"] .about,body[data-page="classifier"] #tool-directory{display:none}
 body[data-page="classifier"] .security-check-panel,body[data-page="classifier"] .email-preview{display:none}
 body[data-page="classifier"] .workspace{grid-template-columns:minmax(220px,.7fr) minmax(280px,1fr) minmax(300px,1.1fr)}
 body[data-page="security"] #email-check-panel,body[data-page="security"] .about,body[data-page="security"] #tool-directory,
@@ -300,7 +301,7 @@ body[data-page="attachments"] #result.hide{display:block!important}
 body[data-page="security"] .url-risk-panel{display:block!important}
 body[data-page="security"] .sender-link-panel{display:block!important}
 body[data-page="security"] .url-risk-panel{display:block}
-body[data-page="reports"] #email-check-panel,body[data-page="reports"] #tool-directory{display:none}
+body[data-page="reports"] #email-check-panel,body[data-page="reports"] #email-finder-panel,body[data-page="reports"] #tool-directory{display:none}
 body[data-page="reports"] .about{display:grid;margin-top:30px}
 body[data-page="reports"] #classifier{display:block}
 body[data-page="reports"] #classifier .workspace{display:none}
@@ -502,3 +503,41 @@ body[data-page="reports"] #model-evaluation{display:block}
 .comparison-table th,.comparison-table td{white-space:nowrap;font-size:10px;padding:9px 8px}
 .comparison-leader td:first-child{font-weight:700}
 .model-comparison{margin-top:20px}
+
+
+/* Business email candidate finder */
+body[data-page="security"] #email-finder-panel,
+body[data-page="dns"] #email-finder-panel,
+body[data-page="authentication"] #email-finder-panel,
+body[data-page="phishing"] #email-finder-panel,
+body[data-page="attachments"] #email-finder-panel{display:none}
+body[data-page="email-finder"] #email-check-panel,
+body[data-page="email-finder"] #classifier,
+body[data-page="email-finder"] .about,
+body[data-page="email-finder"] #tool-directory,
+body[data-page="email-finder"] .stats,
+body[data-page="email-finder"] #model-evaluation,
+body[data-page="email-finder"] #scan-history{display:none}
+body[data-page="email-finder"] #email-finder-panel{display:block;max-width:1040px;margin:28px auto 44px}
+.email-finder-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.email-finder-form>div{min-width:0}
+.email-finder-form input{width:100%;margin:0}
+.email-finder-form .finder-domain{grid-column:1}
+.email-finder-form .finder-submit{grid-column:2;display:flex;align-items:end}
+.email-finder-form button{width:100%;min-height:43px}
+.finder-summary{display:grid;grid-template-columns:minmax(150px,.35fr) minmax(0,1fr);gap:16px;align-items:center;margin:20px 0 14px;padding:15px;background:#0b1423;border:1px solid #26364e;border-radius:9px}
+.finder-summary small{display:block;font:9px 'DM Mono';letter-spacing:.7px;color:#8796ad}
+.finder-summary b{display:block;margin-top:6px;font:600 17px 'Space Grotesk';color:#e9f1fb}
+.finder-summary p{margin:0;color:#aab8cc;font-size:12px;line-height:1.6}
+.finder-table{min-width:720px;width:100%;border-collapse:collapse}
+.finder-table th,.finder-table td{padding:11px 10px;text-align:left;border-bottom:1px solid #26364e;font-size:11px;white-space:nowrap}
+.finder-table th{font:9px 'DM Mono';color:#8796ad;letter-spacing:.6px}
+.finder-address{font-family:'DM Mono',monospace;color:#e8f0fa}
+.finder-copy{padding:6px 10px;border:1px solid #42536b;border-radius:5px;background:#172940;color:#dceeff;cursor:pointer;font:10px 'DM Mono'}
+.finder-copy:hover{border-color:#e5a25d}
+@media(max-width:760px){
+ .email-finder-form{grid-template-columns:1fr}
+ .email-finder-form .finder-domain,.email-finder-form .finder-submit{grid-column:1}
+ .finder-summary{grid-template-columns:1fr;gap:8px}
+ .finder-table{min-width:650px}
+}

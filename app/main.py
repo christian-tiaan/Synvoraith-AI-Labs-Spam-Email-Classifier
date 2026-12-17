@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from app.verification import get_admin_overview, reserve_admin_login_attempt, clear_admin_login_failures, create_admin_session, admin_session_exists, revoke_admin_session, connect
 from app.email_validation import validate_address
+from app.email_finder import find_email_candidates
 from app.message_security import analyze_message_security
 from app.phishing_analysis import analyze_phishing_risk
 from app.attachment_analysis import analyze_attachments
@@ -85,6 +86,15 @@ class EmailInput(BaseModel):
         return cleaned
 class EmailValidationRequest(BaseModel):
     email:str=Field(min_length=1,max_length=254)
+class EmailFinderRequest(BaseModel):
+    first_name:str=Field(min_length=1,max_length=80)
+    last_name:str=Field(min_length=1,max_length=80)
+    company_domain:str=Field(min_length=3,max_length=253)
+
+    @field_validator("first_name", "last_name", "company_domain", mode="before")
+    @classmethod
+    def trim_finder_fields(cls, value):
+        return value.strip() if isinstance(value, str) else value
 class AdminLoginRequest(BaseModel):
     password:str=Field(min_length=1,max_length=256)
 @app.on_event("startup")
@@ -121,6 +131,13 @@ def health():
 @app.post("/api/email/validate")
 def email_validate(payload:EmailValidationRequest):
     return validate_address(payload.email)
+
+@app.post("/api/email/find")
+def email_find(payload:EmailFinderRequest):
+    try:
+        return find_email_candidates(payload.first_name, payload.last_name, payload.company_domain)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 ADMIN_COOKIE="synvoraith_admin"
