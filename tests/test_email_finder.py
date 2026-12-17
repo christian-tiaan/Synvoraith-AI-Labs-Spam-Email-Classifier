@@ -20,6 +20,17 @@ class EmailFinderTests(unittest.TestCase):
         self.assertTrue(all(item["mailbox_status"] == "unknown" for item in result["candidates"]))
         self.assertTrue(all(item["domain_status"] == "valid" for item in result["candidates"]))
 
+    @patch("app.email_finder._domain_mail_route", return_value=("valid", "MX records found."))
+    def test_long_names_only_return_syntactically_valid_candidates(self, _dns):
+        result = find_email_candidates(f'{"a" * 65} Doe', "example.com")
+        self.assertGreater(result["candidate_count"], 0)
+        self.assertTrue(all(len(item["email"].split("@", 1)[0]) <= 64 for item in result["candidates"]))
+        self.assertTrue(all(item["syntax_status"] == "valid" for item in result["candidates"]))
+
+    def test_rejects_names_that_cannot_form_any_valid_candidate(self):
+        with self.assertRaisesRegex(ValueError, "too long"):
+            find_email_candidates(f'{"a" * 65} {"b" * 65}', "example.com")
+
     @patch("app.email_finder._domain_mail_route", return_value=("unknown", "DNS unavailable."))
     def test_dns_uncertainty_does_not_claim_mailbox_validity(self, _dns):
         result = find_email_candidates("Jane Doe", "example.com")
@@ -71,6 +82,14 @@ class EmailFinderApiTests(unittest.TestCase):
         })
         self.assertEqual(response.status_code, 422)
         self.assertIn("valid company domain", response.json()["detail"])
+
+    @patch("app.main.find_email_candidates", side_effect=ValueError("The supplied name is too long."))
+    def test_email_finder_returns_422_when_name_cannot_form_address(self, _finder):
+        response = self.client.post("/api/email/find", json={
+            "full_name": "A very long name", "company_domain": "example.com"
+        })
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("too long", response.json()["detail"])
 
 
 if __name__ == "__main__":
