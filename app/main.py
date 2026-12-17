@@ -98,9 +98,9 @@ class EmailFinderRequest(BaseModel):
 class PublicEmailFinderRequest(BaseModel):
     company_domain:str=Field(min_length=3,max_length=253)
 
-    @field_validator("full_name", "company_domain", mode="before")
+    @field_validator("company_domain", mode="before")
     @classmethod
-    def trim_finder_fields(cls, value):
+    def trim_public_finder_domain(cls, value):
         return value.strip() if isinstance(value, str) else value
 class AdminLoginRequest(BaseModel):
     password:str=Field(min_length=1,max_length=256)
