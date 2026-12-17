@@ -14,7 +14,7 @@ import time
 import uuid
 
 import jwt
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 import httpx
 from cryptography.fernet import Fernet
@@ -71,19 +71,23 @@ def _validate_id_token(id_token: str, nonce: str, client_id: str,
                                "verify_aud": False, "verify_iss": False,
                                "verify_iat": False, "verify_nbf": False},
         )
-        tenant_id = str(untrusted.get("tid", ""))
-        uuid.UUID(tenant_id)
+        tenant_id = str(uuid.UUID(str(untrusted.get("tid", ""))))
         expected_issuer = f"https://login.microsoftonline.com/{tenant_id}/v2.0"
         metadata_issuer = str(discovery.get("issuer", ""))
         if metadata_issuer.replace("{tenantid}", tenant_id) != expected_issuer:
             raise ValueError("Unexpected Microsoft issuer metadata.")
         jwks_uri = str(discovery.get("jwks_uri", ""))
-        if not jwks_uri.startswith("https://login.microsoftonline.com/"):
+        parsed_jwks_uri = urlsplit(jwks_uri)
+        if parsed_jwks_uri.scheme != "https" or parsed_jwks_uri.hostname != "login.microsoftonline.com":
             raise ValueError("Unexpected Microsoft signing-key endpoint.")
-        key_data = next((item for item in jwks.get("keys", [])
-                         if item.get("kid") == header["kid"]), None)
-        if not key_data:
-            raise ValueError("Microsoft signing key was not found.")
+        if not isinstance(jwks, dict) or not isinstance(jwks.get("keys"), list):
+            raise ValueError("Microsoft signing-key response is invalid.")
+        key_data = next((item for item in jwks["keys"]
+                         if isinstance(item, dict) and item.get("kid") == header["kid"]), None)
+        if (not key_data or key_data.get("kty") != "RSA"
+                or key_data.get("use") not in (None, "sig")
+                or key_data.get("alg") not in (None, "RS256")):
+            raise ValueError("Microsoft signing key was not found or has an invalid type.")
         signing_key = jwt.PyJWK.from_dict(key_data, algorithm="RS256").key
         claims = jwt.decode(
             id_token, signing_key, algorithms=["RS256"], audience=client_id,
@@ -202,7 +206,8 @@ async def outlook_callback(request: Request, code: str = "", state: str = "", er
             raise HTTPException(502, "Microsoft identity metadata could not be verified.")
         discovery = discovery_response.json()
         jwks_uri = str(discovery.get("jwks_uri", ""))
-        if not jwks_uri.startswith("https://login.microsoftonline.com/"):
+        parsed_jwks_uri = urlsplit(jwks_uri)
+        if parsed_jwks_uri.scheme != "https" or parsed_jwks_uri.hostname != "login.microsoftonline.com":
             raise HTTPException(502, "Microsoft signing-key metadata is invalid.")
         jwks_response = await client.get(jwks_uri)
         if jwks_response.status_code != 200:
