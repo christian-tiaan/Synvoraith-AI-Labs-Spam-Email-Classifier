@@ -52,7 +52,8 @@ class EmailValidationTests(unittest.TestCase):
 
     @patch.dict("os.environ", {"MAILBOX_ACTIVITY_PROVIDER": "outlook",
         "MICROSOFT_CLIENT_ID": "id", "MICROSOFT_CLIENT_SECRET": "secret",
-        "MICROSOFT_REDIRECT_URI": "https://example.test/callback"}, clear=True)
+        "MICROSOFT_REDIRECT_URI": "https://example.test/callback",
+        "MAILBOX_TOKEN_ENCRYPTION_SECRET": "x" * 48}, clear=True)
     def test_outlook_settings_do_not_mean_authorized(self):
         result = mailbox_activity_status()
         self.assertEqual(result["status"], "oauth_setup_required")

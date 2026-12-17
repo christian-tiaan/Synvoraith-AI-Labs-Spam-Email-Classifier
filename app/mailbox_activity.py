@@ -4,7 +4,7 @@ import os
 
 PROVIDER_ENV = {
     "gmail": ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REDIRECT_URI"),
-    "outlook": ("MICROSOFT_CLIENT_ID", "MICROSOFT_CLIENT_SECRET", "MICROSOFT_REDIRECT_URI"),
+    "outlook": ("MICROSOFT_CLIENT_ID", "MICROSOFT_CLIENT_SECRET", "MICROSOFT_REDIRECT_URI", "MAILBOX_TOKEN_ENCRYPTION_SECRET"),
 }
 PROVIDER_PERMISSIONS = {
     "gmail": {
@@ -13,7 +13,7 @@ PROVIDER_PERMISSIONS = {
         "review": "Google classifies gmail.metadata as a restricted scope. Production use may require OAuth verification and a security assessment when restricted data is stored or transmitted by the server.",
     },
     "outlook": {
-        "scope": "Mail.ReadBasic (delegated) + offline_access",
+        "scope": "Mail.ReadBasic (delegated) + User.Read + offline_access",
         "access": "Read basic message properties, including sent/received timestamps; no message body or attachments.",
         "review": "Delegated permission requires the mailbox owner's consent. Use authorization-code flow with PKCE and validate issuer, audience, state, and nonce as applicable.",
     },
@@ -48,6 +48,6 @@ def mailbox_activity_status() -> dict:
     return {
         "status": "oauth_setup_required", "provider": provider, "supported_providers": supported,
         "authorization": "not_started", "activity": "unknown",
-        "message": "Provider settings are present, but OAuth authorization and read-only activity checks are not implemented or connected yet.",
+        "message": "Provider settings are present. Owner-authorization endpoints are available, but message activity is not queried yet; activity remains unknown.",
         "required_permissions": {provider: PROVIDER_PERMISSIONS[provider]},
     }

@@ -68,6 +68,7 @@
   </div>
   <p id="mailbox-activity-note" class="privacy" aria-live="polite">Checking provider configuration. No mailbox is accessed by this status check.</p>
   <button id="mailbox-status-refresh" type="button" class="secondary-button">Refresh connection status ↻</button>
+  <div class="mailbox-actions"><button id="outlook-connect-button" type="button" class="secondary-button" disabled>Connect Outlook (read-only)</button><form id="outlook-disconnect-form" action="/api/mailbox-activity/outlook/disconnect" method="post" class="hide"><button type="submit" class="secondary-button">Disconnect Outlook</button></form></div>
   <p class="privacy">Connection is not available until the application owner configures OAuth credentials and the mailbox owner explicitly authorizes access. Never share passwords, access tokens or client secrets in this page or in chat.</p>
 </section>
 </section>

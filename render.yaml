@@ -15,3 +15,5 @@ services:
         value: "true"
       - key: ADMIN_SESSION_SECRET
         generateValue: true
+      - key: MAILBOX_TOKEN_ENCRYPTION_SECRET
+        generateValue: true

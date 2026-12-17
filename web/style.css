@@ -551,4 +551,5 @@ body[data-page="email-finder"] #email-finder-panel{display:block;max-width:1040p
 .mailbox-provider b{font:600 13px 'Space Grotesk';color:#eaf1fb}
 .mailbox-provider span{font:9px 'DM Mono',monospace;letter-spacing:.5px;color:#e5a25d}
 #mailbox-status-refresh{margin-top:4px}
+.mailbox-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.mailbox-actions form{margin:0}.mailbox-actions button{margin:0}
 @media(max-width:600px){.mailbox-provider-grid{grid-template-columns:1fr}.mailbox-activity-panel{padding:15px}}

@@ -127,11 +127,39 @@ async function refreshMailboxActivityStatus(){
       else target.textContent=states[data.status]||"STATUS UNKNOWN";
     });
     note.textContent=(data.message||"Setup status retrieved.")+" Authorization: "+(data.authorization||"not_started")+". Mailbox activity: "+(data.activity||"unknown")+". No messages are read by this status endpoint.";
+    const connectButton=$("outlook-connect-button");
+    if(connectButton)connectButton.disabled=!(selected==="outlook"&&data.status==="oauth_setup_required");
+    await refreshOutlookConnectionState();
   }catch(error){
     ["gmail-connection-state","outlook-connection-state"].forEach(id=>{if($(id))$(id).textContent="STATUS UNAVAILABLE";});
     note.textContent=error.message||"Connection status is currently unavailable.";
   }finally{button.disabled=false;}
 }
+
+async function refreshOutlookConnectionState(){
+  const connectButton=$("outlook-connect-button");
+  const disconnectForm=$("outlook-disconnect-form");
+  const target=$("outlook-connection-state");
+  if(!connectButton||!target)return;
+  try{
+    const response=await fetch("/api/mailbox-activity/outlook/connection",{headers:{"Accept":"application/json"}});
+    const data=await response.json();
+    if(!response.ok)throw Error("Unable to read Outlook connection.");
+    if(data.connected){
+      target.textContent="CONNECTED · "+(data.account||"Mailbox owner");
+      connectButton.classList.add("hide");
+      if(disconnectForm)disconnectForm.classList.remove("hide");
+    }else{
+      if(!connectButton.disabled)connectButton.classList.remove("hide");
+      if(disconnectForm)disconnectForm.classList.add("hide");
+    }
+  }catch(error){
+    target.textContent="CONNECTION STATUS UNAVAILABLE";
+  }
+}
+const outlookConnectButton=$("outlook-connect-button");
+if(outlookConnectButton)outlookConnectButton.addEventListener("click",()=>{window.location.href="/api/mailbox-activity/outlook/connect";});
+
 const mailboxRefreshButton=$("mailbox-status-refresh");
 if(mailboxRefreshButton)mailboxRefreshButton.addEventListener("click",refreshMailboxActivityStatus);
 if($("mailbox-activity-panel"))refreshMailboxActivityStatus();
