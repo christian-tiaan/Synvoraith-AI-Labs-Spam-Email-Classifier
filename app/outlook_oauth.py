@@ -14,7 +14,7 @@ import time
 from urllib.parse import urlencode
 
 import httpx
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import Fernet
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
@@ -24,7 +24,7 @@ router = APIRouter()
 COOKIE = "synvoraith_mailbox_session"
 STATE_TTL = 600
 SESSION_TTL = 30 * 24 * 60 * 60
-SCOPES = "openid profile offline_access User.Read Mail.ReadBasic"
+SCOPES = "offline_access User.Read Mail.ReadBasic"
 
 
 def _config():
