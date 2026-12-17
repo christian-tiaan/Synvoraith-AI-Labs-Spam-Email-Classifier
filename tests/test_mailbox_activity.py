@@ -4,7 +4,7 @@ def clear_mailbox_env(monkeypatch):
     for key in (
         "MAILBOX_ACTIVITY_PROVIDER",
         "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REDIRECT_URI",
-        "MICROSOFT_CLIENT_ID", "MICROSOFT_CLIENT_SECRET", "MICROSOFT_REDIRECT_URI",
+        "MICROSOFT_CLIENT_ID", "MICROSOFT_CLIENT_SECRET", "MICROSOFT_REDIRECT_URI", "MAILBOX_TOKEN_ENCRYPTION_SECRET",
     ):
         monkeypatch.delenv(key, raising=False)
 
