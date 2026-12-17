@@ -13,7 +13,7 @@ def _split_full_name(value: str) -> tuple[str, str]:
     normalized = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
     words = [
         re.sub(r"[^A-Za-z0-9]", "", part).lower()
-        for part in re.split(r"\s+", normalized.strip())
+        for part in re.split(r"\\s+", normalized.strip())
     ]
     words = [word for word in words if word]
     if len(words) < 2:
@@ -52,8 +52,27 @@ def find_email_candidates(full_name: str, company_domain: str) -> dict:
         address = f"{local_part}@{domain}"
         if address in seen:
             continue
-        seen.add(address)
-        candidates.append({"format": label, "email": address, "syntax_status": "valid"})
+        try:
+            parsed = validate_email(address, check_deliverability=False, allow_smtputf8=False)
+        except EmailNotValidError:
+            # Names can be long enough to exceed the email local-part or
+            # total-address limit. Never label an invalid permutation valid.
+            continue
+        normalized_address = parsed.normalized.lower()
+        if normalized_address in seen:
+            continue
+        seen.add(normalized_address)
+        candidates.append({
+            "format": label,
+            "email": normalized_address,
+            "syntax_status": "valid",
+        })
+
+    if not candidates:
+        raise ValueError(
+            "The supplied name is too long to form a valid email address. "
+            "Try a shorter first and last name."
+        )
 
     try:
         domain_status, domain_detail = _domain_mail_route(domain)
