@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from app.verification import get_admin_overview, reserve_admin_login_attempt, clear_admin_login_failures, create_admin_session, admin_session_exists, revoke_admin_session, connect
 from app.email_validation import validate_address
+from app.mailbox_activity import mailbox_activity_status
 from app.email_finder import find_email_candidates
 from app.message_security import analyze_message_security
 from app.phishing_analysis import analyze_phishing_risk
@@ -127,6 +128,12 @@ def health():
             content={"status":"not_ready","model_loaded":True,"database":"unavailable"},
         )
     return {"status":"ok","model_loaded":True,"database":"ok"}
+@app.get("/api/mailbox-activity/status")
+def mailbox_activity_readiness():
+    """Report setup only; this endpoint never accesses an inbox."""
+    return mailbox_activity_status()
+
+
 @app.post("/api/email/validate")
 def email_validate(payload:EmailValidationRequest):
     return validate_address(payload.email)

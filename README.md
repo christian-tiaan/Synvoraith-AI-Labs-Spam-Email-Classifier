@@ -21,6 +21,16 @@ The DNS request sends only the domain name to Cloudflare's public DNS-over-HTTPS
 
 **Important limitations:** MX records show that a domain has a mail-routing configuration; they do not prove that a particular mailbox exists, is active, or accepts messages. A definitive mailbox check is not reliably available for Gmail, Outlook, and many other providers without sending a confirmation message or using provider-authorized access. Recent send/receive activity is not publicly observable from an email address. That feature would require explicit customer authorization through a supported Gmail/Outlook OAuth integration; it is not claimed by this version.
 
+## Read-only mailbox activity integration (setup status)
+
+- `GET /api/mailbox-activity/status` reports whether Gmail or Outlook application settings are configured.
+- Set `MAILBOX_ACTIVITY_PROVIDER=gmail` or `outlook` when preparing the provider application.
+- Gmail settings: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`.
+- Outlook settings: `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_REDIRECT_URI`.
+- The endpoint may return missing setting names, never secret values.
+- This is only a readiness endpoint. OAuth consent, secure token storage, disconnect/revocation, and actual activity queries are not implemented. It does not access inboxes and always reports activity as unknown.
+- A production integration must use explicit delegated read-only authorization, narrow scopes, and disconnect/revoke controls.
+
 ## Business email finder
 
 The Email Finder takes a full name and company domain (for example, "Tim Cook" and "apple.com"), then generates common address permutations such as firstlast, first.last, and last. It checks the domain's public mail-routing configuration once and presents each generated address as an unverified candidate.

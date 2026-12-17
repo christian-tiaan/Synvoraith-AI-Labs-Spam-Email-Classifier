@@ -4,6 +4,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from app.email_validation import validate_address
+from app.mailbox_activity import mailbox_activity_status
 from app.main import app
 
 
@@ -36,6 +37,36 @@ class EmailValidationTests(unittest.TestCase):
         result = validate_address("person@example.com")
         self.assertEqual(result["status"], "unknown")
         self.assertEqual(result["checks"]["domain"]["status"], "unknown")
+
+    @patch.dict("os.environ", {}, clear=True)
+    def test_mailbox_activity_not_configured(self):
+        result = mailbox_activity_status()
+        self.assertEqual(result["status"], "not_configured")
+        self.assertEqual(result["activity"], "unknown")
+
+    @patch.dict("os.environ", {"MAILBOX_ACTIVITY_PROVIDER": "gmail"}, clear=True)
+    def test_gmail_missing_settings_are_reported(self):
+        result = mailbox_activity_status()
+        self.assertEqual(result["status"], "credentials_missing")
+        self.assertIn("GOOGLE_CLIENT_ID", result["missing_settings"])
+
+    @patch.dict("os.environ", {"MAILBOX_ACTIVITY_PROVIDER": "outlook",
+        "MICROSOFT_CLIENT_ID": "id", "MICROSOFT_CLIENT_SECRET": "secret",
+        "MICROSOFT_REDIRECT_URI": "https://example.test/callback"}, clear=True)
+    def test_outlook_settings_do_not_mean_authorized(self):
+        result = mailbox_activity_status()
+        self.assertEqual(result["status"], "oauth_setup_required")
+        self.assertEqual(result["authorization"], "not_started")
+        self.assertEqual(result["activity"], "unknown")
+
+    @patch.dict("os.environ", {"MAILBOX_ACTIVITY_PROVIDER": "other"}, clear=True)
+    def test_unknown_provider_is_invalid_configuration(self):
+        self.assertEqual(mailbox_activity_status()["status"], "invalid_configuration")
+
+    def test_mailbox_activity_status_api_is_readiness_only(self):
+        response = self.client.get("/api/mailbox-activity/status")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["activity"], "unknown")
 
     def test_api_exposes_mailbox_and_activity_limitations(self):
         with patch("app.email_validation._domain_mail_route", return_value=("valid", "MX records found.")):
