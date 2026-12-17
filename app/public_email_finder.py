@@ -58,11 +58,19 @@ def find_public_emails(company_domain):
             if url in visited: continue
             visited.add(url)
             try:
-                response = client.get(url)
-                if response.status_code != 200 or "text/html" not in response.headers.get("content-type","").lower(): continue
-                raw = response.content[:MAX_BYTES]
+                with client.stream("GET", url) as response:
+                    if response.status_code != 200 or "text/html" not in response.headers.get("content-type","").lower(): continue
+                    chunks, size = [], 0
+                    for chunk in response.iter_bytes():
+                        remaining = MAX_BYTES + 1 - size
+                        if remaining <= 0: break
+                        chunks.append(chunk[:remaining])
+                        size += min(len(chunk), remaining)
+                        if size > MAX_BYTES: break
+                    raw = b"".join(chunks)[:MAX_BYTES]
+                    encoding = response.encoding or "utf-8"
                 parser = PageParser()
-                parser.feed(raw.decode(response.encoding or "utf-8", errors="replace"))
+                parser.feed(raw.decode(encoding, errors="replace"))
                 pages += 1
                 for raw_email in parser.emails:
                     address = _clean_email(raw_email, domain)
