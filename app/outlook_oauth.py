@@ -39,6 +39,35 @@ def _config():
     }
     if not all(values[k] for k in ("client_id", "client_secret", "redirect_uri")):
         raise HTTPException(503, "Outlook connection is not configured by the application owner.")
+
+    # These values are interpolated into Microsoft authorization/token URLs.
+    # Reject malformed callback URLs and tenant path injection at startup time.
+    try:
+        callback = urlsplit(values["redirect_uri"])
+        callback_port = callback.port
+    except (TypeError, ValueError):
+        raise HTTPException(503, "Outlook OAuth configuration is invalid.")
+
+    tenant_is_guid = False
+    if values["tenant"] not in {"common", "organizations", "consumers"}:
+        try:
+            tenant_is_guid = str(uuid.UUID(values["tenant"])) == values["tenant"].lower()
+        except (TypeError, ValueError):
+            tenant_is_guid = False
+    if (
+        callback.scheme != "https"
+        or not callback.hostname
+        or callback.username is not None
+        or callback.password is not None
+        or callback.query
+        or callback.fragment
+        or callback.path != "/api/mailbox-activity/outlook/callback"
+        or callback_port not in (None, 443)
+        or callback.hostname.lower() in {"localhost", "127.0.0.1", "::1"}
+    ):
+        raise HTTPException(503, "Outlook OAuth callback must be a public HTTPS callback URL.")
+    if values["tenant"] not in {"common", "organizations", "consumers"} and not tenant_is_guid:
+        raise HTTPException(503, "Outlook OAuth tenant must be a supported tenant name or directory ID.")
     return values
 
 

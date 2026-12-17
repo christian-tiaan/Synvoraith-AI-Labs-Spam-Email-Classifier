@@ -7,7 +7,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 
 from fastapi import HTTPException
 
-from app.outlook_oauth import _digest, _fernet, _new_session, _validate_id_token
+from app.outlook_oauth import _config, _digest, _fernet, _new_session, _validate_id_token
 
 
 class OutlookOAuthSecurityTests(unittest.TestCase):
@@ -23,6 +23,63 @@ class OutlookOAuthSecurityTests(unittest.TestCase):
         self.assertNotEqual(first, second)
         self.assertGreaterEqual(len(first), 64)
         self.assertEqual(len(_digest(first)), 64)
+
+    @patch.dict(os.environ, {
+        "MICROSOFT_CLIENT_ID": "test-client",
+        "MICROSOFT_CLIENT_SECRET": "test-secret",
+        "MICROSOFT_REDIRECT_URI": "https://example.com/api/mailbox-activity/outlook/callback",
+        "MICROSOFT_TENANT_ID": "common",
+    }, clear=True)
+    def test_valid_outlook_oauth_configuration(self):
+        config = _config()
+        self.assertEqual(config["tenant"], "common")
+        self.assertEqual(config["redirect_uri"],
+                         "https://example.com/api/mailbox-activity/outlook/callback")
+
+    def _assert_invalid_oauth_config(self, redirect_uri, tenant="common"):
+        env = {
+            "MICROSOFT_CLIENT_ID": "test-client",
+            "MICROSOFT_CLIENT_SECRET": "test-secret",
+            "MICROSOFT_REDIRECT_URI": redirect_uri,
+            "MICROSOFT_TENANT_ID": tenant,
+        }
+        with patch.dict(os.environ, env, clear=True):
+            with self.assertRaises(HTTPException) as raised:
+                _config()
+        self.assertEqual(raised.exception.status_code, 503)
+
+    def test_rejects_http_callback(self):
+        self._assert_invalid_oauth_config(
+            "http://example.com/api/mailbox-activity/outlook/callback")
+
+    def test_rejects_callback_with_userinfo(self):
+        self._assert_invalid_oauth_config(
+            "https://attacker@example.com/api/mailbox-activity/outlook/callback")
+
+    def test_rejects_callback_with_query_or_fragment(self):
+        self._assert_invalid_oauth_config(
+            "https://example.com/api/mailbox-activity/outlook/callback?next=attacker")
+        self._assert_invalid_oauth_config(
+            "https://example.com/api/mailbox-activity/outlook/callback#fragment")
+
+    def test_rejects_wrong_callback_path_and_localhost(self):
+        self._assert_invalid_oauth_config("https://example.com/callback")
+        self._assert_invalid_oauth_config(
+            "https://localhost/api/mailbox-activity/outlook/callback")
+
+    def test_rejects_invalid_tenant_path_injection(self):
+        self._assert_invalid_oauth_config(
+            "https://example.com/api/mailbox-activity/outlook/callback",
+            tenant="common/../../attacker")
+
+    @patch.dict(os.environ, {
+        "MICROSOFT_CLIENT_ID": "test-client",
+        "MICROSOFT_CLIENT_SECRET": "test-secret",
+        "MICROSOFT_REDIRECT_URI": "https://example.com/api/mailbox-activity/outlook/callback",
+        "MICROSOFT_TENANT_ID": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    }, clear=True)
+    def test_accepts_directory_guid_tenant(self):
+        self.assertEqual(_config()["tenant"], "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee")
 
     def _signed_id_token(self, private_key, **overrides):
         import base64
