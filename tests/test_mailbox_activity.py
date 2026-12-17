@@ -38,7 +38,7 @@ def test_gmail_requires_all_oauth_settings(monkeypatch):
 def test_outlook_permissions_are_basic_and_delegated(monkeypatch):
     clear_mailbox_env(monkeypatch)
     monkeypatch.setenv("MAILBOX_ACTIVITY_PROVIDER", "outlook")
-    for key in ("MICROSOFT_CLIENT_ID", "MICROSOFT_CLIENT_SECRET", "MICROSOFT_REDIRECT_URI"):
+    for key in ("MICROSOFT_CLIENT_ID", "MICROSOFT_CLIENT_SECRET", "MICROSOFT_REDIRECT_URI", "MAILBOX_TOKEN_ENCRYPTION_SECRET"):
         monkeypatch.setenv(key, "configured")
     result = mailbox_activity_status()
     assert result["status"] == "oauth_setup_required"
