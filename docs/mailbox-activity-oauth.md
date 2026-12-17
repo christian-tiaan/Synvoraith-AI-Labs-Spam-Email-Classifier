@@ -25,26 +25,46 @@ A positive result means the connected mailbox has provider-reported recent sent/
 - Do not silently fall back to gmail.readonly: it is also restricted and grants broader message access.
 - Google documentation: https://developers.google.com/workspace/gmail/api/auth/scopes and https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification.
 
+## Configuration preflight (implemented)
+
+Outlook readiness now requires all of the following:
+
+- MICROSOFT_CLIENT_ID
+- MICROSOFT_CLIENT_SECRET
+- MICROSOFT_REDIRECT_URI
+- MAILBOX_TOKEN_ENCRYPTION_KEY
+
+The redirect URI must be HTTPS. HTTP is accepted only for localhost/loopback development. Redirects containing embedded credentials, query strings, or fragments are rejected. The exact HTTPS URI must also be registered in the Microsoft app registration.
+
+MAILBOX_TOKEN_ENCRYPTION_KEY must be a Fernet-compatible URL-safe base64 key encoding exactly 32 random bytes. Generate one locally with Python:
+
+```python
+from cryptography.fernet import Fernet
+print(Fernet.generate_key().decode())
+```
+
+Store this value only in Render's private environment settings. Do not commit it, paste it into the website, or send it in chat. This preflight validates the key's format only; it does not yet encrypt or store tokens.
+
 ## Required implementation controls before activation
 
 1. Use an owner-bound, HttpOnly, Secure, SameSite cookie and persist only a hash of the session identifier.
 2. Store OAuth state, PKCE verifier, nonce (where applicable), provider, session hash, and short expiry server-side; consume state exactly once.
-3. Encrypt refresh/access tokens at rest with an application encryption key held only in Render environment settings. Never log tokens or authorization codes.
+3. Encrypt refresh/access tokens at rest with the application encryption key held only in Render environment settings. Never log tokens or authorization codes.
 4. Bind every token record to the initiating session; prevent cross-account and cross-session access.
 5. Refresh tokens safely, handle revocation/expiry, and delete token records on disconnect. Offer provider revocation where supported.
 6. Apply request timeouts, bounded pagination, rate-limit handling, and no-store cache headers.
-7. Query only Inbox and Sent Items (or Gmail INBOX and SENT labels) and only date/folder metadata. Persist only aggregate timestamps/status, not message identifiers or message content.
+7. Query only Inbox and Sent Items and only date/folder metadata. Persist only aggregate timestamps/status, not message identifiers or message content.
 8. Add tests for CSRF/state replay, PKCE mismatch, expired state, provider error callbacks, token encryption/decryption, cross-session access, disconnect, refresh failure, and activity-window boundaries.
-9. Keep the feature disabled until the provider's OAuth application is registered, redirect URI is verified, secrets are configured privately, and the applicable provider review requirements are met.
+9. Keep the feature disabled until the provider's OAuth application is registered, redirect URI is verified, secrets are configured privately, and live security tests pass.
 
 ## Current environment settings
 
 - Gmail: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI
-- Outlook: MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, MICROSOFT_REDIRECT_URI
+- Outlook: MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, MICROSOFT_REDIRECT_URI, MAILBOX_TOKEN_ENCRYPTION_KEY
 - Provider selector: MAILBOX_ACTIVITY_PROVIDER=gmail or outlook
 
-These settings are credentials for the app registration, not the mailbox owner's password. Never ask users to paste secrets or mailbox passwords into the chat or UI.
+These are app registration credentials, not mailbox-owner passwords. Never ask users to paste secrets or mailbox passwords into the chat or UI.
 
 ## Current state
 
-GET /api/mailbox-activity/status returns authorization: not_started and activity: unknown for every state. The permissions shown by the endpoint are implementation guidance only; no OAuth callback or mailbox API calls are wired up yet.
+GET /api/mailbox-activity/status reports authorization: not_started and activity: unknown for every state. Outlook configuration preflight is implemented, but OAuth endpoints, token encryption/storage, and Graph activity queries are not yet wired up.
