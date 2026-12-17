@@ -45,10 +45,12 @@ class EmailValidationTests(unittest.TestCase):
         self.assertEqual(result["activity"], "unknown")
 
     @patch.dict("os.environ", {"MAILBOX_ACTIVITY_PROVIDER": "gmail"}, clear=True)
-    def test_gmail_missing_settings_are_reported(self):
+    def test_gmail_is_reported_as_not_implemented(self):
         result = mailbox_activity_status()
-        self.assertEqual(result["status"], "credentials_missing")
-        self.assertIn("GOOGLE_CLIENT_ID", result["missing_settings"])
+        self.assertEqual(result["status"], "not_implemented")
+        self.assertEqual(result["authorization"], "not_started")
+        self.assertEqual(result["activity"], "unknown")
+        self.assertIn("not implemented", result["message"].lower())
 
     @patch.dict("os.environ", {"MAILBOX_ACTIVITY_PROVIDER": "outlook",
         "MICROSOFT_CLIENT_ID": "id", "MICROSOFT_CLIENT_SECRET": "secret",
