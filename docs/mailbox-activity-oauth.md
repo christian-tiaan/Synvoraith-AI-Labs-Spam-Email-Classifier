@@ -39,7 +39,9 @@ A positive result means the connected mailbox has provider-reported recent sent/
 
 ## Current environment settings
 
-- Outlook token encryption: MAILBOX_TOKEN_ENCRYPTION_SECRET (at least 32 characters; Render-generated secret is suitable).\n- Optional Microsoft tenant: MICROSOFT_TENANT_ID (defaults to common).\n- Gmail: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI
+- Outlook token encryption: MAILBOX_TOKEN_ENCRYPTION_SECRET (at least 32 characters; Render-generated secret is suitable).
+- Optional Microsoft tenant: MICROSOFT_TENANT_ID (defaults to common).
+- Gmail: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI
 - Outlook: MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, MICROSOFT_REDIRECT_URI
 - Provider selector: MAILBOX_ACTIVITY_PROVIDER=gmail or outlook
 
