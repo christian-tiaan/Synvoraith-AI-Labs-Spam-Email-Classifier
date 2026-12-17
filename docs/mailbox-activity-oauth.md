@@ -1,6 +1,6 @@
 # Mailbox activity OAuth — security and provider readiness
 
-This integration is intentionally not enabled by configuration alone. The current endpoint reports readiness only. It never reads a mailbox, stores provider tokens, or infers activity.
+The readiness endpoint reports configuration. Outlook authorization now supports owner sign-in, PKCE, one-time state, Microsoft identity confirmation, and encrypted token storage. It does not read messages or infer activity yet.
 
 ## Intended feature boundary
 
@@ -31,7 +31,7 @@ A positive result means the connected mailbox has provider-reported recent sent/
 2. Store OAuth state, PKCE verifier, nonce (where applicable), provider, session hash, and short expiry server-side; consume state exactly once.
 3. Encrypt refresh/access tokens at rest with an application encryption key held only in Render environment settings. Never log tokens or authorization codes.
 4. Bind every token record to the initiating session; prevent cross-account and cross-session access.
-5. Refresh tokens safely, handle revocation/expiry, and delete token records on disconnect. Offer provider revocation where supported.
+5. Refresh tokens safely, handle revocation/expiry, and delete local token records on disconnect. Microsoft sign-in revocation is not currently automated; users can revoke app consent in Microsoft account security settings.
 6. Apply request timeouts, bounded pagination, rate-limit handling, and no-store cache headers.
 7. Query only Inbox and Sent Items (or Gmail INBOX and SENT labels) and only date/folder metadata. Persist only aggregate timestamps/status, not message identifiers or message content.
 8. Add tests for CSRF/state replay, PKCE mismatch, expired state, provider error callbacks, token encryption/decryption, cross-session access, disconnect, refresh failure, and activity-window boundaries.
@@ -39,7 +39,7 @@ A positive result means the connected mailbox has provider-reported recent sent/
 
 ## Current environment settings
 
-- Gmail: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI
+- Outlook token encryption: MAILBOX_TOKEN_ENCRYPTION_SECRET (at least 32 characters; Render-generated secret is suitable).\n- Optional Microsoft tenant: MICROSOFT_TENANT_ID (defaults to common).\n- Gmail: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI
 - Outlook: MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, MICROSOFT_REDIRECT_URI
 - Provider selector: MAILBOX_ACTIVITY_PROVIDER=gmail or outlook
 
@@ -47,4 +47,4 @@ These settings are credentials for the app registration, not the mailbox owner's
 
 ## Current state
 
-GET /api/mailbox-activity/status returns authorization: not_started and activity: unknown for every state. The permissions shown by the endpoint are implementation guidance only; no OAuth callback or mailbox API calls are wired up yet.
+GET /api/mailbox-activity/status reports configuration only. Outlook connect/callback/connection/disconnect endpoints are wired up, but message queries are not. Activity therefore remains unknown. Disconnect deletes locally stored encrypted tokens; it does not guarantee provider-side grant revocation.
