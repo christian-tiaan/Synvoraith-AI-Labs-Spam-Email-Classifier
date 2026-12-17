@@ -95,6 +95,9 @@ class EmailFinderRequest(BaseModel):
     full_name:str=Field(min_length=1,max_length=160)
     company_domain:str=Field(min_length=3,max_length=253)
 
+class PublicEmailFinderRequest(BaseModel):
+    company_domain:str=Field(min_length=3,max_length=253)
+
     @field_validator("full_name", "company_domain", mode="before")
     @classmethod
     def trim_finder_fields(cls, value):
@@ -143,7 +146,7 @@ def email_validate(payload:EmailValidationRequest):
     return validate_address(payload.email)
 
 @app.post("/api/email/find-public")
-def email_find_public(payload:EmailFinderRequest):
+def email_find_public(payload:PublicEmailFinderRequest):
     try:
         return find_public_emails(payload.company_domain)
     except ValueError as exc:

@@ -43,9 +43,8 @@ const messageBody=$("body");
 const emailForm=$("email-check-form");
 const emailFinderForm=$("email-finder-form");
 $("email-finder-example").addEventListener("click",()=>{
-  $("finder-full-name").value="Tim Cook";
   $("finder-company-domain").value="apple.com";
-  $("finder-full-name").focus();
+  $("finder-company-domain").focus();
 });
 
 async function post(url,data){
@@ -219,7 +218,7 @@ emailFinderForm.addEventListener("submit",async event=>{
   error.classList.add("hide");
   results.classList.add("hide");
   button.disabled=true;
-  button.textContent="Generating candidates…";
+  button.textContent="Searching official website…";
   try{
     const data=await post("/api/email/find",{
       full_name:$("finder-full-name").value,
@@ -233,7 +232,7 @@ emailFinderForm.addEventListener("submit",async event=>{
     (data.candidates||[]).forEach(candidate=>{
       const row=document.createElement("tr");
       const format=document.createElement("td");
-      format.textContent=candidate.format||"";
+      format.textContent="PUBLICLY LISTED";
       const address=document.createElement("td");
       address.className="finder-address";
       address.textContent=candidate.email||"";
@@ -247,7 +246,7 @@ emailFinderForm.addEventListener("submit",async event=>{
       mailbox.textContent="NOT VERIFIED";
       mailbox.title=candidate.mailbox_detail||"Mailbox existence and activity have not been checked.";
       mailbox.setAttribute("aria-label","Mailbox status: not verified");
-      const action=document.createElement("td");
+      const source=document.createElement("td");\n      source.className="finder-source";\n      (candidate.source_urls||[]).forEach((url,index)=>{\n        if(index) source.append(document.createTextNode(" · "));\n        const link=document.createElement("a");\n        link.href=url; link.target="_blank"; link.rel="noopener noreferrer";\n        link.textContent=new URL(url).pathname||"/";\n        source.append(link);\n      });\n      const action=document.createElement("td");
       const copy=document.createElement("button");
       copy.type="button";
       copy.className="finder-copy";
@@ -260,7 +259,7 @@ emailFinderForm.addEventListener("submit",async event=>{
         }catch(_error){copy.textContent="Copy unavailable";}
       });
       action.append(copy);
-      row.append(format,address,syntax,domain,mailbox,action);
+      row.append(format,address,syntax,domain,mailbox,source,action);
       body.append(row);
     });
     results.classList.remove("hide");
@@ -269,7 +268,7 @@ emailFinderForm.addEventListener("submit",async event=>{
     error.classList.remove("hide");
   }finally{
     button.disabled=false;
-    button.textContent="Find Email ↗";
+    button.textContent="Find public emails ↗";
   }
 });
 
