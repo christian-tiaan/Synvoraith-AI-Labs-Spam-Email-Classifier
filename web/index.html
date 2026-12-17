@@ -70,7 +70,25 @@
   <button id="mailbox-status-refresh" type="button" class="secondary-button">Refresh connection status ↻</button>
   <div class="mailbox-actions"><button id="outlook-connect-button" type="button" class="secondary-button" disabled>Connect Outlook (read-only)</button><button id="outlook-activity-refresh" type="button" class="secondary-button" disabled>Check recent activity ↻</button><form id="outlook-disconnect-form" action="/api/mailbox-activity/outlook/disconnect" method="post" class="hide"><button type="submit" class="secondary-button">Disconnect Outlook</button></form></div>
   <div id="outlook-activity-result" class="privacy" aria-live="polite">Recent activity has not been checked.</div>
-  <p class="privacy">Connection is not available until the application owner configures OAuth credentials and the mailbox owner explicitly authorizes access. Never share passwords, access tokens or client secrets in this page or in chat.</p>
+  <details class="mailbox-setup-guide">
+    <summary>Application owner: configure Microsoft Outlook access</summary>
+    <ol>
+      <li>In Microsoft Entra ID, register an application and add a <b>Web</b> redirect URI exactly as shown below.</li>
+      <li>Add delegated Microsoft Graph permissions: <code>User.Read</code> and <code>Mail.ReadBasic</code>. Do not add application-wide mailbox permissions.</li>
+      <li>Create a client secret and configure the three Microsoft settings in the Render service environment. Keep the secret private.</li>
+      <li>Save the settings and allow Render to redeploy. Then refresh this panel; the mailbox owner can connect their own account.</li>
+    </ol>
+    <p><b>Redirect URI</b></p>
+    <code class="mailbox-redirect-uri">https://synvoraith-ai-labs-spam-classifier-e1vn.onrender.com/api/mailbox-activity/outlook/callback</code>
+    <p><b>Render environment settings</b></p>
+    <ul>
+      <li><code>MICROSOFT_CLIENT_ID</code></li>
+      <li><code>MICROSOFT_CLIENT_SECRET</code></li>
+      <li><code>MICROSOFT_REDIRECT_URI</code> (use the exact URI above)</li>
+    </ul>
+    <p class="privacy">The app requests <code>openid</code> and <code>offline_access</code> during sign-in. The Render Blueprint generates <code>MAILBOX_TOKEN_ENCRYPTION_SECRET</code>. No password or secret should be entered into this page or shared in chat.</p>
+  </details>
+  <p class="privacy">Connection remains unavailable until the application owner configures OAuth credentials and the mailbox owner explicitly authorizes access.</p>
 </section>
 </section>
 
