@@ -45,9 +45,15 @@ def _config():
     try:
         callback = urlsplit(values["redirect_uri"])
         callback_port = callback.port
-        tenant_is_guid = str(uuid.UUID(values["tenant"])) == values["tenant"].lower()
     except (TypeError, ValueError):
         raise HTTPException(503, "Outlook OAuth configuration is invalid.")
+
+    tenant_is_guid = False
+    if values["tenant"] not in {"common", "organizations", "consumers"}:
+        try:
+            tenant_is_guid = str(uuid.UUID(values["tenant"])) == values["tenant"].lower()
+        except (TypeError, ValueError):
+            tenant_is_guid = False
     if (
         callback.scheme != "https"
         or not callback.hostname
