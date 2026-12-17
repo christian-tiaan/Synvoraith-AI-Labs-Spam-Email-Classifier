@@ -7,10 +7,8 @@ never selected or persisted.
 from __future__ import annotations
 
 import json
-import os
 import time
 from datetime import datetime, timedelta, timezone
-from urllib.parse import quote
 
 import httpx
 from fastapi import APIRouter, HTTPException, Request
@@ -127,6 +125,8 @@ async def _latest_timestamp(client: httpx.AsyncClient, access_token: str,
         params=params,
         headers={"Authorization": f"Bearer {access_token}", "Accept": "application/json"},
     )
+    if response.status_code == 401:
+        raise HTTPException(401, "The Outlook access token was rejected.")
     if response.status_code != 200:
         raise HTTPException(502, "Microsoft Graph did not return mailbox activity.")
     values = response.json().get("value", [])
@@ -166,7 +166,9 @@ async def outlook_recent_activity(request: Request):
             try:
                 received = await _latest_timestamp(client, access_token, "inbox", "receivedDateTime", start_iso)
                 sent = await _latest_timestamp(client, access_token, "sentitems", "sentDateTime", start_iso)
-            except HTTPException:
+            except HTTPException as graph_error:
+                if graph_error.status_code != 401:
+                    raise
                 # A 401 may mean the access token was revoked before its expiry.
                 refreshed_token, expires, token_data = await _refresh(session_hash, token_data)
                 received = await _latest_timestamp(client, refreshed_token, "inbox", "receivedDateTime", start_iso)
