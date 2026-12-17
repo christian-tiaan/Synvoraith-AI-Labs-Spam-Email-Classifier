@@ -65,6 +65,45 @@ class OutlookOAuthSecurityTests(unittest.TestCase):
         with self.assertRaises(HTTPException):
             _validate_id_token(token, "expected-nonce", "test-client", discovery, jwks)
 
+    def test_oidc_expired_token_is_rejected(self):
+        import time
+        private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        token, discovery, jwks = self._signed_id_token(
+            private_key, exp=int(time.time()) - 600, iat=int(time.time()) - 900
+        )
+        with self.assertRaises(HTTPException):
+            _validate_id_token(token, "expected-nonce", "test-client", discovery, jwks)
+
+    def test_oidc_wrong_issuer_is_rejected(self):
+        private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        token, discovery, jwks = self._signed_id_token(
+            private_key, iss="https://attacker.example/tenant/v2.0"
+        )
+        with self.assertRaises(HTTPException):
+            _validate_id_token(token, "expected-nonce", "test-client", discovery, jwks)
+
+    def test_oidc_unknown_signing_key_is_rejected(self):
+        private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        token, discovery, jwks = self._signed_id_token(private_key)
+        jwks["keys"][0]["kid"] = "different-key"
+        with self.assertRaises(HTTPException):
+            _validate_id_token(token, "expected-nonce", "test-client", discovery, jwks)
+
+    def test_oidc_invalid_signature_is_rejected(self):
+        signing_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        other_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        token, discovery, jwks = self._signed_id_token(signing_key)
+        other_token, _, _ = self._signed_id_token(other_key)
+        with self.assertRaises(HTTPException):
+            _validate_id_token(other_token, "expected-nonce", "test-client", discovery, jwks)
+
+    def test_oidc_invalid_jwks_metadata_is_rejected(self):
+        private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        token, discovery, jwks = self._signed_id_token(private_key)
+        discovery["jwks_uri"] = "http://login.microsoftonline.com/keys"
+        with self.assertRaises(HTTPException):
+            _validate_id_token(token, "expected-nonce", "test-client", discovery, jwks)
+
     @patch.dict(os.environ, {"MAILBOX_TOKEN_ENCRYPTION_SECRET": "x" * 48}, clear=True)
     def test_token_encryption_round_trip(self):
         cipher = _fernet()
