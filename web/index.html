@@ -94,10 +94,9 @@
 
 <section id="email-finder-panel" class="panel email-finder-panel" aria-labelledby="email-finder-title">
   <div class="heading"><h2 id="email-finder-title">Find a business email</h2><small>EMAIL CANDIDATES</small></div>
-  <p>Enter a person's name and company domain. The finder generates common address formats and checks the domain's public mail-routing configuration.</p>
-  <button type="button" id="email-finder-example" class="finder-example">Example? Tim Cook (apple.com)</button>
+  <p>Enter a company domain. The finder checks its official website for publicly listed email addresses and checks the domain's public mail-routing configuration. It does not guess personal addresses.</p>
+  <button type="button" id="email-finder-example" class="finder-example">Example domain: apple.com</button>
   <form id="email-finder-form" class="email-finder-form">
-    <div><label for="finder-full-name">FULL NAME</label><input id="finder-full-name" name="full_name" required maxlength="160" autocomplete="name" placeholder="John Doe"></div>
     <div class="finder-domain"><label for="finder-company-domain">COMPANY DOMAIN</label><input id="finder-company-domain" name="company_domain" required maxlength="253" autocomplete="off" placeholder="company.com"></div>
     <div class="finder-submit"><button id="email-finder-button" type="submit">Find Email ↗</button></div>
   </form>
@@ -105,7 +104,7 @@
   <section id="email-finder-results" class="hide" aria-live="polite">
     <div class="finder-summary"><div><small>DOMAIN MAIL ROUTING</small><b id="finder-domain-status">UNKNOWN</b></div><p id="finder-summary-text"></p></div>
     <p class="privacy finder-scroll-hint">On a phone or narrow screen, swipe the results table horizontally to view syntax, domain routing, mailbox status and copy actions.</p>
-    <div class="table-wrap finder-table-wrap" role="region" aria-label="Email finder results table; scroll horizontally to view all columns" tabindex="0"><table class="finder-table"><thead><tr><th>EMAIL FORMAT</th><th>CANDIDATE ADDRESS</th><th>SYNTAX</th><th>DOMAIN ROUTING</th><th>MAILBOX</th><th></th></tr></thead><tbody id="finder-candidate-rows"></tbody></table></div>
+    <div class="table-wrap finder-table-wrap" role="region" aria-label="Email finder results table; scroll horizontally to view all columns" tabindex="0"><table class="finder-table"><thead><tr><th>SOURCE TYPE</th><th>PUBLISHED ADDRESS</th><th>SYNTAX</th><th>DOMAIN ROUTING</th><th>MAILBOX</th><th>SOURCE PAGE</th><th></th></tr></thead><tbody id="finder-candidate-rows"></tbody></table></div>
     <p id="finder-privacy-note" class="privacy"></p>
   </section>
   <p class="privacy">Important: a candidate is not a verified contact. This tool does not send email, connect to SMTP mailboxes, access inboxes, or check recent sending/receiving activity.</p>
