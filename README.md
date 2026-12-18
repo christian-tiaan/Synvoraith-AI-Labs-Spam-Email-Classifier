@@ -89,6 +89,8 @@ After a successful classification, the browser can save a short report summary l
 ## API
 
 - `POST /api/email/validate` — `{"email":"person@example.com"}`; returns syntax, domain/mail-routing, mailbox certainty, recent-activity certainty, risk flags, and an overall status.
+- `POST /api/email/find-public` — `{"company_domain":"company.com"}`; finds addresses published on the supplied company website and returns source-page URLs. Mailbox existence remains unverified.
+- `POST /api/email/find` — `{"full_name":"Jane Doe","company_domain":"company.com"}`; generates common address candidates without claiming mailbox verification.
 - `POST /api/predict` — `{"subject":"...","body":"..." }`; classifies message content.
 - `GET /api/stats` — in-memory classification counts and model metrics.
 - `GET /api/health` — model and configured database readiness.
