@@ -65,6 +65,19 @@ The Email Finder takes a full name and company domain (for example, "Tim Cook" a
 
 This is a privacy-conscious candidate generator, not an inbox-discovery guarantee or an exact reproduction of EXPERTE.com's server-side mailbox checks.
 
+### Public-source lookup
+
+The Email Finder also has a public-source mode that searches a small set of pages on the supplied company's HTTPS website (homepage and common Contact, About, Team, Press, Privacy, and Careers paths).
+
+- `POST /api/email/find-public` — `{"company_domain":"company.com"}`.
+- Results include the published address, the page URL where it appeared, syntax status, and the domain's mail-routing status.
+- Only addresses on the supplied company domain or its subdomains are retained; the finder does not invent personal address combinations in this mode.
+- The lookup is bounded to a maximum of 7 HTML pages, 750 KB per page, and a short request timeout.
+- Website pages are read-only. Redirects are not followed, no email is sent, no SMTP mailbox probe is made, and no inbox is accessed.
+- A publicly listed address is **not** proof that its mailbox exists or is active. Individual mailbox status remains `unknown`.
+
+Use this mode when you need an address that the organization itself has published. If no address is found, that does not mean the organization has no working email address; it means none was found in the limited pages checked.
+
 ## Spam message classification
 
 The separate classifier analyzes a pasted email subject and body using TF-IDF features and a Naive Bayes model trained on a public spam corpus. Its probabilities are estimates, not guarantees. Do not submit confidential email content.
