@@ -111,3 +111,16 @@ Render Free services can sleep after inactivity and have ephemeral local storage
 - Email validation results are calculated on request and are not written to the database.
 - Do not submit confidential email contents to the spam classifier.
 - Administrator credentials, database URLs, and other secrets must stay in provider environment settings and must never be committed to GitHub.
+
+
+## LinkedIn profile link scraper
+
+The workspace includes a **LinkedIn Profile Link Scraper** under the tool directory. Submit one to five HTTPS LinkedIn profile/page URLs, one per line. The API reads only the publicly returned HTML and extracts links whose paths identify LinkedIn member profiles (/in/ or /pub/).
+
+- UI route: /?page=linkedin-scraper
+- API: POST /api/linkedin/extract-profile-links
+- Request body: {"page_urls":["https://www.linkedin.com/in/example/"]}
+- Response includes unique profile_links, per-page access status, and a privacy note.
+- Page count and response size are bounded. Redirects are not followed.
+
+**Access limitation:** LinkedIn may return a sign-in wall, access restriction, rate limit, or other response instead of public profile HTML. The scraper does not sign in, use cookies/session tokens, bypass access controls, evade anti-bot systems, or collect private profile data. Restricted pages may therefore return no profile links. Use only pages you are authorized to inspect and comply with LinkedIn's terms.
