@@ -150,7 +150,7 @@ def health():
             status_code=503,
             content={"status":"not_ready","model_loaded":True,"database":"unavailable"},
         )
-    return {"status":"ok","model_loaded":True,"database":"ok"}
+    return {"status":"ok","model_loaded":True,"database":"ok","build_commit":os.getenv("RENDER_GIT_COMMIT","unknown")}
 @app.get("/api/mailbox-activity/status")
 def mailbox_activity_readiness():
     """Report setup only; this endpoint never accesses an inbox."""
