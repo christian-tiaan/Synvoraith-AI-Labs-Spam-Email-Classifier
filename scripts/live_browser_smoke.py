@@ -143,9 +143,9 @@ def main() -> None:
             "mimeType": "text/csv",
             "buffer": (
                 b"name,profile_url\\n"
-                b"Example,https://www.linkedin.com/in/example-profile/\\n"
-                b"Another,https://www.linkedin.com/in/another-profile/\\n"
-                b"Duplicate,https://www.linkedin.com/in/example-profile/\\n"
+                b'Example,"https://www.linkedin.com/in/example-profile/"\\n'
+                b'Another,"https://www.linkedin.com/in/another-profile/"\\n'
+                b'Duplicate,"https://www.linkedin.com/in/example-profile/"\\n'
             ),
         })
         expect(page.locator("#linkedin-csv-status")).to_contain_text(
