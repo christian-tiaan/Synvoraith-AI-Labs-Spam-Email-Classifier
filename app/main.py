@@ -120,7 +120,7 @@ class LinkedInLinkScraperRequest(BaseModel):
         return cleaned
 
 class LinkedInProfileInspectRequest(BaseModel):
-    profile_urls:list[str]=Field(min_length=1,max_length=50)
+    profile_urls:list[str]=Field(min_length=1,max_length=10)
 
     @field_validator("profile_urls", mode="before")
     @classmethod
