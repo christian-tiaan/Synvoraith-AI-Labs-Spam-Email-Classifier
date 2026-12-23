@@ -1,0 +1,100 @@
+import unittest
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from app.linkedin_profile_data import ProfileMetadataParser, parse_authorized_profile_csv
+from app.main import app
+
+
+class LinkedInProfileMetadataParserTests(unittest.TestCase):
+    def test_parses_open_graph_metadata(self):
+        parser = ProfileMetadataParser()
+        parser.feed(
+            '<meta property="og:title" content="Alex Example | LinkedIn">'
+            '<meta property="og:description" content="Founder at Example Labs">'
+        )
+        self.assertEqual(parser.meta["og:title"], "Alex Example | LinkedIn")
+        self.assertEqual(parser.meta["og:description"], "Founder at Example Labs")
+
+    def test_parses_authorized_connections_csv(self):
+        result = parse_authorized_profile_csv(
+            "First Name,Last Name,URL,Email Address,Company,Position,Location\\n"
+            "Alex,Example,https://www.linkedin.com/in/alex-example/,alex@example.com,Example Labs,Founder,Chennai\\n"
+        )
+        self.assertEqual(result["record_count"], 1)
+        record = result["records"][0]
+        self.assertEqual(record["full_name"], "Alex Example")
+        self.assertEqual(record["headline"], "Founder")
+        self.assertEqual(record["company"], "Example Labs")
+        self.assertEqual(record["location"], "Chennai")
+        self.assertEqual(record["profile_url"], "https://www.linkedin.com/in/alex-example/")
+        self.assertEqual(record["email"], "alex@example.com")
+
+    def test_deduplicates_csv_records(self):
+        result = parse_authorized_profile_csv(
+            "First Name,Last Name,URL\\n"
+            "Alex,Example,https://www.linkedin.com/in/alex-example/\\n"
+            "Alex,Example,https://www.linkedin.com/in/alex-example/\\n"
+        )
+        self.assertEqual(result["record_count"], 1)
+
+    def test_discards_non_linkedin_profile_urls(self):
+        result = parse_authorized_profile_csv(
+            "First Name,Last Name,URL\\nAlex,Example,https://example.com/in/alex\\n"
+        )
+        self.assertEqual(result["records"][0]["profile_url"], "")
+
+    def test_rejects_empty_csv(self):
+        with self.assertRaises(ValueError):
+            parse_authorized_profile_csv("  ")
+
+
+class LinkedInProfileDataApiTests(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(app)
+
+    def tearDown(self):
+        self.client.close()
+
+    def test_authorized_csv_import_endpoint(self):
+        response = self.client.post(
+            "/api/linkedin/import-profile-csv",
+            json={"csv_text": "First Name,Last Name,Company\\nAlex,Example,Example Labs\\n"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["record_count"], 1)
+        self.assertEqual(response.json()["records"][0]["company"], "Example Labs")
+
+    def test_csv_import_rejects_empty_input(self):
+        response = self.client.post("/api/linkedin/import-profile-csv", json={"csv_text": ""})
+        self.assertEqual(response.status_code, 422)
+
+    @patch("app.main.inspect_public_profile", return_value={
+        "full_name": "Alex Example",
+        "headline": "Founder",
+        "company": "",
+        "location": "",
+        "profile_url": "https://www.linkedin.com/in/alex-example/",
+        "email": "",
+        "source": "public_profile_html",
+        "status": "extracted",
+        "message": "Public metadata only",
+    })
+    def test_public_profile_inspection_endpoint(self, inspect):
+        response = self.client.post(
+            "/api/linkedin/inspect-profiles",
+            json={"profile_urls": ["https://www.linkedin.com/in/alex-example/"]},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["extracted"], 1)
+        self.assertEqual(response.json()["records"][0]["full_name"], "Alex Example")
+        inspect.assert_called_once()
+
+    def test_profile_inspection_rejects_empty_list(self):
+        response = self.client.post("/api/linkedin/inspect-profiles", json={"profile_urls": []})
+        self.assertEqual(response.status_code, 422)
+
+
+if __name__ == "__main__":
+    unittest.main()
