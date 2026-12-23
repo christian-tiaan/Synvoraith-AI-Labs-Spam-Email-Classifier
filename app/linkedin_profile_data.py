@@ -58,6 +58,17 @@ def _clean(value: str | None, limit: int = 500) -> str:
     return re.sub(r"\s+", " ", value or "").strip()[:limit]
 
 
+def _is_linkedin_authwall(title: str, description: str) -> bool:
+    """Recognize common LinkedIn authwall metadata without flagging profile copy."""
+    title_text = _clean(title, 300).casefold()
+    description_text = _clean(description, 1000).casefold()
+    title_markers = ("sign in", "join linkedin", "log in", "authwall")
+    description_markers = ("sign in to linkedin", "join linkedin", "log in to linkedin")
+    return any(marker in title_text for marker in title_markers) or any(
+        marker in description_text for marker in description_markers
+    )
+
+
 def _person_from_jsonld(values: list[str]) -> dict:
     for raw in values:
         try:
@@ -131,9 +142,7 @@ def inspect_public_profile(profile_url: str) -> dict:
 
     # LinkedIn may return a sign-in/join page with HTTP 200 instead of a profile.
     # Never mislabel generic login metadata as a successfully extracted person.
-    login_markers = ("sign in", "join linkedin", "log in", "authwall")
-    page_identity = f"{title} {description}".casefold()
-    if any(marker in page_identity for marker in login_markers):
+    if _is_linkedin_authwall(title, description):
         return {
             "profile_url": normalized,
             "status": "restricted",
