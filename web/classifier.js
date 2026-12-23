@@ -474,6 +474,7 @@ if(clearHistoryButton){
 }
 
 function formatMetric(value){
+  if(value===null||value===undefined||value==="")return "—";
   return Number.isFinite(Number(value))?((Number(value)*100).toFixed(1)+"%"):"—";
 }
 
