@@ -14,6 +14,7 @@ from app.outlook_oauth import router as outlook_oauth_router
 from app.outlook_activity import router as outlook_activity_router
 from app.email_finder import find_email_candidates
 from app.public_email_finder import find_public_emails
+from app.linkedin_link_scraper import extract_linkedin_profile_links
 from app.message_security import analyze_message_security
 from app.phishing_analysis import analyze_phishing_risk
 from app.attachment_analysis import analyze_attachments
@@ -102,6 +103,21 @@ class PublicEmailFinderRequest(BaseModel):
     @classmethod
     def trim_public_finder_domain(cls, value):
         return value.strip() if isinstance(value, str) else value
+class LinkedInLinkScraperRequest(BaseModel):
+    page_urls:list[str]=Field(min_length=1,max_length=5)
+
+    @field_validator("page_urls", mode="before")
+    @classmethod
+    def clean_page_urls(cls, value):
+        if not isinstance(value, list):
+            raise ValueError("Page URLs must be supplied as a list.")
+        cleaned=[item.strip() for item in value if isinstance(item, str) and item.strip()]
+        if len(cleaned) != len(value):
+            raise ValueError("Every page URL must be a non-empty string.")
+        if len(cleaned)>5:
+            raise ValueError("A maximum of five pages can be scanned at once.")
+        return cleaned
+
 class AdminLoginRequest(BaseModel):
     password:str=Field(min_length=1,max_length=256)
 @app.on_event("startup")
@@ -149,6 +165,13 @@ def email_validate(payload:EmailValidationRequest):
 def email_find_public(payload:PublicEmailFinderRequest):
     try:
         return find_public_emails(payload.company_domain)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+@app.post("/api/linkedin/extract-profile-links")
+def linkedin_extract_profile_links(payload:LinkedInLinkScraperRequest):
+    try:
+        return extract_linkedin_profile_links(payload.page_urls)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
