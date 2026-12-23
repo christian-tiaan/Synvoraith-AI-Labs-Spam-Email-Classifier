@@ -276,7 +276,7 @@ emailFinderForm.addEventListener("submit",async event=>{
     error.classList.remove("hide");
   }finally{
     button.disabled=false;
-    button.textContent="Find public emails ↗";
+    button.textContent="Extract profile links ↗";
   }
 });
 
