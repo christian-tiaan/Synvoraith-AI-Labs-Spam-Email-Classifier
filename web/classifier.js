@@ -476,7 +476,8 @@ if(profileDataExport)profileDataExport.addEventListener("click",()=>{
   const anchor=document.createElement("a");anchor.href=url;anchor.download="synvoraith-linkedin-profile-data.csv";
   document.body.append(anchor);anchor.click();anchor.remove();URL.revokeObjectURL(url);
 });
-\nconst HISTORY_KEY="synvoraith.scanHistory.v1";
+
+const HISTORY_KEY="synvoraith.scanHistory.v1";
 
 function readScanHistory(){
   try{
