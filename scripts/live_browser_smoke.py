@@ -186,7 +186,8 @@ def main() -> None:
 
         # The dedicated page must remain usable on a narrow mobile viewport.
         page.set_viewport_size({"width": 390, "height": 844})
-        page.reload(wait_until="networkidle")
+        page.goto(f"{BASE_URL}/?page=linkedin-scraper", wait_until="networkidle")
+        expect(page.locator("body")).to_have_attribute("data-page", "linkedin-scraper")
         expect(page.locator("#linkedin-scraper-panel")).to_be_visible()
         mobile_width = page.evaluate("document.documentElement.scrollWidth")
         assert mobile_width <= 390, (
