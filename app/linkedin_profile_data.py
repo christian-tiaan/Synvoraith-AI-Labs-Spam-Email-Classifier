@@ -234,3 +234,70 @@ def parse_authorized_profile_csv(csv_text: str) -> dict:
         "records": rows,
         "fields_note": "Only columns present in the supplied CSV are imported. Connections exports may include First Name, Last Name, URL, Email Address, Company, Position and Connected On. Company and Position in a Connections export may be stale and are not treated as verified current profile details. Connections exports do not necessarily include full experience, education or skills.",
     }
+
+
+
+def parse_user_supplied_profile_text(profile_text: str) -> dict:
+    """Extract labeled fields from profile text explicitly pasted by the user."""
+    if not isinstance(profile_text, str) or not profile_text.strip():
+        raise ValueError("Paste visible profile text before extracting.")
+    if len(profile_text) > 30_000:
+        raise ValueError("Pasted profile text must be 30,000 characters or fewer.")
+
+    text = profile_text.replace("\\r\\n", "\\n").replace("\\r", "\\n")
+    lines = [_clean(line, 500) for line in text.split("\\n")]
+    lines = [line for line in lines if line]
+    if not lines:
+        raise ValueError("No readable profile text was found.")
+
+    labels = {
+        "name": "full_name", "full name": "full_name",
+        "headline": "headline", "title": "headline", "position": "headline",
+        "company": "company", "current company": "company",
+        "location": "location", "email": "email", "email address": "email",
+    }
+    record = {key: "" for key in ("full_name", "headline", "company", "location", "email")}
+    for line in lines:
+        match = re.match(r"^([A-Za-z ]{2,24})\\s*[:：]\\s*(.+)$", line)
+        if match:
+            key = labels.get(match.group(1).strip().casefold())
+            if key and not record[key]:
+                record[key] = _clean(match.group(2), 254 if key == "email" else 300)
+
+    if not record["full_name"]:
+        ignored = {"linkedin", "contact info", "message", "connect", "follow"}
+        first = next((line for line in lines if line.casefold() not in ignored), "")
+        if first and not re.search(r"\\b(experience|education|skills|connections)\\b", first, re.I):
+            record["full_name"] = first[:160]
+
+    if not record["headline"]:
+        skip = re.compile(r"^(contact info|1st|2nd|3rd|message|connect|follow|experience|education|skills)\\b", re.I)
+        for line in lines[1:]:
+            if line.casefold() in {"linkedin", "see more"} or skip.search(line):
+                continue
+            if not re.match(r"^(name|full name|company|current company|location|email|email address)\\s*[:：]", line, re.I):
+                record["headline"] = line[:300]
+                break
+
+    if not record["email"]:
+        email_match = re.search(r"\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b", text, re.I)
+        if email_match:
+            record["email"] = email_match.group(0)[:254]
+
+    profile_match = re.search(r"https?://(?:[A-Za-z0-9-]+\\.)?linkedin\\.com/(?:in|pub)/[^\\s<>]+", text, re.I)
+    profile_url = ""
+    if profile_match:
+        candidate = profile_match.group(0).rstrip(".,);]")
+        profile_url = _profile_url(candidate, candidate) or ""
+
+    available = any(record.values()) or bool(profile_url)
+    if not available:
+        raise ValueError("No recognizable profile fields were found. Paste the visible name, headline, company or location text.")
+    return {
+        **record,
+        "profile_url": profile_url,
+        "connection_date": "",
+        "source": "user_pasted_profile_text",
+        "status": "parsed_user_text",
+        "data_context": "Parsed only from text you supplied. Verify each field against the profile; this is not a live or independently verified profile fetch.",
+    }
