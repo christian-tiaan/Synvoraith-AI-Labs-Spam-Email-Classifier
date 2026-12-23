@@ -1,5 +1,5 @@
 from __future__ import annotations
-import email, tarfile, urllib.request, json
+import email, tarfile, urllib.request, json, os
 from email import policy
 from pathlib import Path
 import joblib
@@ -313,17 +313,36 @@ def main():
     x_train, x_test, y_train, y_test = train_test_split(
         texts, labels, test_size=.2, random_state=42, stratify=labels
     )
+    fast_mode = os.getenv("SYNVORAITH_FAST_TRAIN", "").strip().lower() in {"1", "true", "yes"}
+    max_features = 60000 if fast_mode else 150000
     model = Pipeline([
         ("tfidf", TfidfVectorizer(
             lowercase=True, stop_words="english", ngram_range=(1, 2),
-            min_df=2, max_features=150000, sublinear_tf=True
+            min_df=2, max_features=max_features, sublinear_tf=True
         )),
         ("classifier", MultinomialNB(alpha=.35)),
     ])
-    print(f"Running stratified cross-validation on {len(x_train)} training emails...")
-    cross_validation = evaluate_cross_validation(model, x_train, y_train)
-    print("Benchmarking candidate classifiers with identical cross-validation folds...")
-    model_comparison = evaluate_model_candidates(x_train, y_train)
+    if fast_mode:
+        print("Production build mode: skipping optional cross-validation and model benchmarks.")
+        cross_validation = {
+            "method": "Skipped during production build to keep free hosting responsive",
+            "folds": 0,
+            "emails": len(x_train),
+            "accuracy": None,
+            "balanced_accuracy": None,
+            "threshold_analysis": [],
+        }
+        model_comparison = {
+            "method": "Skipped during production build",
+            "emails": len(x_train),
+            "ranking_metric": "not_run",
+            "results": [],
+        }
+    else:
+        print(f"Running stratified cross-validation on {len(x_train)} training emails...")
+        cross_validation = evaluate_cross_validation(model, x_train, y_train)
+        print("Benchmarking candidate classifiers with identical cross-validation folds...")
+        model_comparison = evaluate_model_candidates(x_train, y_train)
     print(f"Training final model on {len(x_train)} emails...")
     model.fit(x_train, y_train)
     pred = model.predict(x_test)
