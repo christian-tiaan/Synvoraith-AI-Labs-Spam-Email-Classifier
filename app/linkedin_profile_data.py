@@ -103,8 +103,9 @@ def inspect_public_profile(profile_url: str) -> dict:
             with client.stream("GET", normalized) as response:
                 if response.status_code in {301, 302, 303, 307, 308}:
                     return {"profile_url": normalized, "status": "redirect_blocked", "message": "LinkedIn redirected this request. Open the profile normally or import an authorized export."}
-                if response.status_code in {401, 403, 429}:
-                    return {"profile_url": normalized, "status": "restricted", "message": "LinkedIn did not expose this profile publicly. No sign-in or access restriction was bypassed."}
+                if response.status_code in {401, 403, 429, 999}:
+                    detail = "LinkedIn returned HTTP 999, so its automated-request protection refused this request." if response.status_code == 999 else "LinkedIn did not expose this profile publicly."
+                    return {"profile_url": normalized, "status": "restricted", "http_status": response.status_code, "message": detail + " No sign-in, session, or access restriction was bypassed."}
                 if response.status_code != 200:
                     return {"profile_url": normalized, "status": "unavailable", "message": f"LinkedIn returned HTTP {response.status_code}."}
                 if "text/html" not in response.headers.get("content-type", "").lower():
