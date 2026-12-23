@@ -3,11 +3,27 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from app.linkedin_profile_data import ProfileMetadataParser, parse_authorized_profile_csv
+from app.linkedin_profile_data import (
+    ProfileMetadataParser,
+    _is_linkedin_authwall,
+    parse_authorized_profile_csv,
+)
 from app.main import app
 
 
 class LinkedInProfileMetadataParserTests(unittest.TestCase):
+    def test_detects_sign_in_title_as_authwall(self):
+        self.assertTrue(_is_linkedin_authwall("Sign In | LinkedIn", "Welcome back"))
+
+    def test_detects_join_linkedin_description_as_authwall(self):
+        self.assertTrue(_is_linkedin_authwall("LinkedIn", "Join LinkedIn to connect with people"))
+
+    def test_does_not_flag_normal_profile_copy_about_login(self):
+        self.assertFalse(_is_linkedin_authwall(
+            "Alex Example | LinkedIn",
+            "Founder helping teams improve how customers log in to their accounts",
+        ))
+
     def test_parses_open_graph_metadata(self):
         parser = ProfileMetadataParser()
         parser.feed(
