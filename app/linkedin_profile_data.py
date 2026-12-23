@@ -55,7 +55,7 @@ class ProfileMetadataParser(HTMLParser):
 
 
 def _clean(value: str | None, limit: int = 500) -> str:
-    return re.sub(r"\\s+", " ", value or "").strip()[:limit]
+    return re.sub(r"\s+", " ", value or "").strip()[:limit]
 
 
 def _person_from_jsonld(values: list[str]) -> dict:
@@ -130,7 +130,7 @@ def inspect_public_profile(profile_url: str) -> dict:
 
     if not data.get("full_name") and title:
         # LinkedIn titles often append a site suffix; remove it without inventing fields.
-        name = re.split(r"\\s*[|·]\\s*LinkedIn\\s*$", title, flags=re.I)[0].strip()
+        name = re.split(r"\s*[|·]\s*LinkedIn\s*$", title, flags=re.I)[0].strip()
         if name.casefold() not in {"linkedin", "sign in", "join linkedin"}:
             data["full_name"] = name[:160]
     if not data.get("headline") and description:
@@ -158,7 +158,7 @@ def parse_authorized_profile_csv(csv_text: str) -> dict:
     if len(csv_text.encode("utf-8")) > MAX_CSV_BYTES:
         raise ValueError("CSV must be 5 MB or smaller.")
     try:
-        reader = csv.DictReader(io.StringIO(csv_text.lstrip("\\ufeff")))
+        reader = csv.DictReader(io.StringIO(csv_text.lstrip("\ufeff")))
         if not reader.fieldnames:
             raise ValueError("CSV must contain a header row.")
         rows = []
