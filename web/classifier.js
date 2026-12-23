@@ -5,6 +5,8 @@
   function render(){
     const page=current();
     document.body.dataset.page=page;
+    const linkedinPanel=document.getElementById("linkedin-scraper-panel");
+    if(linkedinPanel) linkedinPanel.style.display=page==="linkedin-scraper"?"block":"none";
     document.querySelectorAll("[data-page-link]").forEach(link=>{
       const active=link.dataset.pageLink===page;
       link.classList.toggle("active",active);
