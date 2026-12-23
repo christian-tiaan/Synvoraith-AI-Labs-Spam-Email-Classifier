@@ -43,8 +43,14 @@
     <a class="tool-card" href="/?page=phishing" data-page-link="phishing"><span>07 · THREAT SIGNALS</span><h3>Phishing detection</h3><p>Review credential, payment, urgency and impersonation signals.</p><b>Open tool ↗</b></a>
     <a class="tool-card" href="/?page=attachments" data-page-link="attachments"><span>08 · FILE REVIEW</span><h3>Attachment security</h3><p>Inspect filenames and attachment-related message language.</p><b>Open tool ↗</b></a>
     <a class="tool-card" href="/?page=reports" data-page-link="reports"><span>09 · OVERVIEW</span><h3>Scan reports</h3><p>View aggregate classifier counters and model information.</p><b>Open overview ↗</b></a>
-    <a class="tool-card" href="/?page=linkedin-scraper" data-page-link="linkedin-scraper"><span>11 · WEB RESEARCH</span><h3>LinkedIn Profile Link Scraper</h3><p>Inspect publicly accessible LinkedIn pages and collect profile links visible in their HTML.</p><b>Extract profile links ↗</b></a>
     <a class="tool-card" href="https://synvoraith-unified-autoencoder.onrender.com/" target="_blank" rel="noopener noreferrer"><span>10 · COMPUTER VISION</span><h3>AI Image Generation &amp; Editing</h3><p>Explore the Variational Autoencoder image generation workspace and image editing tools.</p><b>Open image workspace ↗</b></a>
+  </div>
+</section>
+
+<section id="lead-generation-tools" class="lead-generation-section" aria-labelledby="lead-generation-title">
+  <div class="directory-heading"><p class="eyebrow">LEAD GENERATION</p><h2 id="lead-generation-title">Professional profile discovery</h2><p>Collect LinkedIn profile URLs from pasted links or inspect publicly accessible LinkedIn pages.</p></div>
+  <div class="tool-grid">
+    <a class="tool-card" href="/?page=linkedin-scraper" data-page-link="linkedin-scraper"><span>01 · PROFILE DISCOVERY</span><h3>LinkedIn Profile Link Scraper</h3><p>Collect pasted LinkedIn profile URLs and extract profile links visible in public page HTML.</p><b>Open profile scraper ↗</b></a>
   </div>
 </section>
 
@@ -115,9 +121,9 @@
 
 <section id="linkedin-scraper-panel" class="panel linkedin-scraper-panel" aria-labelledby="linkedin-scraper-title">
   <div class="heading"><h2 id="linkedin-scraper-title">LinkedIn profile link scraper</h2><small>PUBLIC PAGE LINK EXTRACTION</small></div>
-  <p>Paste up to five public LinkedIn profile or page URLs. The tool checks the publicly returned HTML and extracts links to other LinkedIn profiles that are visible on those pages.</p>
+  <p>Paste up to five LinkedIn profile URLs or public LinkedIn page URLs, one per line. Profile URLs are collected directly. Other public pages are inspected for profile links in the HTML LinkedIn returns.</p>
   <form id="linkedin-scraper-form">
-    <label for="linkedin-page-urls">LINKEDIN PAGE URLS · ONE PER LINE</label>
+    <label for="linkedin-page-urls">LINKEDIN PROFILE OR PUBLIC PAGE URLS · ONE PER LINE</label>
     <textarea id="linkedin-page-urls" rows="5" maxlength="2500" placeholder="https://www.linkedin.com/in/example-profile/&#10;https://www.linkedin.com/in/another-profile/" required></textarea>
     <div class="actions"><button id="linkedin-scraper-button" type="submit">Extract profile links ↗</button></div>
   </form>
