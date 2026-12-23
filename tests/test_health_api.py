@@ -88,7 +88,7 @@ class HealthCheckTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response.json(),
-            {"status": "ok", "model_loaded": True, "database": "ok"},
+            {"status": "ok", "model_loaded": True, "database": "ok", "build_commit": os.getenv("RENDER_GIT_COMMIT", "unknown")},
         )
         db.execute.assert_called_once_with("SELECT 1")
         db.close.assert_called_once()
