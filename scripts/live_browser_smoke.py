@@ -137,6 +137,23 @@ def main() -> None:
             "https://www.linkedin.com/in/example-profile/\n"
             "https://www.linkedin.com/in/another-profile/"
         )
+        direct_profile_response = page.request.post(
+            f"{BASE_URL}/api/linkedin/extract-profile-links",
+            data={"page_urls": ["https://www.linkedin.com/in/example-profile/"]},
+        )
+        assert direct_profile_response.status == 200, (
+            "Direct LinkedIn profile URL extraction endpoint failed."
+        )
+        direct_profile_result = direct_profile_response.json()
+        assert direct_profile_result.get("profile_links") == [
+            "https://www.linkedin.com/in/example-profile/"
+        ], direct_profile_result
+        assert direct_profile_result.get("profile_count") == 1, direct_profile_result
+        page.goto(BASE_URL, wait_until="networkidle")
+        expect(page.locator("#lead-generation-tools")).to_be_visible()
+        expect(page.locator("#lead-generation-tools").get_by_role(
+            "link", name="LinkedIn Profile Link Scraper"
+        )).to_be_visible()
         page.screenshot(path=str(ARTIFACTS / "linkedin-scraper-desktop.png"), full_page=True)
 
         # The dedicated page must remain usable on a narrow mobile viewport.
