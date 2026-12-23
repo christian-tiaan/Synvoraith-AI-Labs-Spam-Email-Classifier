@@ -133,10 +133,15 @@ def main() -> None:
             "https://www.linkedin.com/in/example-profile/\n"
             "https://www.linkedin.com/in/another-profile/"
         )
-        expect(page.locator("#linkedin-page-urls")).to_have_value(
-            "https://www.linkedin.com/in/example-profile/\n"
-            "https://www.linkedin.com/in/another-profile/"
-        )
+        entered_profile_urls = [
+            line.strip()
+            for line in page.locator("#linkedin-page-urls").input_value().splitlines()
+            if line.strip()
+        ]
+        assert entered_profile_urls == [
+            "https://www.linkedin.com/in/example-profile/",
+            "https://www.linkedin.com/in/another-profile/",
+        ], entered_profile_urls
         # Verify CSV import extracts, deduplicates and fills the same editor.
         page.locator("#linkedin-csv-file").set_input_files({
             "name": "linkedin-profiles.csv",
@@ -151,10 +156,15 @@ def main() -> None:
         expect(page.locator("#linkedin-csv-status")).to_contain_text(
             "Imported 2 unique LinkedIn profile URL(s)", timeout=10000
         )
-        expect(page.locator("#linkedin-page-urls")).to_have_value(
-            "https://www.linkedin.com/in/example-profile/\\n"
-            "https://www.linkedin.com/in/another-profile/"
-        )
+        imported_profile_urls = [
+            line.strip()
+            for line in page.locator("#linkedin-page-urls").input_value().splitlines()
+            if line.strip()
+        ]
+        assert imported_profile_urls == [
+            "https://www.linkedin.com/in/example-profile/",
+            "https://www.linkedin.com/in/another-profile/",
+        ], imported_profile_urls
         direct_profile_response = page.request.post(
             f"{BASE_URL}/api/linkedin/extract-profile-links",
             data={"page_urls": ["https://www.linkedin.com/in/example-profile/"]},
