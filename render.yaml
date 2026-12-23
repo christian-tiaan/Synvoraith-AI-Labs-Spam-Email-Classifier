@@ -9,6 +9,8 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.11
+      - key: SYNVORAITH_FAST_TRAIN
+        value: "true"
       - key: DATABASE_URL
         sync: false
       - key: REQUIRE_DATABASE_URL
