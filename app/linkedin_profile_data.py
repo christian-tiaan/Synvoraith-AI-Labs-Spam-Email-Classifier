@@ -244,8 +244,8 @@ def parse_user_supplied_profile_text(profile_text: str) -> dict:
     if len(profile_text) > 30_000:
         raise ValueError("Pasted profile text must be 30,000 characters or fewer.")
 
-    text = profile_text.replace("\\r\\n", "\\n").replace("\\r", "\\n")
-    lines = [_clean(line, 500) for line in text.split("\\n")]
+    text = profile_text.replace("\r\n", "\n").replace("\r", "\n")
+    lines = [_clean(line, 500) for line in text.split("\n")]
     lines = [line for line in lines if line]
     if not lines:
         raise ValueError("No readable profile text was found.")
@@ -258,7 +258,7 @@ def parse_user_supplied_profile_text(profile_text: str) -> dict:
     }
     record = {key: "" for key in ("full_name", "headline", "company", "location", "email")}
     for line in lines:
-        match = re.match(r"^([A-Za-z ]{2,24})\\s*[:：]\\s*(.+)$", line)
+        match = re.match(r"^([A-Za-z ]{2,24})\s*[:：]\s*(.+)$", line)
         if match:
             key = labels.get(match.group(1).strip().casefold())
             if key and not record[key]:
@@ -267,24 +267,24 @@ def parse_user_supplied_profile_text(profile_text: str) -> dict:
     if not record["full_name"]:
         ignored = {"linkedin", "contact info", "message", "connect", "follow"}
         first = next((line for line in lines if line.casefold() not in ignored), "")
-        if first and not re.search(r"\\b(experience|education|skills|connections)\\b", first, re.I):
+        if first and not re.search(r"\b(experience|education|skills|connections)\b", first, re.I):
             record["full_name"] = first[:160]
 
     if not record["headline"]:
-        skip = re.compile(r"^(contact info|1st|2nd|3rd|message|connect|follow|experience|education|skills)\\b", re.I)
+        skip = re.compile(r"^(contact info|1st|2nd|3rd|message|connect|follow|experience|education|skills)\b", re.I)
         for line in lines[1:]:
             if line.casefold() in {"linkedin", "see more"} or skip.search(line):
                 continue
-            if not re.match(r"^(name|full name|company|current company|location|email|email address)\\s*[:：]", line, re.I):
+            if not re.match(r"^(name|full name|company|current company|location|email|email address)\s*[:：]", line, re.I):
                 record["headline"] = line[:300]
                 break
 
     if not record["email"]:
-        email_match = re.search(r"\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b", text, re.I)
+        email_match = re.search(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", text, re.I)
         if email_match:
             record["email"] = email_match.group(0)[:254]
 
-    profile_match = re.search(r"https?://(?:[A-Za-z0-9-]+\\.)?linkedin\\.com/(?:in|pub)/[^\\s<>]+", text, re.I)
+    profile_match = re.search(r"https?://(?:[A-Za-z0-9-]+\.)?linkedin\.com/(?:in|pub)/[^\s<>]+", text, re.I)
     profile_url = ""
     if profile_match:
         candidate = profile_match.group(0).rstrip(".,);]")
