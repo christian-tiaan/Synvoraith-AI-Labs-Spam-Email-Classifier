@@ -129,6 +129,12 @@
     <p class="privacy">CSV import is processed by this app. Fields depend on the export: name, profile URL, email, company and position may be present. Full experience, education and skills are not guaranteed.</p>
     <p id="linkedin-profile-csv-status" class="privacy" aria-live="polite">No profile-data CSV imported yet.</p>
   </div>
+  <div class="linkedin-import-box">
+    <label for="linkedin-profile-pasted-text">ALTERNATIVE: PASTE VISIBLE PROFILE TEXT</label>
+    <textarea id="linkedin-profile-pasted-text" rows="7" maxlength="30000" placeholder="Open the LinkedIn profile normally, copy the visible profile details, and paste them here. Include the name, headline, company and location if shown."></textarea>
+    <div class="actions"><button id="linkedin-profile-paste-button" type="button">Extract from pasted text ↗</button></div>
+    <p id="linkedin-profile-paste-status" class="privacy" aria-live="polite">Works without automated access to LinkedIn. Only the text you paste is processed.</p>
+  </div>
   <form id="linkedin-profile-inspect-form">
     <label for="linkedin-profile-urls">PUBLIC LINKEDIN PROFILE URLS · ONE PER LINE · MAX 10</label>
     <textarea id="linkedin-profile-urls" rows="5" maxlength="3000" placeholder="https://www.linkedin.com/in/example-profile/" required></textarea>
