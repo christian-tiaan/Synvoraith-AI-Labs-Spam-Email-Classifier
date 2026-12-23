@@ -51,8 +51,8 @@ class LinkedInProfileMetadataParserTests(unittest.TestCase):
 
     def test_supports_linkedin_profile_url_header_alias(self):
         result = parse_authorized_profile_csv(
-            "First Name,Last Name,LinkedIn Profile URL,Current Company,Job Title\\n"
-            "Alex,Example,https://www.linkedin.com/in/alex-example/,Example Labs,Founder\\n"
+            "First Name,Last Name,LinkedIn Profile URL,Current Company,Job Title\n"
+            "Alex,Example,https://www.linkedin.com/in/alex-example/,Example Labs,Founder\n"
         )
         record = result["records"][0]
         self.assertEqual(record["profile_url"], "https://www.linkedin.com/in/alex-example/")
@@ -61,7 +61,7 @@ class LinkedInProfileMetadataParserTests(unittest.TestCase):
 
     def test_rejects_rows_with_more_columns_than_header(self):
         with self.assertRaisesRegex(ValueError, "more values than its header"):
-            parse_authorized_profile_csv("First Name,Last Name\\nAlex,Example,unexpected\\n")
+            parse_authorized_profile_csv("First Name,Last Name\nAlex,Example,unexpected\n")
 
 
 class LinkedInProfileDataApiTests(unittest.TestCase):
