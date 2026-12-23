@@ -638,3 +638,6 @@ body[data-page="linkedin-profile-data"] .about,
 body[data-page="linkedin-profile-data"] #lead-generation-tools,
 body[data-page="linkedin-profile-data"] #linkedin-scraper-panel{display:none!important}
 body[data-page="linkedin-profile-data"] #linkedin-profile-data-panel{display:block!important;visibility:visible!important;opacity:1!important}
+
+/* Visible source-context note in LinkedIn profile-data rows. */
+.linkedin-data-context{display:block;max-width:320px;margin-top:6px;color:#aab8cc;font-size:10px;line-height:1.5;white-space:normal}
