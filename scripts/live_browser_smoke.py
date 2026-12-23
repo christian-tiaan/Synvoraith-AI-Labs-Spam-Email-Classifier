@@ -137,6 +137,24 @@ def main() -> None:
             "https://www.linkedin.com/in/example-profile/\n"
             "https://www.linkedin.com/in/another-profile/"
         )
+        # Verify CSV import extracts, deduplicates and fills the same editor.
+        page.locator("#linkedin-csv-file").set_input_files({
+            "name": "linkedin-profiles.csv",
+            "mimeType": "text/csv",
+            "buffer": (
+                b"name,profile_url\\n"
+                b"Example,https://www.linkedin.com/in/example-profile/\\n"
+                b"Another,https://www.linkedin.com/in/another-profile/\\n"
+                b"Duplicate,https://www.linkedin.com/in/example-profile/\\n"
+            ),
+        })
+        expect(page.locator("#linkedin-csv-status")).to_contain_text(
+            "Imported 2 unique LinkedIn profile URL(s)", timeout=10000
+        )
+        expect(page.locator("#linkedin-page-urls")).to_have_value(
+            "https://www.linkedin.com/in/example-profile/\\n"
+            "https://www.linkedin.com/in/another-profile/"
+        )
         direct_profile_response = page.request.post(
             f"{BASE_URL}/api/linkedin/extract-profile-links",
             data={"page_urls": ["https://www.linkedin.com/in/example-profile/"]},
