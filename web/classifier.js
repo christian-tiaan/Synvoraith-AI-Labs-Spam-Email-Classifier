@@ -397,7 +397,83 @@ if(copyLinkedinAll)copyLinkedinAll.addEventListener("click",async()=>{
   catch(_error){copyLinkedinAll.textContent="Copy unavailable";}
 });
 
-const HISTORY_KEY="synvoraith.scanHistory.v1";
+
+let linkedinProfileDataRecords=[];
+function renderLinkedInProfileData(records){
+  linkedinProfileDataRecords=Array.isArray(records)?records:[];
+  const body=$("linkedin-profile-data-rows");
+  if(!body)return;
+  body.replaceChildren();
+  linkedinProfileDataRecords.forEach(record=>{
+    const row=document.createElement("tr");
+    const values=["full_name","headline","company","location","email"];
+    values.forEach(key=>{
+      const cell=document.createElement("td");
+      cell.textContent=String(record[key]||"—");
+      row.append(cell);
+    });
+    const profileCell=document.createElement("td");
+    if(record.profile_url){
+      const link=document.createElement("a");
+      link.href=record.profile_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open profile";
+      profileCell.append(link);
+    }else profileCell.textContent="—";
+    row.append(profileCell);
+    const statusCell=document.createElement("td");
+    statusCell.textContent=String(record.status||"imported").replaceAll("_"," ");
+    row.append(statusCell);
+    body.append(row);
+  });
+  $("linkedin-profile-data-count").textContent=String(linkedinProfileDataRecords.length);
+  $("linkedin-profile-data-results").classList.toggle("hide",linkedinProfileDataRecords.length===0);
+}
+const profileCsvInput=$("linkedin-profile-csv");
+if(profileCsvInput)profileCsvInput.addEventListener("change",async()=>{
+  const file=profileCsvInput.files&&profileCsvInput.files[0];
+  const status=$("linkedin-profile-csv-status");
+  if(!file)return;
+  if(file.size>5*1024*1024){status.textContent="CSV exceeds the 5 MB limit.";profileCsvInput.value="";return;}
+  status.textContent="Reading authorized CSV…";
+  try{
+    const csvText=await file.text();
+    const data=await post("/api/linkedin/import-profile-csv",{csv_text:csvText});
+    renderLinkedInProfileData(data.records||[]);
+    $("linkedin-profile-data-summary").textContent=(data.record_count||0)+" unique records imported from "+file.name+".";
+    $("linkedin-profile-data-note").textContent=data.fields_note||"Only fields present in the CSV were imported.";
+    status.textContent="Imported "+(data.record_count||0)+" profile/contact record(s).";
+  }catch(problem){status.textContent=problem.message||"Could not import this CSV.";}
+});
+const profileInspectForm=$("linkedin-profile-inspect-form");
+if(profileInspectForm)profileInspectForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const button=$("linkedin-profile-inspect-button");
+  const error=$("linkedin-profile-data-error");
+  error.classList.add("hide");
+  const profileUrls=$("linkedin-profile-urls").value.split(/\r?\n/).map(value=>value.trim()).filter(Boolean);
+  if(!profileUrls.length||profileUrls.length>50){error.textContent="Enter between one and 50 LinkedIn profile URLs.";error.classList.remove("hide");return;}
+  button.disabled=true;button.textContent="Inspecting public metadata…";
+  try{
+    const data=await post("/api/linkedin/inspect-profiles",{profile_urls:profileUrls});
+    const records=(data.records||[]).map(record=>({...record,source:record.source||"public_profile_html"}));
+    renderLinkedInProfileData(records);
+    $("linkedin-profile-data-summary").textContent=(data.extracted||0)+" profile(s) exposed usable public metadata; "+(data.restricted||0)+" restricted or blocked.";
+    $("linkedin-profile-data-note").textContent=data.privacy||"Public metadata only. Empty fields mean the information was not exposed.";
+    if(!records.length){error.textContent="No profile results were returned.";error.classList.remove("hide");}
+  }catch(problem){error.textContent=problem.message||"Unable to inspect these public profiles.";error.classList.remove("hide");}
+  finally{button.disabled=false;button.textContent="Inspect public profile data ↗";}
+});
+const profileDataExport=$("linkedin-profile-data-export");
+if(profileDataExport)profileDataExport.addEventListener("click",()=>{
+  if(!linkedinProfileDataRecords.length)return;
+  const fields=["full_name","headline","company","location","email","profile_url","status","source"];
+  const quote=value=>'"'+String(value??"").replaceAll('"','""')+'"';
+  const csv=[fields.join(","),...linkedinProfileDataRecords.map(record=>fields.map(key=>quote(record[key])).join(","))].join("\\r\\n");
+  const blob=new Blob(["\\ufeff",csv],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const anchor=document.createElement("a");anchor.href=url;anchor.download="synvoraith-linkedin-profile-data.csv";
+  document.body.append(anchor);anchor.click();anchor.remove();URL.revokeObjectURL(url);
+});
+\nconst HISTORY_KEY="synvoraith.scanHistory.v1";
 
 function readScanHistory(){
   try{
