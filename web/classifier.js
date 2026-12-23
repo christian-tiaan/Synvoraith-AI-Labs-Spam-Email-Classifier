@@ -276,10 +276,40 @@ emailFinderForm.addEventListener("submit",async event=>{
     error.classList.remove("hide");
   }finally{
     button.disabled=false;
-    button.textContent="Extract profile links ↗";
+    button.textContent="Import / validate profile links ↗";
   }
 });
 
+const linkedinCsvFile=$("linkedin-csv-file");
+if(linkedinCsvFile){
+  linkedinCsvFile.addEventListener("change",async()=>{
+    const file=linkedinCsvFile.files&&linkedinCsvFile.files[0];
+    const status=$("linkedin-csv-status");
+    if(!file)return;
+    if(file.size>5*1024*1024){
+      status.textContent="CSV is larger than 5 MB. Choose a smaller export.";
+      linkedinCsvFile.value="";
+      return;
+    }
+    try{
+      const content=await file.text();
+      const matches=content.match(/https?:\\/\\/(?:[a-z0-9-]+\\.)?linkedin\\.com\\/(?:in|pub)\\/[^\\s"'<>]+/gi)||[];
+      const urls=[...new Set(matches.map(value=>value.replace(/[),.;\\]]+$/g,"")).trim())];
+      if(!urls.length){
+        status.textContent="No LinkedIn /in/ or /pub/ profile URLs were found in this CSV.";
+        return;
+      }
+      if(urls.length>500){
+        status.textContent="Found "+urls.length+" profile URLs. This importer accepts up to 500 per batch; split the CSV into smaller files.";
+        return;
+      }
+      $("linkedin-page-urls").value=urls.join("\\n");
+      status.textContent="Imported "+urls.length+" unique LinkedIn profile URL(s) from "+file.name+". Review the links, then select Import / validate profile links.";
+    }catch(_error){
+      status.textContent="Could not read this CSV file. Try exporting it as UTF-8 CSV.";
+    }
+  });
+}
 const linkedinScraperForm=$("linkedin-scraper-form");
 if(linkedinScraperForm){
   linkedinScraperForm.addEventListener("submit",async event=>{
@@ -290,17 +320,17 @@ if(linkedinScraperForm){
     error.classList.add("hide");
     results.classList.add("hide");
     const pageUrls=$("linkedin-page-urls").value.split(/\r?\n/).map(value=>value.trim()).filter(Boolean);
-    if(!pageUrls.length||pageUrls.length>5){
-      error.textContent="Enter between one and five LinkedIn page URLs, one per line.";
+    if(!pageUrls.length||pageUrls.length>500){
+      error.textContent="Enter between one and 500 LinkedIn profile URLs, one per line. Only five non-profile pages can be inspected at once.";
       error.classList.remove("hide");
       return;
     }
     button.disabled=true;
-    button.textContent="Inspecting public pages…";
+    button.textContent="Importing profile URLs…";
     try{
       const data=await post("/api/linkedin/extract-profile-links",{page_urls:pageUrls});
       $("linkedin-profile-count").textContent=String(data.profile_count||0);
-      $("linkedin-scraper-summary").textContent=(data.pages_scanned||0)+" of "+(data.pages_submitted||0)+" pages scanned. "+(data.profile_count||0)+" unique profile links found.";
+      $("linkedin-scraper-summary").textContent=(data.pages_scanned||0)+" submitted entries processed. "+(data.profile_count||0)+" unique profile URLs collected.";
       $("linkedin-scraper-privacy").textContent=data.privacy||"Public page content only.";
       const links=$("linkedin-profile-links");
       links.replaceChildren();
