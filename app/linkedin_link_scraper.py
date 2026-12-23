@@ -13,7 +13,8 @@ from urllib.parse import parse_qs, urljoin, urlparse, urlunparse
 
 import httpx
 
-MAX_PAGES = 5
+MAX_PROFILE_URLS = 500
+MAX_PUBLIC_PAGES = 5
 MAX_BYTES = 1_000_000
 TIMEOUT = 5.0
 LINKEDIN_HOSTS = {"linkedin.com", "www.linkedin.com", "m.linkedin.com"}
@@ -68,9 +69,12 @@ def _profile_url(value: str, base_url: str) -> str | None:
 
 
 def extract_linkedin_profile_links(page_urls: list[str]) -> dict:
-    if not page_urls or len(page_urls) > MAX_PAGES:
-        raise ValueError(f"Supply between 1 and {MAX_PAGES} LinkedIn page URLs.")
+    if not page_urls or len(page_urls) > MAX_PROFILE_URLS:
+        raise ValueError(f"Supply between 1 and {MAX_PROFILE_URLS} LinkedIn profile/page URLs.")
     normalized = list(dict.fromkeys(_public_linkedin_url(url) for url in page_urls))
+    public_page_count = sum(not PROFILE_PATH.match(urlparse(url).path) and urlparse(url).path.rstrip("/") != "/search/results/people" for url in normalized)
+    if public_page_count > MAX_PUBLIC_PAGES:
+        raise ValueError(f"Only {MAX_PUBLIC_PAGES} non-profile public pages can be inspected at once. Profile URLs can be imported in batches of up to {MAX_PROFILE_URLS}.")
     headers = {
         "User-Agent": "SynvoraithPublicLinkInspector/1.0 (+https://synvoraith-ai-labs-spam-classifier-e1vn.onrender.com)",
         "Accept": "text/html,application/xhtml+xml",
