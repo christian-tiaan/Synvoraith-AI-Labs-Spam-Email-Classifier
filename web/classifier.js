@@ -295,7 +295,7 @@ if(linkedinCsvFile){
       const content=await file.text();
       const pattern=new RegExp("https?://(?:[a-z0-9-]+\\\\.)?linkedin\\\\.com/(?:in|pub)/[^\\\\s\\"'<>]+","gi");
       const matches=content.match(pattern)||[];
-      const urls=[...new Set(matches.map(value=>value.replace(/[),.;\\]]+$/g,"").trim()))];
+      const urls=[...new Set(matches.map(value=>value.replace(/[),.;]+$/g,"").trim()))];
       if(!urls.length){
         status.textContent="No LinkedIn /in/ or /pub/ profile URLs were found in this CSV.";
         return;
