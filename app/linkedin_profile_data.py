@@ -1,0 +1,203 @@
+"""Authorized LinkedIn profile data inspection and CSV import.
+
+Only reads user-supplied public HTTPS LinkedIn profile URLs without authentication,
+or parses CSV data the user is authorized to provide. No login/session automation,
+access-control bypass, or anti-bot evasion is performed.
+"""
+from __future__ import annotations
+
+import csv
+import io
+import ipaddress
+import json
+import re
+import socket
+from html.parser import HTMLParser
+from urllib.parse import urlparse
+
+import httpx
+
+from app.linkedin_link_scraper import LINKEDIN_HOSTS, PROFILE_PATH, _public_host, _profile_url
+
+MAX_PROFILE_URLS = 50
+MAX_CSV_BYTES = 5_000_000
+TIMEOUT = 6.0
+
+
+class ProfileMetadataParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.meta: dict[str, str] = {}
+        self.json_ld: list[str] = []
+        self._in_json_ld = False
+        self._script_parts: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs_dict = dict(attrs)
+        if tag.lower() == "meta":
+            key = (attrs_dict.get("property") or attrs_dict.get("name") or "").casefold()
+            value = attrs_dict.get("content", "").strip()
+            if key and value:
+                self.meta[key] = value
+        elif tag.lower() == "script" and attrs_dict.get("type", "").casefold() == "application/ld+json":
+            self._in_json_ld = True
+            self._script_parts = []
+
+    def handle_data(self, data):
+        if self._in_json_ld:
+            self._script_parts.append(data)
+
+    def handle_endtag(self, tag):
+        if tag.lower() == "script" and self._in_json_ld:
+            self.json_ld.append("".join(self._script_parts))
+            self._in_json_ld = False
+            self._script_parts = []
+
+
+def _clean(value: str | None, limit: int = 500) -> str:
+    return re.sub(r"\\s+", " ", value or "").strip()[:limit]
+
+
+def _person_from_jsonld(values: list[str]) -> dict:
+    for raw in values:
+        try:
+            data = json.loads(raw)
+        except (ValueError, TypeError):
+            continue
+        candidates = data if isinstance(data, list) else [data]
+        for item in candidates:
+            if not isinstance(item, dict):
+                continue
+            graph = item.get("@graph", [])
+            candidates2 = graph if isinstance(graph, list) else [item]
+            for person in candidates2:
+                if not isinstance(person, dict):
+                    continue
+                kind = person.get("@type", "")
+                if kind == "Person" or (isinstance(kind, list) and "Person" in kind):
+                    works = person.get("worksFor") or person.get("works_for") or {}
+                    if isinstance(works, list):
+                        works = works[0] if works else {}
+                    return {
+                        "full_name": _clean(person.get("name"), 160),
+                        "headline": _clean(person.get("jobTitle"), 300),
+                        "company": _clean(works.get("name") if isinstance(works, dict) else works, 200),
+                        "location": "",
+                    }
+    return {}
+
+
+def inspect_public_profile(profile_url: str) -> dict:
+    normalized = _profile_url(profile_url, profile_url)
+    if not normalized:
+        raise ValueError("Enter a valid LinkedIn /in/ or /pub/ profile URL.")
+    host = (urlparse(normalized).hostname or "").lower()
+    if host not in LINKEDIN_HOSTS or not _public_host(host):
+        return {"profile_url": normalized, "status": "blocked", "message": "The profile host did not resolve exclusively to public IP addresses."}
+    headers = {
+        "User-Agent": "SynvoraithPublicProfileInspector/1.0 (+https://synvoraith-ai-labs-spam-classifier-e1vn.onrender.com)",
+        "Accept": "text/html,application/xhtml+xml",
+    }
+    try:
+        with httpx.Client(timeout=TIMEOUT, follow_redirects=False, verify=True, trust_env=False, headers=headers) as client:
+            with client.stream("GET", normalized) as response:
+                if response.status_code in {301, 302, 303, 307, 308}:
+                    return {"profile_url": normalized, "status": "redirect_blocked", "message": "LinkedIn redirected this request. Open the profile normally or import an authorized export."}
+                if response.status_code in {401, 403, 429}:
+                    return {"profile_url": normalized, "status": "restricted", "message": "LinkedIn did not expose this profile publicly. No sign-in or access restriction was bypassed."}
+                if response.status_code != 200:
+                    return {"profile_url": normalized, "status": "unavailable", "message": f"LinkedIn returned HTTP {response.status_code}."}
+                if "text/html" not in response.headers.get("content-type", "").lower():
+                    return {"profile_url": normalized, "status": "unsupported", "message": "The profile response was not HTML."}
+                chunks, size = [], 0
+                for chunk in response.iter_bytes():
+                    take = min(len(chunk), 1_000_000 - size)
+                    if take <= 0:
+                        break
+                    chunks.append(chunk[:take])
+                    size += take
+                    if size >= 1_000_000:
+                        break
+                html = b"".join(chunks).decode(response.encoding or "utf-8", errors="replace")
+    except (httpx.HTTPError, UnicodeError):
+        return {"profile_url": normalized, "status": "unavailable", "message": "Could not retrieve the public profile page."}
+
+    parser = ProfileMetadataParser()
+    parser.feed(html)
+    data = _person_from_jsonld(parser.json_ld)
+    title = _clean(parser.meta.get("og:title") or parser.meta.get("twitter:title"), 300)
+    description = _clean(parser.meta.get("og:description") or parser.meta.get("description") or parser.meta.get("twitter:description"), 1000)
+
+    if not data.get("full_name") and title:
+        # LinkedIn titles often append a site suffix; remove it without inventing fields.
+        name = re.split(r"\\s*[|·]\\s*LinkedIn\\s*$", title, flags=re.I)[0].strip()
+        if name.casefold() not in {"linkedin", "sign in", "join linkedin"}:
+            data["full_name"] = name[:160]
+    if not data.get("headline") and description:
+        data["headline"] = description[:300]
+    data = {
+        "full_name": _clean(data.get("full_name"), 160),
+        "headline": _clean(data.get("headline"), 300),
+        "company": _clean(data.get("company"), 200),
+        "location": _clean(data.get("location"), 160),
+        "profile_url": normalized,
+        "email": "",
+        "source": "public_profile_html",
+    }
+    available = any(data[key] for key in ("full_name", "headline", "company", "location"))
+    return {
+        **data,
+        "status": "extracted" if available else "no_public_data",
+        "message": "Only metadata exposed in the returned public HTML was parsed. Empty fields were not available.",
+    }
+
+
+def parse_authorized_profile_csv(csv_text: str) -> dict:
+    if not isinstance(csv_text, str) or not csv_text.strip():
+        raise ValueError("Upload a non-empty CSV file.")
+    if len(csv_text.encode("utf-8")) > MAX_CSV_BYTES:
+        raise ValueError("CSV must be 5 MB or smaller.")
+    try:
+        reader = csv.DictReader(io.StringIO(csv_text.lstrip("\\ufeff")))
+        if not reader.fieldnames:
+            raise ValueError("CSV must contain a header row.")
+        rows = []
+        seen = set()
+        for raw in reader:
+            row = {re.sub(r"[^a-z0-9]", "", (key or "").casefold()): _clean(value, 500) for key, value in raw.items() if key}
+            first = row.get("firstname", row.get("first", ""))
+            last = row.get("lastname", row.get("last", ""))
+            name = row.get("fullname") or " ".join(part for part in (first, last) if part)
+            profile = row.get("url") or row.get("profileurl") or row.get("linkedinurl") or row.get("publicprofileurl") or ""
+            if profile:
+                parsed = urlparse(profile)
+                if parsed.scheme != "https" or (parsed.hostname or "").lower() not in LINKEDIN_HOSTS or not PROFILE_PATH.match(parsed.path):
+                    profile = ""
+                else:
+                    profile = "https://www.linkedin.com" + re.sub(r"/+$", "", parsed.path) + "/"
+            record = {
+                "full_name": _clean(name, 160),
+                "headline": _clean(row.get("headline") or row.get("position") or row.get("jobtitle"), 300),
+                "company": _clean(row.get("company") or row.get("currentcompany"), 200),
+                "location": _clean(row.get("location"), 160),
+                "profile_url": profile,
+                "email": _clean(row.get("emailaddress") or row.get("email"), 254),
+                "source": "authorized_csv_import",
+                "status": "imported",
+            }
+            if not any(record[key] for key in ("full_name", "headline", "company", "location", "profile_url", "email")):
+                continue
+            key = (record["profile_url"].casefold(), record["email"].casefold(), record["full_name"].casefold())
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append(record)
+            if len(rows) > 5000:
+                raise ValueError("CSV contains more than 5,000 usable records. Split it into smaller files.")
+    except csv.Error as exc:
+        raise ValueError("Could not parse this CSV. Export it as a standard UTF-8 CSV file.") from exc
+    return {
+        "record_count": len(rows),
+        "records": rows,
+        "fields_note": "CSV fields are imported only when present in the supplied file. LinkedIn Connections exports commonly contain name, profile URL, email, company and position; they do not necessarily include full experience, education or skills.",
+    }
