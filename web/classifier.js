@@ -1,6 +1,6 @@
 // Lightweight multi-page navigation: each tool has its own URL and view.
 (function(){
-  const allowed=["dashboard","email","email-finder","classifier","security","dns","authentication","phishing","attachments","reports"];
+  const allowed=["dashboard","email","email-finder","classifier","security","dns","authentication","phishing","attachments","reports","linkedin-scraper"];
   function current(){const value=new URLSearchParams(location.search).get("page")||"dashboard";return allowed.includes(value)?value:"dashboard";}
   function render(){
     const page=current();
@@ -10,7 +10,7 @@
       link.classList.toggle("active",active);
       if(active) link.setAttribute("aria-current","page"); else link.removeAttribute("aria-current");
     });
-    const titles={dashboard:"Email Intelligence Workspace",email:"Email validation","email-finder":"Email Finder",classifier:"Spam email classifier",security:"Sender & link security",dns:"Domain DNS security",authentication:"Email authentication",phishing:"Phishing detection",attachments:"Attachment security",reports:"Scan reports"};
+    const titles={dashboard:"Email Intelligence Workspace",email:"Email validation","email-finder":"Email Finder",classifier:"Spam email classifier",security:"Sender & link security",dns:"Domain DNS security",authentication:"Email authentication",phishing:"Phishing detection",attachments:"Attachment security",reports:"Scan reports","linkedin-scraper":"LinkedIn profile link scraper"};
     const descriptions={
       dashboard:"Choose a focused tool for email validation, spam classification and message security analysis.",
       email:"Check address syntax and public domain mail-routing records. Individual mailbox existence and recent activity remain unverified.",
@@ -21,7 +21,8 @@
       authentication:"Parse the receiving mail server's reported SPF, DKIM and DMARC results from original message headers.",
       phishing:"Review offline signals for credential requests, payment pressure, urgency and impersonation language.",
       attachments:"Inspect attachment filenames and related message language without uploading or opening files.",
-      reports:"Review aggregate classification counters and recent privacy-minimized scan summaries stored only in this browser."
+      reports:"Review aggregate classification counters and recent privacy-minimized scan summaries stored only in this browser.",
+      "linkedin-scraper":"Extract LinkedIn profile links visible in the HTML returned by publicly accessible LinkedIn pages. No login or access-control bypass."
     };
     const heading=document.querySelector(".hero h1");
     const intro=document.querySelector(".hero .intro");
@@ -277,6 +278,90 @@ emailFinderForm.addEventListener("submit",async event=>{
     button.disabled=false;
     button.textContent="Find public emails ↗";
   }
+});
+
+const linkedinScraperForm=$("linkedin-scraper-form");
+if(linkedinScraperForm){
+  linkedinScraperForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button=$("linkedin-scraper-button");
+    const error=$("linkedin-scraper-error");
+    const results=$("linkedin-scraper-results");
+    error.classList.add("hide");
+    results.classList.add("hide");
+    const pageUrls=$("linkedin-page-urls").value.split(/\\r?\\n/).map(value=>value.trim()).filter(Boolean);
+    if(!pageUrls.length||pageUrls.length>5){
+      error.textContent="Enter between one and five LinkedIn page URLs, one per line.";
+      error.classList.remove("hide");
+      return;
+    }
+    button.disabled=true;
+    button.textContent="Inspecting public pages…";
+    try{
+      const data=await post("/api/linkedin/extract-profile-links",{page_urls:pageUrls});
+      $("linkedin-profile-count").textContent=String(data.profile_count||0);
+      $("linkedin-scraper-summary").textContent=(data.pages_scanned||0)+" of "+(data.pages_submitted||0)+" pages scanned. "+(data.profile_count||0)+" unique profile links found.";
+      $("linkedin-scraper-privacy").textContent=data.privacy||"Public page content only.";
+      const links=$("linkedin-profile-links");
+      links.replaceChildren();
+      (data.profile_links||[]).forEach(url=>{
+        const row=document.createElement("div");
+        row.className="linkedin-profile-link";
+        const anchor=document.createElement("a");
+        anchor.href=url;
+        anchor.target="_blank";
+        anchor.rel="noopener noreferrer";
+        anchor.textContent=url;
+        const copy=document.createElement("button");
+        copy.type="button";
+        copy.className="finder-copy";
+        copy.textContent="Copy";
+        copy.addEventListener("click",async()=>{
+          try{await navigator.clipboard.writeText(url);copy.textContent="Copied";}
+          catch(_error){copy.textContent="Copy unavailable";}
+        });
+        row.append(anchor,copy);
+        links.append(row);
+      });
+      if(!(data.profile_links||[]).length){
+        const empty=document.createElement("p");
+        empty.className="sidebar-empty";
+        empty.textContent="No publicly visible LinkedIn profile links were found in the returned page HTML.";
+        links.append(empty);
+      }
+      const pages=$("linkedin-page-results");
+      pages.replaceChildren();
+      (data.pages||[]).forEach(page=>{
+        const item=document.createElement("div");
+        item.className="linkedin-page-result";
+        const url=document.createElement("a");
+        url.href=page.page_url;
+        url.target="_blank";
+        url.rel="noopener noreferrer";
+        url.textContent=page.page_url;
+        const status=document.createElement("b");
+        status.textContent=String(page.status||"unknown").replaceAll("_"," ").toUpperCase();
+        const note=document.createElement("p");
+        note.textContent=page.message||"";
+        item.append(url,status,note);
+        pages.append(item);
+      });
+      results.classList.remove("hide");
+    }catch(problem){
+      error.textContent=problem.message||"Unable to inspect the submitted LinkedIn pages.";
+      error.classList.remove("hide");
+    }finally{
+      button.disabled=false;
+      button.textContent="Extract profile links ↗";
+    }
+  });
+}
+const copyLinkedinAll=$("linkedin-copy-all");
+if(copyLinkedinAll)copyLinkedinAll.addEventListener("click",async()=>{
+  const links=[...$("linkedin-profile-links").querySelectorAll("a")].map(link=>link.href);
+  if(!links.length)return;
+  try{await navigator.clipboard.writeText(links.join("\\n"));copyLinkedinAll.textContent="Copied";}
+  catch(_error){copyLinkedinAll.textContent="Copy unavailable";}
 });
 
 const HISTORY_KEY="synvoraith.scanHistory.v1";
