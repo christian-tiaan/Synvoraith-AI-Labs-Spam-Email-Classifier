@@ -422,8 +422,16 @@ function renderLinkedInProfileData(records){
       profileCell.append(link);
     }else profileCell.textContent="—";
     row.append(profileCell);
+    const connectionDateCell=document.createElement("td");
+    connectionDateCell.textContent=String(record.connection_date||"—");
+    row.append(connectionDateCell);
+    const sourceCell=document.createElement("td");
+    const sourceLabels={linkedin_connections_csv:"Connections CSV",authorized_csv_import:"Authorized CSV",public_profile_html:"Public HTML"};
+    sourceCell.textContent=sourceLabels[record.source]||String(record.source||"Unknown").replaceAll("_"," ");
+    row.append(sourceCell);
     const statusCell=document.createElement("td");
     statusCell.textContent=String(record.status||"imported").replaceAll("_"," ");
+    if(record.data_context)statusCell.title=record.data_context;
     row.append(statusCell);
     body.append(row);
   });
@@ -468,7 +476,7 @@ if(profileInspectForm)profileInspectForm.addEventListener("submit",async event=>
 const profileDataExport=$("linkedin-profile-data-export");
 if(profileDataExport)profileDataExport.addEventListener("click",()=>{
   if(!linkedinProfileDataRecords.length)return;
-  const fields=["full_name","headline","company","location","email","profile_url","status","source"];
+  const fields=["full_name","headline","company","location","email","profile_url","connection_date","source","status","data_context"];
   const quote=value=>'"'+String(value??"").replaceAll('"','""')+'"';
   const csv=[fields.join(","),...linkedinProfileDataRecords.map(record=>fields.map(key=>quote(record[key])).join(","))].join("\r\n");
   const blob=new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"});
