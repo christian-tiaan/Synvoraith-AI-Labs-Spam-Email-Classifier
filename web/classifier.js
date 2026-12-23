@@ -293,8 +293,9 @@ if(linkedinCsvFile){
     }
     try{
       const content=await file.text();
-      const matches=content.match(/https?:\\/\\/(?:[a-z0-9-]+\\.)?linkedin\\.com\\/(?:in|pub)\\/[^\\s"'<>]+/gi)||[];
-      const urls=[...new Set(matches.map(value=>value.replace(/[),.;\\]]+$/g,"")).trim())];
+      const pattern=new RegExp("https?://(?:[a-z0-9-]+\\\\.)?linkedin\\\\.com/(?:in|pub)/[^\\\\s\\"'<>]+","gi");
+      const matches=content.match(pattern)||[];
+      const urls=[...new Set(matches.map(value=>value.replace(/[),.;\\]]+$/g,"").trim()))];
       if(!urls.length){
         status.textContent="No LinkedIn /in/ or /pub/ profile URLs were found in this CSV.";
         return;
@@ -303,7 +304,7 @@ if(linkedinCsvFile){
         status.textContent="Found "+urls.length+" profile URLs. This importer accepts up to 500 per batch; split the CSV into smaller files.";
         return;
       }
-      $("linkedin-page-urls").value=urls.join("\\n");
+      $("linkedin-page-urls").value=urls.join("\n");
       status.textContent="Imported "+urls.length+" unique LinkedIn profile URL(s) from "+file.name+". Review the links, then select Import / validate profile links.";
     }catch(_error){
       status.textContent="Could not read this CSV file. Try exporting it as UTF-8 CSV.";
