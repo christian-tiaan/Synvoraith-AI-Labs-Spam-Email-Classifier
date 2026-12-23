@@ -133,7 +133,10 @@ def main() -> None:
             "https://www.linkedin.com/in/example-profile/\\n"
             "https://www.linkedin.com/in/another-profile/"
         )
-        expect(page.locator("#linkedin-page-urls")).to_contain_text("another-profile")
+        expect(page.locator("#linkedin-page-urls")).to_have_value(\
+            "https://www.linkedin.com/in/example-profile/\\n"\
+            "https://www.linkedin.com/in/another-profile/"\
+        )
         page.screenshot(path=str(ARTIFACTS / "linkedin-scraper-desktop.png"), full_page=True)
 
         # The dedicated page must remain usable on a narrow mobile viewport.
