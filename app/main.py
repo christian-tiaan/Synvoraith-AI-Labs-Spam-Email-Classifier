@@ -15,7 +15,7 @@ from app.outlook_activity import router as outlook_activity_router
 from app.email_finder import find_email_candidates
 from app.public_email_finder import find_public_emails
 from app.linkedin_link_scraper import extract_linkedin_profile_links
-from app.linkedin_profile_data import inspect_public_profile, parse_authorized_profile_csv
+from app.linkedin_profile_data import inspect_public_profile, parse_authorized_profile_csv, parse_user_supplied_profile_text
 from app.message_security import analyze_message_security
 from app.phishing_analysis import analyze_phishing_risk
 from app.attachment_analysis import analyze_attachments
@@ -132,6 +132,9 @@ class LinkedInProfileInspectRequest(BaseModel):
 class LinkedInProfileCsvRequest(BaseModel):
     csv_text:str=Field(min_length=1,max_length=5_000_000)
 
+class LinkedInPastedProfileRequest(BaseModel):
+    profile_text:str=Field(min_length=1,max_length=30_000)
+
 class AdminLoginRequest(BaseModel):
     password:str=Field(min_length=1,max_length=256)
 @app.on_event("startup")
@@ -209,6 +212,14 @@ def linkedin_inspect_profiles(payload:LinkedInProfileInspectRequest):
 def linkedin_import_profile_csv(payload:LinkedInProfileCsvRequest):
     try:
         return parse_authorized_profile_csv(payload.csv_text)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+@app.post("/api/linkedin/parse-profile-text")
+def linkedin_parse_profile_text(payload:LinkedInPastedProfileRequest):
+    try:
+        record=parse_user_supplied_profile_text(payload.profile_text)
+        return {"record_count":1,"records":[record],"source":"user_pasted_profile_text","message":"Parsed only the text supplied by the user; verify the extracted fields."}
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
