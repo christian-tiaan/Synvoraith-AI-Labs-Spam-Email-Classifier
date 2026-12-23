@@ -625,3 +625,16 @@ body:not([data-page="dashboard"]) #lead-generation-tools{display:none}
 .linkedin-import-box label{display:block;margin-bottom:9px;font:10px 'DM Mono',monospace;letter-spacing:.06em;color:#b8c5d8}
 .linkedin-import-box input[type=file]{display:block;width:100%;max-width:100%;padding:10px;border:1px solid #34445b;border-radius:7px;background:#0b1423;color:#dce6f4;font-size:12px}
 .linkedin-import-box .privacy{margin:9px 0 0;font-size:11px;line-height:1.55}
+\n
+/* Dedicated LinkedIn profile data workspace */
+body[data-page="linkedin-profile-data"] #tool-directory,
+body[data-page="linkedin-profile-data"] #email-check-panel,
+body[data-page="linkedin-profile-data"] #email-finder-panel,
+body[data-page="linkedin-profile-data"] #classifier,
+body[data-page="linkedin-profile-data"] .stats,
+body[data-page="linkedin-profile-data"] #model-evaluation,
+body[data-page="linkedin-profile-data"] #scan-history,
+body[data-page="linkedin-profile-data"] .about,
+body[data-page="linkedin-profile-data"] #lead-generation-tools,
+body[data-page="linkedin-profile-data"] #linkedin-scraper-panel{display:none!important}
+body[data-page="linkedin-profile-data"] #linkedin-profile-data-panel{display:block!important;visibility:visible!important;opacity:1!important}
