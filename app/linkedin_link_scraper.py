@@ -79,7 +79,14 @@ def extract_linkedin_profile_links(page_urls: list[str]) -> dict:
     all_profiles: set[str] = set()
     with httpx.Client(timeout=TIMEOUT, follow_redirects=False, verify=True, trust_env=False, headers=headers) as client:
         for page_url in normalized:
-            host = (urlparse(page_url).hostname or "").lower()
+            parsed_page = urlparse(page_url)
+            if PROFILE_PATH.match(parsed_page.path):
+                profile = _profile_url(page_url, page_url)
+                if profile:
+                    all_profiles.add(profile)
+                    results.append({"page_url": page_url, "status": "profile_url", "profile_links": [profile], "message": "This input is already a LinkedIn profile URL, so it was added directly."})
+                    continue
+            host = (parsed_page.hostname or "").lower()
             if not _public_host(host):
                 results.append({"page_url": page_url, "status": "blocked", "profile_links": [], "message": "The page host did not resolve exclusively to public IP addresses."})
                 continue
@@ -118,7 +125,7 @@ def extract_linkedin_profile_links(page_urls: list[str]) -> dict:
     profiles = sorted(all_profiles)
     return {
         "pages_submitted": len(normalized),
-        "pages_scanned": sum(item["status"] == "scanned" for item in results),
+        "pages_scanned": sum(item["status"] in {"scanned", "profile_url"} for item in results),
         "profile_count": len(profiles),
         "profile_links": profiles,
         "pages": results,
