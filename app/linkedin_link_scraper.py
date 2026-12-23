@@ -9,7 +9,7 @@ import ipaddress
 import re
 import socket
 from html.parser import HTMLParser
-from urllib.parse import urljoin, urlparse, urlunparse
+from urllib.parse import parse_qs, urljoin, urlparse, urlunparse
 
 import httpx
 
@@ -80,6 +80,15 @@ def extract_linkedin_profile_links(page_urls: list[str]) -> dict:
     with httpx.Client(timeout=TIMEOUT, follow_redirects=False, verify=True, trust_env=False, headers=headers) as client:
         for page_url in normalized:
             parsed_page = urlparse(page_url)
+            if parsed_page.path.rstrip("/") == "/search/results/people":
+                keywords = " ".join(parse_qs(parsed_page.query).get("keywords", [""])[0].split())
+                message = (
+                    "This is a LinkedIn People search URL, not a profile URL. "
+                    + (f"Search keyword detected: {keywords!r}. " if keywords else "The keywords parameter is blank, so this link does not specify a people search. ")
+                    + "This tool cannot automatically collect LinkedIn search-result profiles. Open the search in LinkedIn and use an authorized LinkedIn API or an approved export/import workflow."
+                )
+                results.append({"page_url": page_url, "status": "search_page_not_supported", "profile_links": [], "message": message})
+                continue
             if PROFILE_PATH.match(parsed_page.path):
                 profile = _profile_url(page_url, page_url)
                 if profile:
