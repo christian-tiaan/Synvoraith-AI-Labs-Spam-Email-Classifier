@@ -19,6 +19,15 @@ class LinkedInLinkParserTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             _public_linkedin_url("http://linkedin.com/in/person")
 
+    def test_people_search_url_is_identified_and_blank_keywords_reported(self):
+        from app.linkedin_link_scraper import extract_linkedin_profile_links
+        result = extract_linkedin_profile_links([
+            "https://www.linkedin.com/search/results/people/?keywords=%20%20&origin=SWITCH_SEARCH_VERTICAL"
+        ])
+        self.assertEqual(result["profile_count"], 0)
+        self.assertEqual(result["pages"][0]["status"], "search_page_not_supported")
+        self.assertIn("keywords parameter is blank", result["pages"][0]["message"])
+
     def test_profile_url_input_is_returned_directly_without_network_access(self):
         from app.linkedin_link_scraper import extract_linkedin_profile_links
         result = extract_linkedin_profile_links(["https://www.linkedin.com/in/alex-example/"])
