@@ -130,12 +130,12 @@ def main() -> None:
         expect(page.locator("#linkedin-page-urls")).to_be_visible()
         expect(page.locator("#linkedin-scraper-button")).to_be_visible()
         page.locator("#linkedin-page-urls").fill(
-            "https://www.linkedin.com/in/example-profile/\\n"
+            "https://www.linkedin.com/in/example-profile/\n"
             "https://www.linkedin.com/in/another-profile/"
         )
-        expect(page.locator("#linkedin-page-urls")).to_have_value(\
-            "https://www.linkedin.com/in/example-profile/\\n"\
-            "https://www.linkedin.com/in/another-profile/"\
+        expect(page.locator("#linkedin-page-urls")).to_have_value(
+            "https://www.linkedin.com/in/example-profile/\n"
+            "https://www.linkedin.com/in/another-profile/"
         )
         page.screenshot(path=str(ARTIFACTS / "linkedin-scraper-desktop.png"), full_page=True)
 
