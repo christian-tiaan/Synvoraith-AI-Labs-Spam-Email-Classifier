@@ -453,7 +453,7 @@ if(profileInspectForm)profileInspectForm.addEventListener("submit",async event=>
   const error=$("linkedin-profile-data-error");
   error.classList.add("hide");
   const profileUrls=$("linkedin-profile-urls").value.split(/\r?\n/).map(value=>value.trim()).filter(Boolean);
-  if(!profileUrls.length||profileUrls.length>50){error.textContent="Enter between one and 50 LinkedIn profile URLs.";error.classList.remove("hide");return;}
+  if(!profileUrls.length||profileUrls.length>10){error.textContent="Enter between one and 10 LinkedIn profile URLs.";error.classList.remove("hide");return;}
   button.disabled=true;button.textContent="Inspecting public metadata…";
   try{
     const data=await post("/api/linkedin/inspect-profiles",{profile_urls:profileUrls});
