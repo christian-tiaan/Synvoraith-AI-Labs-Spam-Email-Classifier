@@ -614,3 +614,8 @@ body[data-page="linkedin-scraper"] #model-evaluation,
 body[data-page="linkedin-scraper"] #scan-history,
 body[data-page="linkedin-scraper"] .about{display:none}
 body[data-page="linkedin-scraper"] #linkedin-scraper-panel{display:block}
+
+
+/* Dedicated lead-generation section on the workspace dashboard. */
+.lead-generation-section{margin:34px 0 42px;padding-top:8px;border-top:1px solid var(--line,#253047)}
+body:not([data-page="dashboard"]) #lead-generation-tools{display:none}
