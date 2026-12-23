@@ -1,18 +1,20 @@
 // Lightweight multi-page navigation: each tool has its own URL and view.
 (function(){
-  const allowed=["dashboard","email","email-finder","classifier","security","dns","authentication","phishing","attachments","reports","linkedin-scraper"];
+  const allowed=["dashboard","email","email-finder","classifier","security","dns","authentication","phishing","attachments","reports","linkedin-scraper","linkedin-profile-data"];
   function current(){const value=new URLSearchParams(location.search).get("page")||"dashboard";return allowed.includes(value)?value:"dashboard";}
   function render(){
     const page=current();
     document.body.dataset.page=page;
     const linkedinPanel=document.getElementById("linkedin-scraper-panel");
     if(linkedinPanel) linkedinPanel.style.setProperty("display",page==="linkedin-scraper"?"block":"none","important");
+    const linkedinDataPanel=document.getElementById("linkedin-profile-data-panel");
+    if(linkedinDataPanel) linkedinDataPanel.style.setProperty("display",page==="linkedin-profile-data"?"block":"none","important");
     document.querySelectorAll("[data-page-link]").forEach(link=>{
       const active=link.dataset.pageLink===page;
       link.classList.toggle("active",active);
       if(active) link.setAttribute("aria-current","page"); else link.removeAttribute("aria-current");
     });
-    const titles={dashboard:"Email Intelligence Workspace",email:"Email validation","email-finder":"Email Finder",classifier:"Spam email classifier",security:"Sender & link security",dns:"Domain DNS security",authentication:"Email authentication",phishing:"Phishing detection",attachments:"Attachment security",reports:"Scan reports","linkedin-scraper":"LinkedIn profile link scraper"};
+    const titles={dashboard:"Email Intelligence Workspace",email:"Email validation","email-finder":"Email Finder",classifier:"Spam email classifier",security:"Sender & link security",dns:"Domain DNS security",authentication:"Email authentication",phishing:"Phishing detection",attachments:"Attachment security",reports:"Scan reports","linkedin-scraper":"LinkedIn profile link scraper","linkedin-profile-data":"LinkedIn profile data extractor"};
     const descriptions={
       dashboard:"Choose a focused tool for email validation, spam classification and message security analysis.",
       email:"Check address syntax and public domain mail-routing records. Individual mailbox existence and recent activity remain unverified.",
