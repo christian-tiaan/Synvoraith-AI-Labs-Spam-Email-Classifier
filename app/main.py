@@ -15,6 +15,7 @@ from app.outlook_activity import router as outlook_activity_router
 from app.email_finder import find_email_candidates
 from app.public_email_finder import find_public_emails
 from app.linkedin_link_scraper import extract_linkedin_profile_links
+from app.linkedin_profile_data import inspect_public_profile, parse_authorized_profile_csv
 from app.message_security import analyze_message_security
 from app.phishing_analysis import analyze_phishing_risk
 from app.attachment_analysis import analyze_attachments
@@ -118,6 +119,19 @@ class LinkedInLinkScraperRequest(BaseModel):
             raise ValueError("A maximum of 500 LinkedIn profile URLs can be imported at once.")
         return cleaned
 
+class LinkedInProfileInspectRequest(BaseModel):
+    profile_urls:list[str]=Field(min_length=1,max_length=50)
+
+    @field_validator("profile_urls", mode="before")
+    @classmethod
+    def clean_profile_urls(cls, value):
+        if not isinstance(value, list) or not all(isinstance(item, str) and item.strip() for item in value):
+            raise ValueError("Every profile URL must be a non-empty string.")
+        return list(dict.fromkeys(item.strip() for item in value))
+
+class LinkedInProfileCsvRequest(BaseModel):
+    csv_text:str=Field(min_length=1,max_length=5_000_000)
+
 class AdminLoginRequest(BaseModel):
     password:str=Field(min_length=1,max_length=256)
 @app.on_event("startup")
@@ -172,6 +186,29 @@ def email_find_public(payload:PublicEmailFinderRequest):
 def linkedin_extract_profile_links(payload:LinkedInLinkScraperRequest):
     try:
         return extract_linkedin_profile_links(payload.page_urls)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+@app.post("/api/linkedin/inspect-profiles")
+def linkedin_inspect_profiles(payload:LinkedInProfileInspectRequest):
+    results=[]
+    for profile_url in payload.profile_urls:
+        try:
+            results.append(inspect_public_profile(profile_url))
+        except ValueError as exc:
+            results.append({"profile_url":profile_url,"status":"invalid_url","message":str(exc)})
+    return {
+        "requested":len(payload.profile_urls),
+        "extracted":sum(item.get("status")=="extracted" for item in results),
+        "restricted":sum(item.get("status") in {"restricted","redirect_blocked","blocked"} for item in results),
+        "records":results,
+        "privacy":"Only publicly returned profile HTML is inspected. No login, cookies, session tokens, access-control bypass or anti-bot evasion is used."
+    }
+
+@app.post("/api/linkedin/import-profile-csv")
+def linkedin_import_profile_csv(payload:LinkedInProfileCsvRequest):
+    try:
+        return parse_authorized_profile_csv(payload.csv_text)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
