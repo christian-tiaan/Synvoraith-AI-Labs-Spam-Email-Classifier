@@ -67,7 +67,8 @@ def main() -> int:
                         f"{source_url}"
                     )
                     return 1
-                relative = source_url.removeprefix("/assets/")
+                asset_path = source_url.split("?", 1)[0]
+                relative = asset_path.removeprefix("/assets/")
                 source_path = (WEB / relative).resolve()
                 try:
                     source_path.relative_to(WEB.resolve())
