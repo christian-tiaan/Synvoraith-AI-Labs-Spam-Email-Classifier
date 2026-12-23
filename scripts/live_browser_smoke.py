@@ -122,23 +122,30 @@ def main() -> None:
             "Mailbox activity must require the owner's authenticated browser session."
         )
 
-        # Verify the dedicated business Email Finder view and candidate generation UI.
-        # Restore the desktop viewport after the mobile responsive check so the
-        # artifact name accurately reflects the captured viewport.
+        # Verify the LinkedIn public profile-link scraper page and controls.
         page.set_viewport_size({"width": 1440, "height": 1000})
-        page.goto(f"{BASE_URL}/?page=email-finder", wait_until="networkidle")
-        finder_width = page.evaluate("document.documentElement.scrollWidth")
-        assert finder_width <= 1440, (
-            f"Email Finder desktop page overflows horizontally: {finder_width}px."
+        page.goto(f"{BASE_URL}/?page=linkedin-scraper", wait_until="networkidle")
+        expect(page.locator("body")).to_have_attribute("data-page", "linkedin-scraper")
+        expect(page.locator("#linkedin-scraper-panel")).to_be_visible()
+        expect(page.locator("#linkedin-page-urls")).to_be_visible()
+        expect(page.locator("#linkedin-scraper-button")).to_be_visible()
+        page.locator("#linkedin-page-urls").fill(
+            "https://www.linkedin.com/in/example-profile/\\n"
+            "https://www.linkedin.com/in/another-profile/"
         )
-        expect(page.locator("#email-finder-form")).to_be_visible()
-        page.locator("#finder-full-name").fill("Jane Doe")
-        page.locator("#finder-company-domain").fill("example.com")
-        page.locator("#email-finder-button").click()
-        expect(page.locator("#finder-candidate-rows tr")).to_have_count(8, timeout=30000)
-        expect(page.locator("#finder-candidate-rows")).to_contain_text("jane.doe@example.com")
-        expect(page.locator("#finder-candidate-rows")).to_contain_text("NOT VERIFIED")
-        page.screenshot(path=str(ARTIFACTS / "email-finder-desktop.png"), full_page=True)
+        expect(page.locator("#linkedin-page-urls")).to_contain_text("another-profile")
+        page.screenshot(path=str(ARTIFACTS / "linkedin-scraper-desktop.png"), full_page=True)
+
+        # The dedicated page must remain usable on a narrow mobile viewport.
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.reload(wait_until="networkidle")
+        expect(page.locator("#linkedin-scraper-panel")).to_be_visible()
+        mobile_width = page.evaluate("document.documentElement.scrollWidth")
+        assert mobile_width <= 390, (
+            f"LinkedIn scraper page overflows horizontally: {mobile_width}px."
+        )
+        page.screenshot(path=str(ARTIFACTS / "linkedin-scraper-mobile.png"), full_page=True)
+
         assert not errors, "Browser JavaScript errors: " + "; ".join(errors)
         browser.close()
 
