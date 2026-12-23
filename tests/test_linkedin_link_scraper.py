@@ -35,6 +35,20 @@ class LinkedInLinkParserTests(unittest.TestCase):
         self.assertEqual(result["profile_links"], ["https://www.linkedin.com/in/alex-example/"])
         self.assertEqual(result["pages"][0]["status"], "profile_url")
 
+    def test_bulk_profile_urls_are_collected_without_network_access(self):
+        from app.linkedin_link_scraper import extract_linkedin_profile_links
+        urls = [f"https://www.linkedin.com/in/person-{index}/" for index in range(25)]
+        result = extract_linkedin_profile_links(urls)
+        self.assertEqual(result["profile_count"], 25)
+        self.assertEqual(result["pages_scanned"], 25)
+        self.assertTrue(all(page["status"] == "profile_url" for page in result["pages"]))
+
+    def test_rejects_more_than_five_non_profile_pages(self):
+        from app.linkedin_link_scraper import extract_linkedin_profile_links
+        urls = [f"https://www.linkedin.com/company/example-{index}/" for index in range(6)]
+        with self.assertRaises(ValueError):
+            extract_linkedin_profile_links(urls)
+
     def test_ignores_non_profile_links(self):
         self.assertIsNone(_profile_url("https://www.linkedin.com/company/example/", "https://www.linkedin.com/in/source/"))
         self.assertIsNone(_profile_url("https://example.com/in/person", "https://www.linkedin.com/in/source/"))
