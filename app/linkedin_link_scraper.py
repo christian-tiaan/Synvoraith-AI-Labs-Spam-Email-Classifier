@@ -108,8 +108,9 @@ def extract_linkedin_profile_links(page_urls: list[str]) -> dict:
                     if response.status_code in {301, 302, 303, 307, 308}:
                         results.append({"page_url": page_url, "status": "redirect_blocked", "profile_links": [], "message": "Redirects are not followed. Open the public page directly and submit its final LinkedIn URL."})
                         continue
-                    if response.status_code in {401, 403, 429}:
-                        results.append({"page_url": page_url, "status": "restricted", "profile_links": [], "message": "LinkedIn did not make this page publicly accessible. Sign-in, access controls and rate limits are not bypassed."})
+                    if response.status_code in {401, 403, 429, 999}:
+                        detail = "LinkedIn returned HTTP 999, so its automated-request protection refused this request." if response.status_code == 999 else "LinkedIn did not make this page publicly accessible."
+                        results.append({"page_url": page_url, "status": "restricted", "http_status": response.status_code, "profile_links": [], "message": detail + " Sign-in, access controls and rate limits are not bypassed."})
                         continue
                     if response.status_code != 200:
                         results.append({"page_url": page_url, "status": "unavailable", "profile_links": [], "message": f"Page returned HTTP {response.status_code}."})
