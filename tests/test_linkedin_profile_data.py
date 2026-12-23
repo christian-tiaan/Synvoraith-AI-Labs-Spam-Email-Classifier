@@ -33,8 +33,8 @@ class LinkedInProfileMetadataParserTests(unittest.TestCase):
 
     def test_imports_connections_export_date_and_marks_role_context(self):
         result = parse_authorized_profile_csv(
-            "First Name,Last Name,URL,Email Address,Company,Position,Connected On\\n"
-            "Alex,Example,https://www.linkedin.com/in/alex-example/,alex@example.com,Example Labs,Founder,12 Jan 2024\\n"
+            "First Name,Last Name,URL,Email Address,Company,Position,Connected On\n"
+            "Alex,Example,https://www.linkedin.com/in/alex-example/,alex@example.com,Example Labs,Founder,12 Jan 2024\n"
         )
         record = result["records"][0]
         self.assertEqual(record["connection_date"], "12 Jan 2024")
