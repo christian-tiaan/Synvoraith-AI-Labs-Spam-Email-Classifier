@@ -326,7 +326,7 @@ if(linkedinScraperForm){
       if(!(data.profile_links||[]).length){
         const empty=document.createElement("p");
         empty.className="sidebar-empty";
-        empty.textContent="No publicly visible LinkedIn profile links were found in the returned page HTML.";
+        empty.textContent=(data.pages||[]).some(page=>page.status==="search_page_not_supported")?"LinkedIn People search results cannot be collected automatically by this tool. See the page status below for details.":"No profile URLs were supplied or found in accessible public page HTML.";
         links.append(empty);
       }
       const pages=$("linkedin-page-results");
