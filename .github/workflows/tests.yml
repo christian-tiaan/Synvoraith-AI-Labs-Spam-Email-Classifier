@@ -49,6 +49,7 @@ jobs:
         run: |
           python - <<'PY'
           import json
+          import os
           import time
           import urllib.error
           import urllib.request
@@ -69,6 +70,12 @@ jobs:
                       health = json.loads(response.read().decode("utf-8"))
                   if health.get("status") != "ok":
                       raise RuntimeError(f"Health endpoint not ready: {health}")
+                  expected_commit = os.environ.get("GITHUB_SHA", "")
+                  if expected_commit and health.get("build_commit") != expected_commit:
+                      raise RuntimeError(
+                          "Waiting for the matching Render revision: "
+                          f"expected {expected_commit}, received {health.get('build_commit')}"
+                      )
                   finder_req = urllib.request.Request(
                       base + "/?page=email-finder",
                       headers={"User-Agent": "Synvoraith-Live-Smoke-Test"},
