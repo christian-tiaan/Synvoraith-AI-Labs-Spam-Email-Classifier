@@ -184,6 +184,7 @@ def parse_authorized_profile_csv(csv_text: str) -> dict:
                     profile = ""
                 else:
                     profile = "https://www.linkedin.com" + re.sub(r"/+$", "", parsed.path) + "/"
+            is_connections_export = "connectedon" in row or ("firstname" in row and "lastname" in row and "url" in row)
             record = {
                 "full_name": _clean(name, 160),
                 "headline": _clean(row.get("headline") or row.get("position") or row.get("jobtitle"), 300),
@@ -191,10 +192,12 @@ def parse_authorized_profile_csv(csv_text: str) -> dict:
                 "location": _clean(row.get("location"), 160),
                 "profile_url": profile,
                 "email": _clean(row.get("emailaddress") or row.get("email"), 254),
-                "source": "authorized_csv_import",
+                "connection_date": _clean(row.get("connectedon") or row.get("connectiondate"), 80),
+                "source": "linkedin_connections_csv" if is_connections_export else "authorized_csv_import",
                 "status": "imported",
+                "data_context": "Connection-export company and position values may reflect the time of connection, not the person's current role." if is_connections_export else "Imported from the user-provided CSV; values are not independently verified.",
             }
-            if not any(record[key] for key in ("full_name", "headline", "company", "location", "profile_url", "email")):
+            if not any(record[key] for key in ("full_name", "headline", "company", "location", "profile_url", "email", "connection_date")):
                 continue
             key = (record["profile_url"].casefold(), record["email"].casefold(), record["full_name"].casefold())
             if key in seen:
@@ -208,5 +211,5 @@ def parse_authorized_profile_csv(csv_text: str) -> dict:
     return {
         "record_count": len(rows),
         "records": rows,
-        "fields_note": "CSV fields are imported only when present in the supplied file. LinkedIn Connections exports commonly contain name, profile URL, email, company and position; they do not necessarily include full experience, education or skills.",
+        "fields_note": "Only columns present in the supplied CSV are imported. Connections exports may include First Name, Last Name, URL, Email Address, Company, Position and Connected On. Company and Position in a Connections export may be stale and are not treated as verified current profile details. Connections exports do not necessarily include full experience, education or skills.",
     }
