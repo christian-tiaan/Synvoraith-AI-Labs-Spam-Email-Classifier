@@ -164,11 +164,20 @@ def parse_authorized_profile_csv(csv_text: str) -> dict:
         rows = []
         seen = set()
         for raw in reader:
-            row = {re.sub(r"[^a-z0-9]", "", (key or "").casefold()): _clean(value, 500) for key, value in raw.items() if key}
+            if None in raw:
+                raise ValueError("A CSV row contains more values than its header. Re-export the file as a standard CSV.")
+            row = {
+                re.sub(r"[^a-z0-9]", "", (key or "").casefold()): _clean(value, 500)
+                for key, value in raw.items()
+                if key
+            }
             first = row.get("firstname", row.get("first", ""))
             last = row.get("lastname", row.get("last", ""))
             name = row.get("fullname") or " ".join(part for part in (first, last) if part)
-            profile = row.get("url") or row.get("profileurl") or row.get("linkedinurl") or row.get("publicprofileurl") or ""
+            profile = (
+                row.get("url") or row.get("profileurl") or row.get("linkedinurl")
+                or row.get("publicprofileurl") or row.get("linkedinprofileurl") or ""
+            )
             if profile:
                 parsed = urlparse(profile)
                 if parsed.scheme != "https" or (parsed.hostname or "").lower() not in LINKEDIN_HOSTS or not PROFILE_PATH.match(parsed.path):
