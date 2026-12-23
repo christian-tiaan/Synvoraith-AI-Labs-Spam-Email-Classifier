@@ -129,6 +129,17 @@ def inspect_public_profile(profile_url: str) -> dict:
     title = _clean(parser.meta.get("og:title") or parser.meta.get("twitter:title"), 300)
     description = _clean(parser.meta.get("og:description") or parser.meta.get("description") or parser.meta.get("twitter:description"), 1000)
 
+    # LinkedIn may return a sign-in/join page with HTTP 200 instead of a profile.
+    # Never mislabel generic login metadata as a successfully extracted person.
+    login_markers = ("sign in", "join linkedin", "log in", "authwall")
+    page_identity = f"{title} {description}".casefold()
+    if any(marker in page_identity for marker in login_markers):
+        return {
+            "profile_url": normalized,
+            "status": "restricted",
+            "message": "LinkedIn returned a sign-in or join page instead of public profile metadata. Import an authorized LinkedIn export to obtain available profile fields.",
+        }
+
     if not data.get("full_name") and title:
         # LinkedIn titles often append a site suffix; remove it without inventing fields.
         name = re.split(r"\s*[|·]\s*LinkedIn\s*$", title, flags=re.I)[0].strip()
