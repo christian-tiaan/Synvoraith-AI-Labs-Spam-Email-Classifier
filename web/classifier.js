@@ -430,8 +430,15 @@ function renderLinkedInProfileData(records){
     sourceCell.textContent=sourceLabels[record.source]||String(record.source||"Unknown").replaceAll("_"," ");
     row.append(sourceCell);
     const statusCell=document.createElement("td");
-    statusCell.textContent=String(record.status||"imported").replaceAll("_"," ");
-    if(record.data_context)statusCell.title=record.data_context;
+    const statusLabel=document.createElement("span");
+    statusLabel.textContent=String(record.status||"imported").replaceAll("_"," ");
+    statusCell.append(statusLabel);
+    if(record.data_context){
+      const contextNote=document.createElement("small");
+      contextNote.className="linkedin-data-context";
+      contextNote.textContent=record.data_context;
+      statusCell.append(contextNote);
+    }
     row.append(statusCell);
     body.append(row);
   });
