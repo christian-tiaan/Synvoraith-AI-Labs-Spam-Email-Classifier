@@ -124,3 +124,12 @@ The workspace includes a **LinkedIn Profile Link Scraper** under the tool direct
 - Page count and response size are bounded. Redirects are not followed.
 
 **Access limitation:** LinkedIn may return a sign-in wall, access restriction, rate limit, or other response instead of public profile HTML. The scraper does not sign in, use cookies/session tokens, bypass access controls, evade anti-bot systems, or collect private profile data. Restricted pages may therefore return no profile links. Use only pages you are authorized to inspect and comply with LinkedIn's terms.
+
+
+## LinkedIn lead generation: permitted profile URL import
+
+The dedicated Lead Generation section accepts up to 500 LinkedIn profile URLs per batch. Users can paste profile URLs or import a UTF-8 CSV up to 5 MB; the browser extracts LinkedIn `/in/` and `/pub/` URLs, removes duplicates, and sends only those URLs for normalization. Direct profile URLs are collected without requesting the profile pages, so LinkedIn HTTP 999/login-wall responses do not prevent URL import.
+
+The optional public-page inspector is limited to five non-profile pages per request and only extracts links from HTML LinkedIn makes publicly accessible. LinkedIn People search result pages are identified but not scraped. A People search URL with blank `keywords` does not specify a search term.
+
+This workflow imports profile links, not profile biographies, emails, employment histories, or other member data. Use LinkedIn-authorized APIs or approved exports for data collection; the tool does not use credentials, cookies, browser sessions, access-control bypasses, or anti-bot evasion.
