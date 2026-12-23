@@ -19,7 +19,7 @@ import httpx
 
 from app.linkedin_link_scraper import LINKEDIN_HOSTS, PROFILE_PATH, _public_host, _profile_url
 
-MAX_PROFILE_URLS = 50
+MAX_PROFILE_URLS = 10
 MAX_CSV_BYTES = 5_000_000
 TIMEOUT = 6.0
 
