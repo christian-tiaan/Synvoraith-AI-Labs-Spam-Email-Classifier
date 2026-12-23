@@ -289,7 +289,7 @@ if(linkedinScraperForm){
     const results=$("linkedin-scraper-results");
     error.classList.add("hide");
     results.classList.add("hide");
-    const pageUrls=$("linkedin-page-urls").value.split(/\\r?\\n/).map(value=>value.trim()).filter(Boolean);
+    const pageUrls=$("linkedin-page-urls").value.split(/\r?\n/).map(value=>value.trim()).filter(Boolean);
     if(!pageUrls.length||pageUrls.length>5){
       error.textContent="Enter between one and five LinkedIn page URLs, one per line.";
       error.classList.remove("hide");
