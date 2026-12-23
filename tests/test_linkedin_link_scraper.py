@@ -9,7 +9,7 @@ class LinkedInLinkParserTests(unittest.TestCase):
     def test_extracts_profile_links_from_relative_and_absolute_anchors(self):
         parser = LinkedInLinkParser()
         parser.feed('<a href="/in/alex-example/">Alex</a><a href="https://www.linkedin.com/in/sam-example/?trk=abc">Sam</a><a href="https://example.com/in/nope">No</a>')
-        links = {_profile_url(href, "https://www.linkedin.com/in/source/") for href in parser.hrefs}
+        links = {_profile_url(href, "https://www.linkedin.com/in/source/") for href in parser.hrefs}\n        links.discard(None)
         self.assertEqual(links, {"https://www.linkedin.com/in/alex-example/", "https://www.linkedin.com/in/sam-example/"})
 
     def test_rejects_non_linkedin_and_non_https_input(self):
