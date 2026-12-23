@@ -26,7 +26,8 @@
       phishing:"Review offline signals for credential requests, payment pressure, urgency and impersonation language.",
       attachments:"Inspect attachment filenames and related message language without uploading or opening files.",
       reports:"Review aggregate classification counters and recent privacy-minimized scan summaries stored only in this browser.",
-      "linkedin-scraper":"Extract LinkedIn profile links visible in the HTML returned by publicly accessible LinkedIn pages. No login or access-control bypass."
+      "linkedin-scraper":"Extract LinkedIn profile links visible in the HTML returned by publicly accessible LinkedIn pages. No login or access-control bypass.",
+      "linkedin-profile-data":"Inspect publicly exposed LinkedIn profile metadata or import authorized profile data from a CSV export."
     };
     const heading=document.querySelector(".hero h1");
     const intro=document.querySelector(".hero .intro");
@@ -469,8 +470,8 @@ if(profileDataExport)profileDataExport.addEventListener("click",()=>{
   if(!linkedinProfileDataRecords.length)return;
   const fields=["full_name","headline","company","location","email","profile_url","status","source"];
   const quote=value=>'"'+String(value??"").replaceAll('"','""')+'"';
-  const csv=[fields.join(","),...linkedinProfileDataRecords.map(record=>fields.map(key=>quote(record[key])).join(","))].join("\\r\\n");
-  const blob=new Blob(["\\ufeff",csv],{type:"text/csv;charset=utf-8"});
+  const csv=[fields.join(","),...linkedinProfileDataRecords.map(record=>fields.map(key=>quote(record[key])).join(","))].join("\r\n");
+  const blob=new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"});
   const url=URL.createObjectURL(blob);
   const anchor=document.createElement("a");anchor.href=url;anchor.download="synvoraith-linkedin-profile-data.csv";
   document.body.append(anchor);anchor.click();anchor.remove();URL.revokeObjectURL(url);
