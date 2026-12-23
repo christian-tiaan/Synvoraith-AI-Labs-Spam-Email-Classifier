@@ -104,7 +104,7 @@ class PublicEmailFinderRequest(BaseModel):
     def trim_public_finder_domain(cls, value):
         return value.strip() if isinstance(value, str) else value
 class LinkedInLinkScraperRequest(BaseModel):
-    page_urls:list[str]=Field(min_length=1,max_length=5)
+    page_urls:list[str]=Field(min_length=1,max_length=500)
 
     @field_validator("page_urls", mode="before")
     @classmethod
@@ -114,8 +114,8 @@ class LinkedInLinkScraperRequest(BaseModel):
         cleaned=[item.strip() for item in value if isinstance(item, str) and item.strip()]
         if len(cleaned) != len(value):
             raise ValueError("Every page URL must be a non-empty string.")
-        if len(cleaned)>5:
-            raise ValueError("A maximum of five pages can be scanned at once.")
+        if len(cleaned)>500:
+            raise ValueError("A maximum of 500 LinkedIn profile URLs can be imported at once.")
         return cleaned
 
 class AdminLoginRequest(BaseModel):
