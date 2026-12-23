@@ -426,7 +426,7 @@ function renderLinkedInProfileData(records){
     connectionDateCell.textContent=String(record.connection_date||"—");
     row.append(connectionDateCell);
     const sourceCell=document.createElement("td");
-    const sourceLabels={linkedin_connections_csv:"Connections CSV",authorized_csv_import:"Authorized CSV",public_profile_html:"Public HTML"};
+    const sourceLabels={linkedin_connections_csv:"Connections CSV",authorized_csv_import:"Authorized CSV",public_profile_html:"Public HTML",user_pasted_profile_text:"Pasted profile text"};
     sourceCell.textContent=sourceLabels[record.source]||String(record.source||"Unknown").replaceAll("_"," ");
     row.append(sourceCell);
     const statusCell=document.createElement("td");
@@ -460,6 +460,29 @@ if(profileCsvInput)profileCsvInput.addEventListener("change",async()=>{
     $("linkedin-profile-data-note").textContent=data.fields_note||"Only fields present in the CSV were imported.";
     status.textContent="Imported "+(data.record_count||0)+" profile/contact record(s).";
   }catch(problem){status.textContent=problem.message||"Could not import this CSV.";}
+});
+const pastedProfileButton=$("linkedin-profile-paste-button");
+if(pastedProfileButton)pastedProfileButton.addEventListener("click",async()=>{
+  const text=$("linkedin-profile-pasted-text").value.trim();
+  const status=$("linkedin-profile-paste-status");
+  const error=$("linkedin-profile-data-error");
+  error.classList.add("hide");
+  if(!text){status.textContent="Paste visible LinkedIn profile text first.";return;}
+  pastedProfileButton.disabled=true;
+  pastedProfileButton.textContent="Extracting pasted text…";
+  status.textContent="Parsing the text you supplied…";
+  try{
+    const data=await post("/api/linkedin/parse-profile-text",{profile_text:text});
+    renderLinkedInProfileData(data.records||[]);
+    $("linkedin-profile-data-summary").textContent="Extracted "+(data.record_count||0)+" record from text you pasted.";
+    $("linkedin-profile-data-note").textContent=data.message||"Verify the parsed fields against the original profile.";
+    status.textContent="Extraction complete. Review the fields below; no live LinkedIn request was made.";
+  }catch(problem){
+    status.textContent=problem.message||"Could not parse the pasted profile text.";
+  }finally{
+    pastedProfileButton.disabled=false;
+    pastedProfileButton.textContent="Extract from pasted text ↗";
+  }
 });
 const profileInspectForm=$("linkedin-profile-inspect-form");
 if(profileInspectForm)profileInspectForm.addEventListener("submit",async event=>{
