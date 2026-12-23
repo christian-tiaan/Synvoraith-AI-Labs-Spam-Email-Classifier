@@ -121,7 +121,7 @@
 
 <section id="linkedin-scraper-panel" class="panel linkedin-scraper-panel" aria-labelledby="linkedin-scraper-title">
   <div class="heading"><h2 id="linkedin-scraper-title">LinkedIn profile link scraper</h2><small>PUBLIC PAGE LINK EXTRACTION</small></div>
-  <p>Paste up to five LinkedIn profile URLs or public LinkedIn page URLs, one per line. Profile URLs are collected directly. Other public pages are inspected for profile links in the HTML LinkedIn returns.</p>
+  <p>Paste up to five LinkedIn profile URLs or public LinkedIn page URLs, one per line. Existing profile URLs are collected directly. LinkedIn People search pages are identified, but their member results cannot be automatically scraped here.</p>
   <form id="linkedin-scraper-form">
     <label for="linkedin-page-urls">LINKEDIN PROFILE OR PUBLIC PAGE URLS · ONE PER LINE</label>
     <textarea id="linkedin-page-urls" rows="5" maxlength="2500" placeholder="https://www.linkedin.com/in/example-profile/&#10;https://www.linkedin.com/in/another-profile/" required></textarea>
@@ -136,7 +136,7 @@
     <div id="linkedin-page-results" class="linkedin-page-results"></div>
     <p id="linkedin-scraper-privacy" class="privacy"></p>
   </section>
-  <p class="privacy">Important: this tool does not sign in to LinkedIn, use cookies or session tokens, bypass access controls, evade anti-bot systems, or scrape private data. LinkedIn may restrict public page access; restricted pages return no extracted links. Use only pages you are authorized to inspect and comply with LinkedIn's terms.</p>
+  <p class="privacy">Important: LinkedIn prohibits unauthorized scraping of its services. This tool does not automate People search results, sign in, use cookies or session tokens, bypass access controls, or evade anti-bot systems. Use an authorized LinkedIn API or approved data export workflow.</p>
 </section>
 
 <section id="classifier">
