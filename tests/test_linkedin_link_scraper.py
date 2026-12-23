@@ -19,6 +19,13 @@ class LinkedInLinkParserTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             _public_linkedin_url("http://linkedin.com/in/person")
 
+    def test_profile_url_input_is_returned_directly_without_network_access(self):
+        from app.linkedin_link_scraper import extract_linkedin_profile_links
+        result = extract_linkedin_profile_links(["https://www.linkedin.com/in/alex-example/"])
+        self.assertEqual(result["profile_count"], 1)
+        self.assertEqual(result["profile_links"], ["https://www.linkedin.com/in/alex-example/"])
+        self.assertEqual(result["pages"][0]["status"], "profile_url")
+
     def test_ignores_non_profile_links(self):
         self.assertIsNone(_profile_url("https://www.linkedin.com/company/example/", "https://www.linkedin.com/in/source/"))
         self.assertIsNone(_profile_url("https://example.com/in/person", "https://www.linkedin.com/in/source/"))
