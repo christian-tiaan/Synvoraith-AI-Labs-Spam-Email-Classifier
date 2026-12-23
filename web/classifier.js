@@ -360,7 +360,7 @@ const copyLinkedinAll=$("linkedin-copy-all");
 if(copyLinkedinAll)copyLinkedinAll.addEventListener("click",async()=>{
   const links=[...$("linkedin-profile-links").querySelectorAll("a")].map(link=>link.href);
   if(!links.length)return;
-  try{await navigator.clipboard.writeText(links.join("\\n"));copyLinkedinAll.textContent="Copied";}
+  try{await navigator.clipboard.writeText(links.join("\n"));copyLinkedinAll.textContent="Copied";}
   catch(_error){copyLinkedinAll.textContent="Copy unavailable";}
 });
 
