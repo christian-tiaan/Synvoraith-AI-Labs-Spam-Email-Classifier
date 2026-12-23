@@ -7,6 +7,7 @@ from app.linkedin_profile_data import (
     ProfileMetadataParser,
     _is_linkedin_authwall,
     parse_authorized_profile_csv,
+    parse_user_supplied_profile_text,
 )
 from app.main import app
 
@@ -72,6 +73,24 @@ class LinkedInProfileMetadataParserTests(unittest.TestCase):
         )
         self.assertEqual(result["records"][0]["profile_url"], "")
 
+
+    def test_parses_user_pasted_profile_text(self):
+        result = parse_user_supplied_profile_text(
+            "Alex Example\\nFounder at Example Labs\\n"
+            "Location: Chennai, Tamil Nadu\\nEmail: alex@example.com\\n"
+            "https://www.linkedin.com/in/alex-example/"
+        )
+        self.assertEqual(result["full_name"], "Alex Example")
+        self.assertEqual(result["headline"], "Founder at Example Labs")
+        self.assertEqual(result["location"], "Chennai, Tamil Nadu")
+        self.assertEqual(result["email"], "alex@example.com")
+        self.assertEqual(result["profile_url"], "https://www.linkedin.com/in/alex-example/")
+        self.assertEqual(result["source"], "user_pasted_profile_text")
+
+    def test_rejects_empty_pasted_profile_text(self):
+        with self.assertRaises(ValueError):
+            parse_user_supplied_profile_text("  ")
+
     def test_rejects_empty_csv(self):
         with self.assertRaises(ValueError):
             parse_authorized_profile_csv("  ")
@@ -106,6 +125,16 @@ class LinkedInProfileDataApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["record_count"], 1)
         self.assertEqual(response.json()["records"][0]["company"], "Example Labs")
+
+
+    def test_pasted_profile_text_endpoint(self):
+        response = self.client.post(
+            "/api/linkedin/parse-profile-text",
+            json={"profile_text": "Alex Example\\nFounder at Example Labs\\nLocation: Chennai"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["record_count"], 1)
+        self.assertEqual(response.json()["records"][0]["full_name"], "Alex Example")
 
     def test_csv_import_rejects_empty_input(self):
         response = self.client.post("/api/linkedin/import-profile-csv", json={"csv_text": ""})
