@@ -19,8 +19,8 @@ class LinkedInProfileMetadataParserTests(unittest.TestCase):
 
     def test_parses_authorized_connections_csv(self):
         result = parse_authorized_profile_csv(
-            "First Name,Last Name,URL,Email Address,Company,Position,Location\\n"
-            "Alex,Example,https://www.linkedin.com/in/alex-example/,alex@example.com,Example Labs,Founder,Chennai\\n"
+            "First Name,Last Name,URL,Email Address,Company,Position,Location\n"
+            "Alex,Example,https://www.linkedin.com/in/alex-example/,alex@example.com,Example Labs,Founder,Chennai\n"
         )
         self.assertEqual(result["record_count"], 1)
         record = result["records"][0]
@@ -33,15 +33,15 @@ class LinkedInProfileMetadataParserTests(unittest.TestCase):
 
     def test_deduplicates_csv_records(self):
         result = parse_authorized_profile_csv(
-            "First Name,Last Name,URL\\n"
-            "Alex,Example,https://www.linkedin.com/in/alex-example/\\n"
-            "Alex,Example,https://www.linkedin.com/in/alex-example/\\n"
+            "First Name,Last Name,URL\n"
+            "Alex,Example,https://www.linkedin.com/in/alex-example/\n"
+            "Alex,Example,https://www.linkedin.com/in/alex-example/\n"
         )
         self.assertEqual(result["record_count"], 1)
 
     def test_discards_non_linkedin_profile_urls(self):
         result = parse_authorized_profile_csv(
-            "First Name,Last Name,URL\\nAlex,Example,https://example.com/in/alex\\n"
+            "First Name,Last Name,URL\nAlex,Example,https://example.com/in/alex\n"
         )
         self.assertEqual(result["records"][0]["profile_url"], "")
 
@@ -60,7 +60,7 @@ class LinkedInProfileDataApiTests(unittest.TestCase):
     def test_authorized_csv_import_endpoint(self):
         response = self.client.post(
             "/api/linkedin/import-profile-csv",
-            json={"csv_text": "First Name,Last Name,Company\\nAlex,Example,Example Labs\\n"},
+            json={"csv_text": "First Name,Last Name,Company\nAlex,Example,Example Labs\n"},
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["record_count"], 1)
