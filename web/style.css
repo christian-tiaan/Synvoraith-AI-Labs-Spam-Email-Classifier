@@ -605,6 +605,7 @@ body[data-page="email-finder"] #email-finder-panel{display:block;max-width:1040p
 .linkedin-page-result{align-items:flex-start;flex-direction:column}
 .linkedin-page-result b{font-size:.72rem;letter-spacing:.06em}
 .linkedin-page-result p{margin:0;color:var(--muted,#9aa6bb);font-size:.88rem}
+.linkedin-page-results .inspection-warning{color:#f0b36d;border-left:3px solid #d8943c;padding:10px 12px;background:rgba(216,148,60,.08);border-radius:6px}
 body[data-page="linkedin-scraper"] #tool-directory,
 body[data-page="linkedin-scraper"] #email-check-panel,
 body[data-page="linkedin-scraper"] #email-finder-panel,
