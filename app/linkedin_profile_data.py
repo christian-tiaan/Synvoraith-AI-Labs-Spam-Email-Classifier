@@ -277,9 +277,7 @@ def parse_user_supplied_profile_text(profile_text: str) -> dict:
         raise ValueError("Pasted profile text must be 30,000 characters or fewer.")
 
     text = profile_text.replace("\r\n", "\n").replace("\r", "\n").replace("\\n", "\n").replace("\\r", "\n")
-    lines = [_clean(line, 500) for line in text.split("\n")]
-    lines = [line for line in lines if line]
-    if not lines:
+    raw_lines = [_clean(line, 500) for line in text.split("\n")]\n    lines = [line for line in raw_lines if line]\n    if not lines:
         raise ValueError("No readable profile text was found.")
 
     labels = {
@@ -322,7 +320,7 @@ def parse_user_supplied_profile_text(profile_text: str) -> dict:
         candidate = profile_match.group(0).rstrip(".,);]")
         profile_url = _profile_url(candidate, candidate) or ""
 
-    available = any(record.values()) or bool(profile_url)
+    sections = _extract_profile_sections(raw_lines)\n    available = any(record.values()) or bool(profile_url) or any(sections.values())
     if not available:
         raise ValueError("No recognizable profile fields were found. Paste the visible name, headline, company or location text.")
     return {
