@@ -368,32 +368,32 @@ if(linkedinScraperForm){
       const pages=$("linkedin-page-results");
       pages.replaceChildren();
       const profileUrls=data.profile_links||[];
+      results.classList.remove("hide");
       if(profileUrls.length){
         const inspectUrls=profileUrls.slice(0,10);
-        const inspected=await post("/api/linkedin/inspect-profiles",{profile_urls:inspectUrls});
         const heading=document.createElement("h3");
         heading.textContent="Profile data inspection (maximum 10 per submission)";
         pages.append(heading);
-        (inspected.records||[]).forEach(record=>{
+        const progress=document.createElement("p");
+        progress.className="privacy";
+        progress.textContent="Collected "+profileUrls.length+" profile URL(s). Inspecting public profile metadata for "+inspectUrls.length+" URL(s)…";
+        pages.append(progress);
+        const cards=new Map();
+        inspectUrls.forEach(url=>{
           const item=document.createElement("div");
           item.className="linkedin-page-result";
           const link=document.createElement("a");
-          link.href=record.profile_url||"#";
+          link.href=url;
           link.target="_blank";
           link.rel="noopener noreferrer";
-          link.textContent=record.profile_url||"Submitted profile";
+          link.textContent=url;
           const status=document.createElement("b");
-          status.textContent=String(record.status||"unknown").replaceAll("_"," ").toUpperCase();
+          status.textContent="INSPECTING…";
           const details=document.createElement("p");
-          details.textContent=[
-            record.full_name&&("Name: "+record.full_name),
-            record.headline&&("Headline: "+record.headline),
-            record.company&&("Company: "+record.company),
-            record.location&&("Location: "+record.location),
-            record.message
-          ].filter(Boolean).join(" · ");
+          details.textContent="Waiting for the public profile response.";
           item.append(link,status,details);
           pages.append(item);
+          cards.set(url,{status,details});
         });
         if(profileUrls.length>10){
           const limit=document.createElement("p");
@@ -401,7 +401,35 @@ if(linkedinScraperForm){
           limit.textContent="Another "+(profileUrls.length-10)+" profile URL(s) were collected but not inspected. Public profile inspection is limited to 10 URLs per submission.";
           pages.append(limit);
         }
-        $("linkedin-scraper-summary").textContent+=" Public profile data extracted: "+(inspected.extracted||0)+"; restricted: "+(inspected.restricted||0)+".";
+        try{
+          const inspected=await post("/api/linkedin/inspect-profiles",{profile_urls:inspectUrls});
+          (inspected.records||[]).forEach(record=>{
+            const card=cards.get(record.profile_url);
+            if(!card)return;
+            card.status.textContent=String(record.status||"unknown").replaceAll("_"," ").toUpperCase();
+            card.details.textContent=[
+              record.full_name&&("Name: "+record.full_name),
+              record.headline&&("Headline: "+record.headline),
+              record.company&&("Company: "+record.company),
+              record.location&&("Location: "+record.location),
+              record.message
+            ].filter(Boolean).join(" · ")||"No profile fields were returned.";
+          });
+          progress.textContent="Inspection finished. Public profile data extracted: "+(inspected.extracted||0)+"; restricted: "+(inspected.restricted||0)+".";
+          $("linkedin-scraper-summary").textContent+=" Public profile data extracted: "+(inspected.extracted||0)+"; restricted: "+(inspected.restricted||0)+".";
+        }catch(inspectProblem){
+          progress.textContent="Profile inspection could not be completed: "+(inspectProblem.message||"request failed")+". The profile URLs above were collected successfully. Try again later or use the authorized CSV / pasted-profile-text importer.";
+          progress.classList.add("inspection-warning");
+          cards.forEach(card=>{
+            card.status.textContent="INSPECTION FAILED";
+            card.details.textContent="The profile URL was collected, but profile data was not extracted. "+(inspectProblem.message||"The inspection request failed.");
+          });
+        }
+      }else{
+        const empty=document.createElement("p");
+        empty.className="sidebar-empty";
+        empty.textContent="No profile URLs were collected, so no profile inspection was attempted.";
+        pages.append(empty);
       }
       (data.pages||[]).forEach(page=>{
         const item=document.createElement("div");
