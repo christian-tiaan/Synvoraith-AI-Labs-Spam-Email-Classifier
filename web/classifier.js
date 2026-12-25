@@ -442,11 +442,25 @@ function renderLinkedInProfileData(records){
     row.append(statusCell);
     const detailsCell=document.createElement("td");
     const detailGroups=["experience","education","skills"].filter(key=>Array.isArray(record[key])&&record[key].length);
-    if(detailGroups.length){
+    const experienceEntries=Array.isArray(record.experience_entries)?record.experience_entries:[];
+    if(detailGroups.length||experienceEntries.length){
       const details=document.createElement("details");
       const summary=document.createElement("summary");
-      summary.textContent="View "+detailGroups.reduce((count,key)=>count+record[key].length,0)+" details";
+      const detailCount=detailGroups.reduce((count,key)=>count+record[key].length,0)+experienceEntries.length;
+      summary.textContent="View "+detailCount+" details";
       details.append(summary);
+      if(experienceEntries.length){
+        const heading=document.createElement("strong");
+        heading.textContent="Structured experience";
+        details.append(heading);
+        const list=document.createElement("ul");
+        experienceEntries.forEach(entry=>{
+          const item=document.createElement("li");
+          item.textContent=[entry.title,entry.company,entry.date_range,entry.location].filter(Boolean).join(" · ");
+          list.append(item);
+        });
+        details.append(list);
+      }
       detailGroups.forEach(key=>{
         const heading=document.createElement("strong");
         heading.textContent=key.charAt(0).toUpperCase()+key.slice(1);
@@ -523,7 +537,7 @@ if(profileInspectForm)profileInspectForm.addEventListener("submit",async event=>
 const profileDataExport=$("linkedin-profile-data-export");
 if(profileDataExport)profileDataExport.addEventListener("click",()=>{
   if(!linkedinProfileDataRecords.length)return;
-  const fields=["full_name","headline","company","location","email","profile_url","connection_date","source","status","data_context","experience","education","skills"];
+  const fields=["full_name","headline","company","location","email","profile_url","connection_date","source","status","data_context","experience","education","skills","experience_entries"];
   const quote=value=>'"'+String(value??"").replaceAll('"','""')+'"';
   const csv=[fields.join(","),...linkedinProfileDataRecords.map(record=>fields.map(key=>quote(Array.isArray(record[key])?record[key].join(" | "):record[key])).join(","))].join("\r\n");
   const blob=new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"});
