@@ -239,32 +239,52 @@ def parse_authorized_profile_csv(csv_text: str) -> dict:
 
 
 def _extract_profile_sections(lines: list[str]) -> dict[str, list[str]]:
-    """Collect visible Experience, Education and Skills sections from copied text."""
+    """Collect visible Experience, Education and Skills sections from copied text.
+
+    LinkedIn headings often include counts (for example, "Experience (5)") and
+    copied pages include unrelated sections between the fields we want. Normalize
+    those headings and stop collecting at every known section boundary.
+    """
     aliases = {
         "experience": "experience", "work experience": "experience",
         "professional experience": "experience", "education": "education",
         "education history": "education", "skills": "skills",
         "top skills": "skills", "core skills": "skills",
     }
+    boundary_headings = {
+        "about", "activity", "featured", "recommendations", "interests",
+        "honors", "honors and awards", "certifications", "licenses",
+        "licenses & certifications", "projects", "publications",
+        "volunteering", "causes", "courses", "languages", "organizations",
+        "people also viewed",
+    }
     sections = {"experience": [], "education": [], "skills": []}
     current = ""
-    noise = re.compile(r"^(show all|see all|see more|show less|contact info|message|connect|follow|1st|2nd|3rd|\d+ connections?|\d+ followers?)$", re.I)
+    noise = re.compile(
+        r"^(show all|see all|see more|show less|contact info|message|connect|follow|"
+        r"1st|2nd|3rd|\d+ connections?|\d+ followers?|endorse)$", re.I
+    )
     for raw in lines:
         line = _clean(raw, 500)
         if not line:
             continue
-        heading = aliases.get(line.rstrip(":").casefold())
+        normalized_heading = re.sub(r"\s*\(\d+\+?\)\s*$", "", line.rstrip(":").strip()).casefold()
+        heading = aliases.get(normalized_heading)
         if heading:
             current = heading
             continue
-        if re.match(r"^(about|activity|recommendations|interests|honors|certifications|projects|publications|volunteering)\s*:?$", line, re.I):
+        if normalized_heading in boundary_headings or re.match(
+            r"^(about|activity|featured|recommendations|interests|honors|certifications|"
+            r"licenses|projects|publications|volunteering|courses|languages|organizations)\b",
+            normalized_heading, re.I
+        ):
             current = ""
             continue
         if current and not noise.match(line):
             value = re.sub(r"^[•▪◦*-]+\s*", "", line).strip()
             if value and value.casefold() not in {item.casefold() for item in sections[current]}:
                 sections[current].append(value[:300])
-                if len(sections[current]) >= 12:
+                if len(sections[current]) >= 20:
                     current = ""
     return sections
 
