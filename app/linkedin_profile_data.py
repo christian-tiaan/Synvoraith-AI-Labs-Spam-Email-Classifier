@@ -58,6 +58,26 @@ def _clean(value: str | None, limit: int = 500) -> str:
     return re.sub(r"\s+", " ", value or "").strip()[:limit]
 
 
+def _is_profile_ui_noise(value: str) -> bool:
+    """Identify common LinkedIn navigation and social-count lines, not profile facts."""
+    line = _clean(value, 200).casefold().strip(" .")
+    if not line:
+        return True
+    if line in {
+        "linkedin", "contact info", "message", "connect", "follow", "more",
+        "see more", "see all", "show all", "show less", "endorse",
+        "open to", "pending", "following",
+    }:
+        return True
+    return bool(re.match(
+        r"^(?:(?:\d[\d,.]*\+?)\s*(?:connections?|followers?)|"
+        r"\d+(?:st|nd|rd|th)\s+degree\s+connection|"
+        r"(?:\d[\d,.]*\+?\s+)?mutual\s+connections?)$",
+        line,
+        re.I,
+    ))
+
+
 def _is_linkedin_authwall(title: str, description: str) -> bool:
     """Recognize common LinkedIn authwall metadata without flagging profile copy."""
     title_text = _clean(title, 300).casefold()
@@ -363,15 +383,14 @@ def parse_user_supplied_profile_text(profile_text: str) -> dict:
                 record[key] = _clean(match.group(2), 254 if key == "email" else 300)
 
     if not record["full_name"]:
-        ignored = {"linkedin", "contact info", "message", "connect", "follow"}
-        first = next((line for line in lines if line.casefold() not in ignored), "")
-        if first and not re.search(r"\b(experience|education|skills|connections)\b", first, re.I):
+        first = next((line for line in lines if not _is_profile_ui_noise(line)), "")
+        if first and not re.search(r"\b(experience|education|skills|connections|followers)\b", first, re.I):
             record["full_name"] = first[:160]
 
     if not record["headline"]:
         skip = re.compile(r"^(contact info|1st|2nd|3rd|message|connect|follow|experience|education|skills)\b", re.I)
         for line in lines[1:]:
-            if line.casefold() in {"linkedin", "see more"} or skip.search(line):
+            if _is_profile_ui_noise(line) or skip.search(line):
                 continue
             if not re.match(r"^(name|full name|company|current company|location|email|email address)\s*[:：]", line, re.I):
                 record["headline"] = line[:300]
