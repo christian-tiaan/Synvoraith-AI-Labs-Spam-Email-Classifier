@@ -244,7 +244,7 @@ def parse_user_supplied_profile_text(profile_text: str) -> dict:
     if len(profile_text) > 30_000:
         raise ValueError("Pasted profile text must be 30,000 characters or fewer.")
 
-    text = profile_text.replace("\r\n", "\n").replace("\r", "\n")
+    text = profile_text.replace("\r\n", "\n").replace("\r", "\n").replace("\\n", "\n").replace("\\r", "\n")
     lines = [_clean(line, 500) for line in text.split("\n")]
     lines = [line for line in lines if line]
     if not lines:
