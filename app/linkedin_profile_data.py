@@ -274,9 +274,9 @@ def _structure_experience_entries(lines: list[str]) -> list[dict[str, str]]:
     """Group copied experience lines conservatively without inventing missing fields."""
     entries: list[dict[str, str]] = []
     date_pattern = re.compile(
-        r"\\b(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\.?\\s*)?\\d{4}"
-        r"\\s*(?:-|–|—|to)\\s*(?:Present|Current|"
-        r"(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\.?\\s*)?\\d{4})\\b",
+        r"\b(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.?\s*)?\d{4}"
+        r"\s*(?:-|–|—|to)\s*(?:Present|Current|"
+        r"(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.?\s*)?\d{4})\b",
         re.I,
     )
     location_pattern = re.compile(r"\b(remote|hybrid|on-site|onsite)\b", re.I)
