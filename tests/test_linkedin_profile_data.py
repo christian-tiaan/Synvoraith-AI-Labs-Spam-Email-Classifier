@@ -106,6 +106,22 @@ class LinkedInProfileMetadataParserTests(unittest.TestCase):
         self.assertEqual(result["experience_entries"][1]["title"], "Product Analyst")
         self.assertEqual(result["experience_entries"][1]["company"], "Old Company")
 
+    def test_recognizes_counted_section_headings_and_stops_at_next_section(self):
+        result = parse_user_supplied_profile_text(
+            "Alex Example\\nEngineering Leader\\n"
+            "Experience (2)\\nStaff Engineer\\nExample Systems\\n"
+            "Jan 2021 - Present\\n"
+            "Education (1)\\nBSc Computer Science\\n"
+            "Skills (2)\\nPython\\nDistributed Systems\\n"
+            "Certifications\\nAWS Certified Solutions Architect"
+        )
+        self.assertEqual(result["experience"], [
+            "Staff Engineer", "Example Systems", "Jan 2021 - Present"
+        ])
+        self.assertEqual(result["education"], ["BSc Computer Science"])
+        self.assertEqual(result["skills"], ["Python", "Distributed Systems"])
+        self.assertNotIn("AWS Certified Solutions Architect", result["skills"])
+
     def test_rejects_empty_pasted_profile_text(self):
         with self.assertRaises(ValueError):
             parse_user_supplied_profile_text("  ")
