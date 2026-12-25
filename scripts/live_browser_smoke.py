@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright, expect
@@ -34,8 +35,26 @@ def main() -> None:
             f"{response.status} {response.url} [{response.headers.get('content-type', '')}]"
         ) if "/api/predict" in response.url else None)
 
-        response = page.goto(BASE_URL, wait_until="networkidle", timeout=90000)
-        assert response and response.status == 200, "Live homepage did not return HTTP 200."
+        # Render's free instance can briefly return a wake-up/proxy response even
+        # after the API health check succeeds. Retry the browser's initial document
+        # navigation and report each HTTP status instead of failing on one transient.
+        homepage_statuses: list[str] = []
+        response = None
+        for attempt in range(1, 6):
+            try:
+                response = page.goto(BASE_URL, wait_until="domcontentloaded", timeout=90000)
+                status = str(response.status) if response else "no-main-document-response"
+                homepage_statuses.append(f"attempt {attempt}: {status}")
+                if response and response.status == 200:
+                    break
+            except Exception as exc:
+                homepage_statuses.append(f"attempt {attempt}: {type(exc).__name__}: {exc}")
+            if attempt < 5:
+                time.sleep(3)
+        assert response and response.status == 200, (
+            "Live homepage did not return HTTP 200 after retries: "
+            + "; ".join(homepage_statuses)
+        )
         expect(page.locator("header")).to_be_visible()
         expect(page.locator("#tool-directory")).to_be_visible()
 
