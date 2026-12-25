@@ -369,6 +369,7 @@ def parse_user_supplied_profile_text(profile_text: str) -> dict:
         profile_url = _profile_url(candidate, candidate) or ""
 
     sections = _extract_profile_sections(raw_lines)
+    experience_entries = _structure_experience_entries(sections["experience"])
     available = any(record.values()) or bool(profile_url) or any(sections.values())
     if not available:
         raise ValueError("No recognizable profile fields were found. Paste the visible name, headline, company or location text.")
@@ -376,6 +377,7 @@ def parse_user_supplied_profile_text(profile_text: str) -> dict:
         **record,
         "profile_url": profile_url,
         **sections,
+        "experience_entries": experience_entries,
         "connection_date": "",
         "source": "user_pasted_profile_text",
         "status": "parsed_user_text",
