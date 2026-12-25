@@ -269,6 +269,53 @@ def _extract_profile_sections(lines: list[str]) -> dict[str, list[str]]:
     return sections
 
 
+
+def _structure_experience_entries(lines: list[str]) -> list[dict[str, str]]:
+    """Group copied experience lines conservatively without inventing missing fields."""
+    entries: list[dict[str, str]] = []
+    date_pattern = re.compile(
+        r"\\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)?"
+        r"\\.?\\s*\\d{4}\\s*(?:-|–|—|to)\\s*"
+        r"(?:Present|Current|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
+        r"\\.?\\s*)?\\d{4}\\b",
+        re.I,
+    )
+    location_pattern = re.compile(r"\\b(remote|hybrid|on-site|onsite)\\b", re.I)
+    index = 0
+    while index < len(lines) and len(entries) < 20:
+        title = _clean(lines[index], 200)
+        if not title:
+            index += 1
+            continue
+        entry = {"title": title, "company": "", "date_range": "", "location": ""}
+        consumed = 1
+        if index + 1 < len(lines):
+            candidate = _clean(lines[index + 1], 250)
+            date_match = date_pattern.search(candidate)
+            if date_match:
+                entry["date_range"] = date_match.group(0)
+                consumed = 2
+            elif candidate and not date_pattern.search(title):
+                # Company is retained only when it is a distinct following line.
+                entry["company"] = candidate.split(" · ", 1)[0].strip()
+                consumed = 2
+                if index + 2 < len(lines):
+                    next_line = _clean(lines[index + 2], 250)
+                    date_match = date_pattern.search(next_line)
+                    if date_match:
+                        entry["date_range"] = date_match.group(0)
+                        consumed = 3
+                    elif location_pattern.search(next_line):
+                        entry["location"] = next_line
+                        consumed = 3
+        if date_pattern.search(title):
+            entry["date_range"] = date_pattern.search(title).group(0)
+            entry["title"] = ""
+        if entry["title"] or entry["company"]:
+            entries.append({key: value for key, value in entry.items() if value})
+        index += consumed
+    return entries
+
 def parse_user_supplied_profile_text(profile_text: str) -> dict:
     """Extract labeled fields from profile text explicitly pasted by the user."""
     if not isinstance(profile_text, str) or not profile_text.strip():
