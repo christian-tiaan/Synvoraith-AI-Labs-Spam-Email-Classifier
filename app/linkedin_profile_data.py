@@ -248,7 +248,7 @@ def _extract_profile_sections(lines: list[str]) -> dict[str, list[str]]:
     }
     sections = {"experience": [], "education": [], "skills": []}
     current = ""
-    noise = re.compile(r"^(show all|see all|see more|show less|contact info|message|connect|follow|1st|2nd|3rd|\\d+ connections?|\\d+ followers?)$", re.I)
+    noise = re.compile(r"^(show all|see all|see more|show less|contact info|message|connect|follow|1st|2nd|3rd|\d+ connections?|\d+ followers?)$", re.I)
     for raw in lines:
         line = _clean(raw, 500)
         if not line:
@@ -257,11 +257,11 @@ def _extract_profile_sections(lines: list[str]) -> dict[str, list[str]]:
         if heading:
             current = heading
             continue
-        if re.match(r"^(about|activity|recommendations|interests|honors|certifications|projects|publications|volunteering)\\s*:?$", line, re.I):
+        if re.match(r"^(about|activity|recommendations|interests|honors|certifications|projects|publications|volunteering)\s*:?$", line, re.I):
             current = ""
             continue
         if current and not noise.match(line):
-            value = re.sub(r"^[•▪◦*-]+\\s*", "", line).strip()
+            value = re.sub(r"^[•▪◦*-]+\s*", "", line).strip()
             if value and value.casefold() not in {item.casefold() for item in sections[current]}:
                 sections[current].append(value[:300])
                 if len(sections[current]) >= 12:
