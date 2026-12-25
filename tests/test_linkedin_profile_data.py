@@ -149,11 +149,17 @@ class LinkedInProfileDataApiTests(unittest.TestCase):
     def test_pasted_profile_text_endpoint(self):
         response = self.client.post(
             "/api/linkedin/parse-profile-text",
-            json={"profile_text": "Alex Example\nFounder at Example Labs\nLocation: Chennai"},
+            json={"profile_text": "Alex Example\nProduct Manager\nExperience\nSenior Product Manager\nExample Labs\nJan 2022 - Present\nEducation\nMBA, Business Administration\nSkills\nProduct Strategy\nRoadmapping"},
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["record_count"], 1)
-        self.assertEqual(response.json()["records"][0]["full_name"], "Alex Example")
+        record = response.json()["records"][0]
+        self.assertEqual(record["full_name"], "Alex Example")
+        self.assertEqual(record["experience_entries"][0]["title"], "Senior Product Manager")
+        self.assertEqual(record["experience_entries"][0]["company"], "Example Labs")
+        self.assertEqual(record["experience_entries"][0]["date_range"], "Jan 2022 - Present")
+        self.assertEqual(record["education"], ["MBA, Business Administration"])
+        self.assertEqual(record["skills"], ["Product Strategy", "Roadmapping"])
 
     def test_csv_import_rejects_empty_input(self):
         response = self.client.post("/api/linkedin/import-profile-csv", json={"csv_text": ""})
