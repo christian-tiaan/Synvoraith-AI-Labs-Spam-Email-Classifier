@@ -1,5 +1,6 @@
 import unittest
-from unittest.mock import patch
+from contextlib import nullcontext
+from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
 
@@ -7,6 +8,7 @@ from app.linkedin_profile_data import (
     ProfileMetadataParser,
     _is_linkedin_authwall,
     _is_profile_ui_noise,
+    inspect_public_profile,
     parse_authorized_profile_csv,
     parse_user_supplied_profile_text,
 )
@@ -25,6 +27,45 @@ class LinkedInProfileMetadataParserTests(unittest.TestCase):
             "Alex Example | LinkedIn",
             "Founder helping teams improve how customers log in to their accounts",
         ))
+
+    @patch("app.linkedin_profile_data._public_host", return_value=True)
+    @patch("app.linkedin_profile_data.httpx.Client")
+    def test_follows_safe_same_host_profile_redirect(self, client_factory, _public_host):
+        redirect = MagicMock(status_code=302)
+        redirect.headers = {"location": "/in/alex-example/"}
+        profile = MagicMock(status_code=200)
+        profile.headers = {"content-type": "text/html; charset=utf-8"}
+        profile.encoding = "utf-8"
+        profile.iter_bytes.return_value = [
+            b'<meta property="og:title" content="Alex Example | LinkedIn">'
+            b'<meta property="og:description" content="Founder at Example Labs">'
+        ]
+        client = client_factory.return_value.__enter__.return_value
+        client.stream.side_effect = [nullcontext(redirect), nullcontext(profile)]
+
+        result = inspect_public_profile("https://www.linkedin.com/in/alex-example-old/")
+
+        self.assertEqual(result["status"], "extracted")
+        self.assertEqual(result["full_name"], "Alex Example")
+        self.assertEqual(result["headline"], "Founder at Example Labs")
+        self.assertEqual(client.stream.call_count, 2)
+        self.assertEqual(
+            client.stream.call_args_list[1].args[1],
+            "https://www.linkedin.com/in/alex-example/",
+        )
+
+    @patch("app.linkedin_profile_data._public_host", return_value=True)
+    @patch("app.linkedin_profile_data.httpx.Client")
+    def test_rejects_external_redirect_without_requesting_destination(self, client_factory, _public_host):
+        redirect = MagicMock(status_code=302)
+        redirect.headers = {"location": "https://example.com/collect"}
+        client = client_factory.return_value.__enter__.return_value
+        client.stream.return_value = nullcontext(redirect)
+
+        result = inspect_public_profile("https://www.linkedin.com/in/alex-example/")
+
+        self.assertEqual(result["status"], "redirect_blocked")
+        self.assertEqual(client.stream.call_count, 1)
 
     def test_parses_open_graph_metadata(self):
         parser = ProfileMetadataParser()
