@@ -281,7 +281,7 @@ emailFinderForm.addEventListener("submit",async event=>{
     error.classList.remove("hide");
   }finally{
     button.disabled=false;
-    button.textContent="Import / validate profile links ↗";
+    button.textContent="Inspect / extract profile data ↗";
   }
 });
 
@@ -367,6 +367,42 @@ if(linkedinScraperForm){
       }
       const pages=$("linkedin-page-results");
       pages.replaceChildren();
+      const profileUrls=data.profile_links||[];
+      if(profileUrls.length){
+        const inspectUrls=profileUrls.slice(0,10);
+        const inspected=await post("/api/linkedin/inspect-profiles",{profile_urls:inspectUrls});
+        const heading=document.createElement("h3");
+        heading.textContent="Profile data inspection (maximum 10 per submission)";
+        pages.append(heading);
+        (inspected.records||[]).forEach(record=>{
+          const item=document.createElement("div");
+          item.className="linkedin-page-result";
+          const link=document.createElement("a");
+          link.href=record.profile_url||"#";
+          link.target="_blank";
+          link.rel="noopener noreferrer";
+          link.textContent=record.profile_url||"Submitted profile";
+          const status=document.createElement("b");
+          status.textContent=String(record.status||"unknown").replaceAll("_"," ").toUpperCase();
+          const details=document.createElement("p");
+          details.textContent=[
+            record.full_name&&("Name: "+record.full_name),
+            record.headline&&("Headline: "+record.headline),
+            record.company&&("Company: "+record.company),
+            record.location&&("Location: "+record.location),
+            record.message
+          ].filter(Boolean).join(" · ");
+          item.append(link,status,details);
+          pages.append(item);
+        });
+        if(profileUrls.length>10){
+          const limit=document.createElement("p");
+          limit.className="privacy";
+          limit.textContent="Another "+(profileUrls.length-10)+" profile URL(s) were collected but not inspected. Public profile inspection is limited to 10 URLs per submission.";
+          pages.append(limit);
+        }
+        $("linkedin-scraper-summary").textContent+=" Public profile data extracted: "+(inspected.extracted||0)+"; restricted: "+(inspected.restricted||0)+".";
+      }
       (data.pages||[]).forEach(page=>{
         const item=document.createElement("div");
         item.className="linkedin-page-result";
@@ -388,7 +424,7 @@ if(linkedinScraperForm){
       error.classList.remove("hide");
     }finally{
       button.disabled=false;
-      button.textContent="Extract profile links ↗";
+      button.textContent="Inspect / extract profile data ↗";
     }
   });
 }
