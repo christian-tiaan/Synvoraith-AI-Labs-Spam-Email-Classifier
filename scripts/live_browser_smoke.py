@@ -7,6 +7,7 @@ Run after the live API smoke test with:
 """
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -177,6 +178,84 @@ def main() -> None:
             "https://www.linkedin.com/in/example-profile/"
         ], direct_profile_result
         assert direct_profile_result.get("profile_count") == 1, direct_profile_result
+
+        # Exercise the complete UI flow with deterministic mocked public responses.
+        # This verifies that URL collection is shown immediately and profile
+        # inspection outcomes are visible without depending on LinkedIn availability.
+        def mock_link_collection(route):
+            route.fulfill(
+                status=200,
+                content_type="application/json",
+                body=json.dumps({
+                    "pages_scanned": 1,
+                    "profile_count": 1,
+                    "profile_links": ["https://www.linkedin.com/in/example-profile/"],
+                    "pages": [],
+                    "privacy": "Mocked public link collection for browser test.",
+                }),
+            )
+
+        def mock_profile_inspection(route):
+            route.fulfill(
+                status=200,
+                content_type="application/json",
+                body=json.dumps({
+                    "requested": 1,
+                    "extracted": 1,
+                    "restricted": 0,
+                    "records": [{
+                        "profile_url": "https://www.linkedin.com/in/example-profile/",
+                        "full_name": "Example Profile",
+                        "headline": "Founder at Example Labs",
+                        "company": "Example Labs",
+                        "location": "Chennai",
+                        "status": "extracted",
+                        "message": "Mocked public metadata.",
+                    }],
+                }),
+            )
+
+        page.route("**/api/linkedin/extract-profile-links", mock_link_collection)
+        page.route("**/api/linkedin/inspect-profiles", mock_profile_inspection)
+        page.locator("#linkedin-page-urls").fill(
+            "https://www.linkedin.com/in/example-profile/"
+        )
+        page.locator("#linkedin-scraper-button").click()
+        expect(page.locator("#linkedin-scraper-results")).to_be_visible()
+        expect(page.locator("#linkedin-page-results")).to_contain_text(
+            "Example Profile", timeout=15000
+        )
+        expect(page.locator("#linkedin-page-results")).to_contain_text(
+            "Founder at Example Labs"
+        )
+        expect(page.locator("#linkedin-scraper-summary")).to_contain_text(
+            "Public profile data extracted: 1"
+        )
+        page.unroute("**/api/linkedin/extract-profile-links", mock_link_collection)
+        page.unroute("**/api/linkedin/inspect-profiles", mock_profile_inspection)
+
+        # A failed inspection must not hide successfully collected profile URLs.
+        def fail_profile_inspection(route):
+            route.abort("failed")
+
+        page.route("**/api/linkedin/extract-profile-links", mock_link_collection)
+        page.route("**/api/linkedin/inspect-profiles", fail_profile_inspection)
+        page.locator("#linkedin-page-urls").fill(
+            "https://www.linkedin.com/in/example-profile/"
+        )
+        page.locator("#linkedin-scraper-button").click()
+        expect(page.locator("#linkedin-scraper-results")).to_be_visible()
+        expect(page.locator("#linkedin-profile-links")).to_contain_text(
+            "example-profile"
+        )
+        expect(page.locator("#linkedin-page-results")).to_contain_text(
+            "INSPECTION FAILED", timeout=15000
+        )
+        expect(page.locator("#linkedin-page-results")).to_contain_text(
+            "Profile inspection could not be completed"
+        )
+        page.unroute("**/api/linkedin/extract-profile-links", mock_link_collection)
+        page.unroute("**/api/linkedin/inspect-profiles", fail_profile_inspection)
         page.goto(BASE_URL, wait_until="networkidle")
         expect(page.locator("#lead-generation-tools")).to_be_visible()
         expect(page.locator("#lead-generation-tools").get_by_role(
