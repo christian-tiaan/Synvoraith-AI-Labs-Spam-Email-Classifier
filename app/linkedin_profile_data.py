@@ -326,6 +326,7 @@ def parse_user_supplied_profile_text(profile_text: str) -> dict:
     return {
         **record,
         "profile_url": profile_url,
+        **sections,
         "connection_date": "",
         "source": "user_pasted_profile_text",
         "status": "parsed_user_text",
