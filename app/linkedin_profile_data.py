@@ -237,6 +237,38 @@ def parse_authorized_profile_csv(csv_text: str) -> dict:
 
 
 
+
+def _extract_profile_sections(lines: list[str]) -> dict[str, list[str]]:
+    """Collect visible Experience, Education and Skills sections from copied text."""
+    aliases = {
+        "experience": "experience", "work experience": "experience",
+        "professional experience": "experience", "education": "education",
+        "education history": "education", "skills": "skills",
+        "top skills": "skills", "core skills": "skills",
+    }
+    sections = {"experience": [], "education": [], "skills": []}
+    current = ""
+    noise = re.compile(r"^(show all|see all|see more|show less|contact info|message|connect|follow|1st|2nd|3rd|\\d+ connections?|\\d+ followers?)$", re.I)
+    for raw in lines:
+        line = _clean(raw, 500)
+        if not line:
+            continue
+        heading = aliases.get(line.rstrip(":").casefold())
+        if heading:
+            current = heading
+            continue
+        if re.match(r"^(about|activity|recommendations|interests|honors|certifications|projects|publications|volunteering)\\s*:?$", line, re.I):
+            current = ""
+            continue
+        if current and not noise.match(line):
+            value = re.sub(r"^[•▪◦*-]+\\s*", "", line).strip()
+            if value and value.casefold() not in {item.casefold() for item in sections[current]}:
+                sections[current].append(value[:300])
+                if len(sections[current]) >= 12:
+                    current = ""
+    return sections
+
+
 def parse_user_supplied_profile_text(profile_text: str) -> dict:
     """Extract labeled fields from profile text explicitly pasted by the user."""
     if not isinstance(profile_text, str) or not profile_text.strip():
