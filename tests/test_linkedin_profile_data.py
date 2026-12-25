@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from app.linkedin_profile_data import (
     ProfileMetadataParser,
     _is_linkedin_authwall,
+    _is_profile_ui_noise,
     parse_authorized_profile_csv,
     parse_user_supplied_profile_text,
 )
@@ -73,6 +74,22 @@ class LinkedInProfileMetadataParserTests(unittest.TestCase):
         )
         self.assertEqual(result["records"][0]["profile_url"], "")
 
+
+    def test_ignores_linkedin_navigation_and_social_counts(self):
+        self.assertTrue(_is_profile_ui_noise("500+ connections"))
+        self.assertTrue(_is_profile_ui_noise("1,234 followers"))
+        self.assertTrue(_is_profile_ui_noise("2nd degree connection"))
+        self.assertTrue(_is_profile_ui_noise("Connect"))
+        self.assertFalse(_is_profile_ui_noise("Founder at Example Labs"))
+
+    def test_headline_fallback_skips_social_counts_and_actions(self):
+        result = parse_user_supplied_profile_text(
+            "Alex Example\\n500+ connections\\n1,234 followers\\n"
+            "Connect\\nMessage\\nFounder at Example Labs\\n"
+            "Location: Chennai, Tamil Nadu"
+        )
+        self.assertEqual(result["full_name"], "Alex Example")
+        self.assertEqual(result["headline"], "Founder at Example Labs")
 
     def test_parses_user_pasted_profile_text(self):
         result = parse_user_supplied_profile_text(
