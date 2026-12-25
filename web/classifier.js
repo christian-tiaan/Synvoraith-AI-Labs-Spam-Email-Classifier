@@ -440,6 +440,23 @@ function renderLinkedInProfileData(records){
       statusCell.append(contextNote);
     }
     row.append(statusCell);
+    const detailsCell=document.createElement("td");
+    const detailGroups=["experience","education","skills"].filter(key=>Array.isArray(record[key])&&record[key].length);
+    if(detailGroups.length){
+      const details=document.createElement("details");
+      const summary=document.createElement("summary");
+      summary.textContent="View "+detailGroups.reduce((count,key)=>count+record[key].length,0)+" details";
+      details.append(summary);
+      detailGroups.forEach(key=>{
+        const heading=document.createElement("strong");
+        heading.textContent=key.charAt(0).toUpperCase()+key.slice(1);
+        const list=document.createElement("ul");
+        record[key].forEach(value=>{const item=document.createElement("li");item.textContent=String(value);list.append(item);});
+        details.append(heading,list);
+      });
+      detailsCell.append(details);
+    }else detailsCell.textContent="Not present in supplied text";
+    row.append(detailsCell);
     body.append(row);
   });
   $("linkedin-profile-data-count").textContent=String(linkedinProfileDataRecords.length);
@@ -506,9 +523,9 @@ if(profileInspectForm)profileInspectForm.addEventListener("submit",async event=>
 const profileDataExport=$("linkedin-profile-data-export");
 if(profileDataExport)profileDataExport.addEventListener("click",()=>{
   if(!linkedinProfileDataRecords.length)return;
-  const fields=["full_name","headline","company","location","email","profile_url","connection_date","source","status","data_context"];
+  const fields=["full_name","headline","company","location","email","profile_url","connection_date","source","status","data_context","experience","education","skills"];
   const quote=value=>'"'+String(value??"").replaceAll('"','""')+'"';
-  const csv=[fields.join(","),...linkedinProfileDataRecords.map(record=>fields.map(key=>quote(record[key])).join(","))].join("\r\n");
+  const csv=[fields.join(","),...linkedinProfileDataRecords.map(record=>fields.map(key=>quote(Array.isArray(record[key])?record[key].join(" | "):record[key])).join(","))].join("\r\n");
   const blob=new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"});
   const url=URL.createObjectURL(blob);
   const anchor=document.createElement("a");anchor.href=url;anchor.download="synvoraith-linkedin-profile-data.csv";
