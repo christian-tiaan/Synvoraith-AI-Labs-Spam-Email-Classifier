@@ -76,8 +76,8 @@ class LinkedInProfileMetadataParserTests(unittest.TestCase):
 
     def test_parses_user_pasted_profile_text(self):
         result = parse_user_supplied_profile_text(
-            "Alex Example\\nFounder at Example Labs\\n"
-            "Location: Chennai, Tamil Nadu\\nEmail: alex@example.com\\n"
+            "Alex Example\nFounder at Example Labs\n"
+            "Location: Chennai, Tamil Nadu\nEmail: alex@example.com\n"
             "https://www.linkedin.com/in/alex-example/"
         )
         self.assertEqual(result["full_name"], "Alex Example")
@@ -130,7 +130,7 @@ class LinkedInProfileDataApiTests(unittest.TestCase):
     def test_pasted_profile_text_endpoint(self):
         response = self.client.post(
             "/api/linkedin/parse-profile-text",
-            json={"profile_text": "Alex Example\\nFounder at Example Labs\\nLocation: Chennai"},
+            json={"profile_text": "Alex Example\nFounder at Example Labs\nLocation: Chennai"},
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["record_count"], 1)
