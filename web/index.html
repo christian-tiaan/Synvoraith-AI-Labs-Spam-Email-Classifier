@@ -152,8 +152,8 @@
 </section>
 
 <section id="linkedin-scraper-panel" class="panel linkedin-scraper-panel" aria-labelledby="linkedin-scraper-title">
-  <div class="heading"><h2 id="linkedin-scraper-title">LinkedIn profile link scraper</h2><small>PUBLIC PAGE LINK EXTRACTION</small></div>
-  <p>Import up to 500 LinkedIn profile URLs from a permitted CSV export or paste profile links directly. Existing profile URLs are collected and normalized without requesting LinkedIn profile pages. Up to five non-profile public pages may be inspected for visible links.</p>
+  <div class="heading"><h2 id="linkedin-scraper-title">LinkedIn profile scraper</h2><small>PUBLIC PROFILE INSPECTION</small></div>
+  <p>Paste a LinkedIn profile URL to inspect publicly available profile metadata. You can also import profile URLs from a permitted CSV or submit public pages to find visible profile links. Profile inspection returns only information LinkedIn exposes without sign-in; restricted profiles will be reported clearly.</p>
   <div class="linkedin-import-box">
     <label for="linkedin-csv-file">IMPORT CONTACT / PROFILE CSV</label>
     <input id="linkedin-csv-file" type="file" accept=".csv,text/csv">
@@ -161,13 +161,13 @@
     <p id="linkedin-csv-status" class="privacy" aria-live="polite">No CSV imported yet.</p>
   </div>
   <form id="linkedin-scraper-form">
-    <label for="linkedin-page-urls">LINKEDIN PROFILE OR PUBLIC PAGE URLS · ONE PER LINE · MAX 500</label>
+    <label for="linkedin-page-urls">LINKEDIN PROFILE OR PUBLIC PAGE URLS · ONE PER LINE · MAX 500 (PROFILE DATA INSPECTION: FIRST 10)</label>
     <textarea id="linkedin-page-urls" rows="7" maxlength="100000" placeholder="https://www.linkedin.com/in/example-profile/&#10;https://www.linkedin.com/in/another-profile/" required></textarea>
-    <div class="actions"><button id="linkedin-scraper-button" type="submit">Import / validate profile links ↗</button></div>
+    <div class="actions"><button id="linkedin-scraper-button" type="submit">Inspect / extract profile data ↗</button></div>
   </form>
   <p id="linkedin-scraper-error" class="error hide" role="alert"></p>
   <section id="linkedin-scraper-results" class="hide" aria-live="polite">
-    <div class="finder-summary"><div><small>UNIQUE PROFILE LINKS</small><b id="linkedin-profile-count">0</b></div><p id="linkedin-scraper-summary"></p></div>
+    <div class="finder-summary"><div><small>UNIQUE PROFILE LINKS FOUND</small><b id="linkedin-profile-count">0</b></div><p id="linkedin-scraper-summary"></p></div>
     <div class="actions"><button id="linkedin-copy-all" type="button" class="secondary-button">Copy all profile links</button></div>
     <div id="linkedin-profile-links" class="linkedin-profile-links"></div>
     <h3>Submitted page results</h3>
