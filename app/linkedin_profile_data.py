@@ -13,7 +13,7 @@ import json
 import re
 import socket
 from html.parser import HTMLParser
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import httpx
 
@@ -131,26 +131,78 @@ def inspect_public_profile(profile_url: str) -> dict:
     }
     try:
         with httpx.Client(timeout=TIMEOUT, follow_redirects=False, verify=True, trust_env=False, headers=headers) as client:
-            with client.stream("GET", normalized) as response:
-                if response.status_code in {301, 302, 303, 307, 308}:
-                    return {"profile_url": normalized, "status": "redirect_blocked", "message": "LinkedIn redirected this request. Open the profile normally or import an authorized export."}
-                if response.status_code in {401, 403, 429, 999}:
-                    detail = "LinkedIn returned HTTP 999, so its automated-request protection refused this request." if response.status_code == 999 else "LinkedIn did not expose this profile publicly."
-                    return {"profile_url": normalized, "status": "restricted", "http_status": response.status_code, "message": detail + " No sign-in, session, or access restriction was bypassed."}
-                if response.status_code != 200:
-                    return {"profile_url": normalized, "status": "unavailable", "message": f"LinkedIn returned HTTP {response.status_code}."}
-                if "text/html" not in response.headers.get("content-type", "").lower():
-                    return {"profile_url": normalized, "status": "unsupported", "message": "The profile response was not HTML."}
-                chunks, size = [], 0
-                for chunk in response.iter_bytes():
-                    take = min(len(chunk), 1_000_000 - size)
-                    if take <= 0:
-                        break
-                    chunks.append(chunk[:take])
-                    size += take
-                    if size >= 1_000_000:
-                        break
-                html = b"".join(chunks).decode(response.encoding or "utf-8", errors="replace")
+            request_url = normalized
+            response = None
+            # Follow only a small number of same-provider redirects. Validate every
+            # destination before requesting it so redirects cannot turn this into
+            # an external-host fetch or an SSRF path.
+            for redirect_count in range(6):
+                request_host = (urlparse(request_url).hostname or "").lower()
+                if (
+                    urlparse(request_url).scheme != "https"
+                    or request_host not in LINKEDIN_HOSTS
+                    or not _public_host(request_host)
+                ):
+                    return {
+                        "profile_url": normalized,
+                        "status": "redirect_blocked",
+                        "message": "LinkedIn redirected outside the approved public LinkedIn hosts. The external destination was not requested.",
+                    }
+                with client.stream("GET", request_url) as candidate:
+                    if candidate.status_code in {301, 302, 303, 307, 308}:
+                        location = candidate.headers.get("location", "")
+                        if not location or redirect_count >= 5:
+                            return {
+                                "profile_url": normalized,
+                                "status": "redirect_blocked",
+                                "message": "LinkedIn returned an invalid or excessive redirect chain. Open the profile normally or import an authorized export.",
+                            }
+                        next_url = urljoin(request_url, location)
+                        parsed_next = urlparse(next_url)
+                        next_host = (parsed_next.hostname or "").lower()
+                        if (
+                            parsed_next.scheme != "https"
+                            or next_host not in LINKEDIN_HOSTS
+                            or not _public_host(next_host)
+                        ):
+                            return {
+                                "profile_url": normalized,
+                                "status": "redirect_blocked",
+                                "message": "LinkedIn redirected outside the approved public LinkedIn hosts. The external destination was not requested.",
+                            }
+                        request_url = next_url
+                        continue
+                    response = candidate
+                    if response.status_code in {401, 403, 429, 999}:
+                        detail = "LinkedIn returned HTTP 999, so its automated-request protection refused this request." if response.status_code == 999 else "LinkedIn did not expose this profile publicly."
+                        return {"profile_url": normalized, "status": "restricted", "http_status": response.status_code, "message": detail + " No sign-in, session, or access restriction was bypassed."}
+                    if response.status_code != 200:
+                        return {"profile_url": normalized, "status": "unavailable", "message": f"LinkedIn returned HTTP {response.status_code}."}
+                    if "text/html" not in response.headers.get("content-type", "").lower():
+                        return {"profile_url": normalized, "status": "unsupported", "message": "The profile response was not HTML."}
+                    chunks, size = [], 0
+                    for chunk in response.iter_bytes():
+                        take = min(len(chunk), 1_000_000 - size)
+                        if take <= 0:
+                            break
+                        chunks.append(chunk[:take])
+                        size += take
+                        if size >= 1_000_000:
+                            break
+                    html = b"".join(chunks).decode(response.encoding or "utf-8", errors="replace")
+                    break
+            else:
+                return {
+                    "profile_url": normalized,
+                    "status": "redirect_blocked",
+                    "message": "LinkedIn returned too many redirects. No further destinations were requested.",
+                }
+            if response is None:
+                return {
+                    "profile_url": normalized,
+                    "status": "redirect_blocked",
+                    "message": "LinkedIn did not provide a usable public profile response.",
+                }
     except (httpx.HTTPError, UnicodeError):
         return {"profile_url": normalized, "status": "unavailable", "message": "Could not retrieve the public profile page."}
 
