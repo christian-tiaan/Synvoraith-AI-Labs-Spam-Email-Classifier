@@ -139,6 +139,17 @@ class LinkedInProfileMetadataParserTests(unittest.TestCase):
         self.assertEqual(result["skills"], ["Python", "Distributed Systems"])
         self.assertNotIn("AWS Certified Solutions Architect", result["skills"])
 
+    def test_handles_dot_count_headings_and_social_noise_inside_sections(self):
+        result = parse_user_supplied_profile_text(
+            "Alex Example\\nFounder\\n"
+            "Experience · 2\\n500+ connections\\nSenior Engineer\\nExample Labs\\n"
+            "Jan 2022 - Present\\nEducation • 1\\nExample University\\n"
+            "Skills | 2\\n1,234 followers\\nPython\\nSystem Design"
+        )
+        self.assertEqual(result["experience"], ["Senior Engineer", "Example Labs", "Jan 2022 - Present"])
+        self.assertEqual(result["education"], ["Example University"])
+        self.assertEqual(result["skills"], ["Python", "System Design"])
+
     def test_rejects_empty_pasted_profile_text(self):
         with self.assertRaises(ValueError):
             parse_user_supplied_profile_text("  ")
