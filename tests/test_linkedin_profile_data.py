@@ -87,6 +87,18 @@ class LinkedInProfileMetadataParserTests(unittest.TestCase):
         self.assertEqual(result["profile_url"], "https://www.linkedin.com/in/alex-example/")
         self.assertEqual(result["source"], "user_pasted_profile_text")
 
+    def test_extracts_experience_education_and_skills_sections(self):
+        result = parse_user_supplied_profile_text(
+            "Alex Example\\nProduct Manager\\n"
+            "Experience\\nSenior Product Manager\\nExample Labs\\n"
+            "Jan 2022 - Present\\nProduct Analyst\\nOld Company\\n"
+            "Education\\nMBA, Business Administration\\nExample University\\n"
+            "Skills\\nProduct Strategy\\nRoadmapping\\nStakeholder Management"
+        )
+        self.assertEqual(result["experience"][:2], ["Senior Product Manager", "Example Labs"])
+        self.assertEqual(result["education"], ["MBA, Business Administration", "Example University"])
+        self.assertEqual(result["skills"], ["Product Strategy", "Roadmapping", "Stakeholder Management"])
+
     def test_rejects_empty_pasted_profile_text(self):
         with self.assertRaises(ValueError):
             parse_user_supplied_profile_text("  ")
