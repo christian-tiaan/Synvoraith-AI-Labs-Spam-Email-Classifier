@@ -288,7 +288,7 @@ def _extract_profile_sections(lines: list[str]) -> dict[str, list[str]]:
         line = _clean(raw, 500)
         if not line:
             continue
-        normalized_heading = re.sub(r"\s*\(\d+\+?\)\s*$", "", line.rstrip(":").strip()).casefold()
+        normalized_heading = re.sub(r"\s*(?:\(\d+\+?\)|[·•|]\s*\d+\+?)\s*$", "", line.rstrip(":").strip()).casefold()
         heading = aliases.get(normalized_heading)
         if heading:
             current = heading
@@ -300,7 +300,7 @@ def _extract_profile_sections(lines: list[str]) -> dict[str, list[str]]:
         ):
             current = ""
             continue
-        if current and not noise.match(line):
+        if current and not noise.match(line) and not _is_profile_ui_noise(line):
             value = re.sub(r"^[•▪◦*-]+\s*", "", line).strip()
             if value and value.casefold() not in {item.casefold() for item in sections[current]}:
                 sections[current].append(value[:300])
