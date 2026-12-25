@@ -98,6 +98,13 @@ class LinkedInProfileMetadataParserTests(unittest.TestCase):
         self.assertEqual(result["experience"][:2], ["Senior Product Manager", "Example Labs"])
         self.assertEqual(result["education"], ["MBA, Business Administration", "Example University"])
         self.assertEqual(result["skills"], ["Product Strategy", "Roadmapping", "Stakeholder Management"])
+        self.assertEqual(result["experience_entries"][0], {
+            "title": "Senior Product Manager",
+            "company": "Example Labs",
+            "date_range": "Jan 2022 - Present",
+        })
+        self.assertEqual(result["experience_entries"][1]["title"], "Product Analyst")
+        self.assertEqual(result["experience_entries"][1]["company"], "Old Company")
 
     def test_rejects_empty_pasted_profile_text(self):
         with self.assertRaises(ValueError):
